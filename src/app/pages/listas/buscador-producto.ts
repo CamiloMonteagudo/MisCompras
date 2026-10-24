@@ -20,7 +20,7 @@ const MAXIMO = 8;
              [value]="texto()" (input)="escribir(campo.value)" (focus)="abierto.set(true)"
              (blur)="abierto.set(false)" (keydown)="tecla($event)" />
     </div>
-    @if (abierto() && (sugerencias().length || texto().trim())) {
+    @if (abierto()) {
       <ul class="sugerencias" id="sugerencias-producto" role="listbox" (mousedown)="$event.preventDefault()">
         @for (p of sugerencias(); track p.id; let i = $index) {
           <li role="option" [class.activa]="i === activa()" [attr.aria-selected]="i === activa()"
@@ -33,7 +33,15 @@ const MAXIMO = 8;
           </li>
         }
         @empty {
-          <li class="sugerencia-vacia texto-suave">Ningún producto que falte en la lista contiene «{{ texto().trim() }}».</li>
+          <li class="sugerencia-vacia texto-suave">
+            @if (!store.productos().length) {
+              Aún no hay productos: créalos dentro de su comercio.
+            } @else if (todosEnLista()) {
+              Todos los productos ya están en la lista.
+            } @else {
+              Ningún producto que falte en la lista contiene «{{ texto().trim() }}».
+            }
+          </li>
         }
       </ul>
     }
@@ -52,6 +60,9 @@ export class BuscadorProducto {
   protected readonly activa = signal(0);
 
   /** Coincidencias: primero las que empiezan por lo escrito. Sin texto, los primeros productos. */
+  /** No queda ningún producto por añadir. */
+  protected readonly todosEnLista = computed(() => this.store.productos().every((p) => this.enLista().has(p.id)));
+
   protected readonly sugerencias = computed(() => {
     const t = normalizar(this.texto());
     const ya = this.enLista();
