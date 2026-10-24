@@ -506,33 +506,13 @@ a.fila:hover {
   justify-content: flex-end;
 }
 
-.grupo-comercio {
-  margin-bottom: 14px;
-}
-
-.grupo-cabecera {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--borde);
-  background: #f8f9fb;
-
-  h2 {
-    flex: 1;
-    font-size: 14px;
-  }
-
-  .icono svg {
-    width: 18px;
-    height: 18px;
-    color: var(--primario);
-  }
-}
-
 .fila-elemento {
-  grid-template-columns: minmax(0, 1fr) auto 100px 40px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 130px 100px 40px;
   padding-left: 12px;
+
+  &.fila-cabecera .num:nth-child(3) {
+    text-align: center;
+  }
 
   &.comprado {
     background: #fafbfc;
@@ -567,6 +547,7 @@ a.fila:hover {
 
 .selector-unidades {
   display: flex;
+  justify-content: center;
   align-items: center;
   gap: 2px;
 
@@ -621,6 +602,7 @@ a.fila:hover {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'nombre precio'
+      'comercio comercio'
       'unidades acciones';
 
     .casilla-elemento {
@@ -629,6 +611,12 @@ a.fila:hover {
 
     .celda-precio {
       grid-area: precio;
+    }
+
+    .celda-comercio {
+      grid-area: comercio;
+      padding-left: 32px;
+      font-size: 12px;
     }
 
     .selector-unidades {

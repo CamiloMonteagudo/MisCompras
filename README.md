@@ -78,7 +78,7 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   - Escribiendo su nombre (↑ ↓ e Intro con el teclado); añadir uno que ya está suma una unidad.
   - Con **Elegir productos**: todos los productos agrupados por comercio, con una casilla cada uno (y
     «Todos/Ninguno» por comercio). Al aceptar se añaden los marcados y se quitan los desmarcados.
-  - En la lista se ven **agrupados por comercio**, con las unidades a comprar (− / +), el importe y la casilla
+  - En la lista se ven en una tabla, con su **comercio** como columna, las unidades a comprar (− / +), el importe y la casilla
     de **comprado**. «Ocultar los comprados» se recuerda en cada dispositivo.
   - Totales: estimado, comprado y lo que falta.
   - **Hecha** la cierra (queda en el historial, de solo lectura) y **Reabrir** la vuelve a abrir.

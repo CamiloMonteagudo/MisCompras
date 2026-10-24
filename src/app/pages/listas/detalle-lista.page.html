@@ -77,61 +77,66 @@
       </label>
     </div>
 
-    @for (g of grupos(); track g.comercio?.id ?? '') {
-      <section class="tarjeta grupo-comercio">
-        <header class="grupo-cabecera">
-          <app-icono nombre="tienda" />
-          <h2>{{ g.comercio?.nombre ?? 'Sin comercio' }}</h2>
-          <span class="importe texto-suave">{{ g.total | euros }}</span>
-        </header>
-        @for (e of g.elementos; track e.id) {
-          <div class="fila fila-elemento" [class.comprado]="e.comprado">
-            <label class="casilla-elemento" [title]="e.comprado ? 'Desmarcar' : 'Marcar como comprado'">
-              <input type="checkbox" [checked]="e.comprado" [disabled]="l.cerrada" (change)="marcar(e)" />
-              <span class="celda-nombre">
-                <span class="nombre-elemento">{{ e.producto.nombre }}</span>
-                <span class="texto-suave detalle">{{ formato(e.producto) }}</span>
-              </span>
-            </label>
-            <div class="selector-unidades" [class.solo-lectura]="l.cerrada">
-              @if (!l.cerrada) {
-                <button type="button" class="btn-icono" title="Una menos" [disabled]="e.unidades <= 1" (click)="unidades(e, -1)">
-                  <app-icono nombre="menos" />
-                </button>
-              }
-              <input type="number" min="1" step="1" aria-label="Unidades" [value]="e.unidades" [readOnly]="l.cerrada"
-                     (change)="escribirUnidades(e, $any($event.target).value)" />
-              @if (!l.cerrada) {
-                <button type="button" class="btn-icono" title="Una más" (click)="unidades(e, 1)">
-                  <app-icono nombre="nuevo" />
-                </button>
-              }
-            </div>
-            <div class="celda-precio num">
-              <span class="importe">{{ e.subtotal | euros }}</span>
-              @if (e.unidades > 1) {
-                <span class="texto-suave detalle">{{ e.producto.precio | euros }} c/u</span>
-              }
-            </div>
-            <div class="celda-acciones">
-              @if (!l.cerrada) {
-                <button type="button" class="btn-icono peligro" title="Quitar de la lista" (click)="quitar(e)">
-                  <app-icono nombre="borrar" />
-                </button>
-              }
-            </div>
+    <div class="tarjeta filas">
+      <div class="fila fila-cabecera fila-elemento" aria-hidden="true">
+        <span>Producto</span>
+        <span>Comercio</span>
+        <span class="num">Unidades</span>
+        <span class="num">Importe</span>
+        <span></span>
+      </div>
+      @for (e of visibles(); track e.id) {
+        <div class="fila fila-elemento" [class.comprado]="e.comprado">
+          <label class="casilla-elemento" [title]="e.comprado ? 'Desmarcar' : 'Marcar como comprado'">
+            <input type="checkbox" [checked]="e.comprado" [disabled]="l.cerrada" (change)="marcar(e)" />
+            <span class="celda-nombre">
+              <span class="nombre-elemento">{{ e.producto.nombre }}</span>
+              <span class="texto-suave detalle">{{ formato(e.producto) }}</span>
+            </span>
+          </label>
+          <div class="celda-comercio texto-cortado">
+            @if (e.comercio; as c) {
+              <a [routerLink]="['/comercios', c.id]" class="enlace-suave">{{ c.nombre }}</a>
+            }
           </div>
-        }
-      </section>
-    } @empty {
-      <p class="vacio-tabla tarjeta">Todo comprado. Desmarca «Ocultar los comprados» para verlos.</p>
-    }
+          <div class="selector-unidades" [class.solo-lectura]="l.cerrada">
+            @if (!l.cerrada) {
+              <button type="button" class="btn-icono" title="Una menos" [disabled]="e.unidades <= 1" (click)="unidades(e, -1)">
+                <app-icono nombre="menos" />
+              </button>
+            }
+            <input type="number" min="1" step="1" aria-label="Unidades" class="sin-flechas" [value]="e.unidades"
+                   [readOnly]="l.cerrada" (change)="escribirUnidades(e, $any($event.target).value)" />
+            @if (!l.cerrada) {
+              <button type="button" class="btn-icono" title="Una más" (click)="unidades(e, 1)">
+                <app-icono nombre="nuevo" />
+              </button>
+            }
+          </div>
+          <div class="celda-precio num">
+            <span class="importe">{{ e.subtotal | euros }}</span>
+            @if (e.unidades > 1) {
+              <span class="texto-suave detalle">{{ e.producto.precio | euros }} c/u</span>
+            }
+          </div>
+          <div class="celda-acciones">
+            @if (!l.cerrada) {
+              <button type="button" class="btn-icono peligro" title="Quitar de la lista" (click)="quitar(e)">
+                <app-icono nombre="borrar" />
+              </button>
+            }
+          </div>
+        </div>
+      } @empty {
+        <p class="vacio-tabla">Todo comprado. Desmarca «Ocultar los comprados» para verlos.</p>
+      }
+    </div>
   } @else {
     <div class="vacio">
       <div class="vacio-icono"><app-icono nombre="cesta" /></div>
       <h2>La lista está vacía</h2>
       @if (store.productos().length) {
-        <p>Asígnale productos: escribe arriba el nombre de uno o pulsa «Elegir productos» para verlos por comercio.</p>
+        <p>Asígnale productos: escribe arriba el nombre de uno o pulsa «Elegir productos» para verlos todos.</p>
         <button type="button" class="btn btn-primario" (click)="eligiendo.set(true)">Elegir productos</button>
       } @else {
         <p>Aún no hay productos. Créalos dentro de su comercio y después asígnalos a esta lista.</p>

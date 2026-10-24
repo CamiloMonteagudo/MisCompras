@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DatosStore, ElementoDetallado } from '../../core/datos.store';
-import { Comercio, DatosLista, Producto } from '../../core/modelos';
+import { DatosLista, Producto } from '../../core/modelos';
 import { describirFormato } from '../../core/utilidades';
 import { BotonMenu } from '../../shared/boton-menu';
 import { DialogosService } from '../../shared/dialogos.service';
@@ -12,14 +12,7 @@ import { BuscadorProducto } from './buscador-producto';
 import { ElegirProductos } from './elegir-productos';
 import { ListaForm } from './lista-form';
 
-/** Elementos de un mismo comercio, con lo que suman. */
-interface GrupoComercio {
-  comercio: Comercio | null;
-  elementos: ElementoDetallado[];
-  total: number;
-}
-
-/** Una lista de la compra: sus productos agrupados por comercio, para prepararla y hacerla. */
+/** Una lista de la compra: sus productos (con su comercio), para prepararla y hacerla. */
 @Component({
   selector: 'app-detalle-lista-page',
   imports: [RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, BuscadorProducto, ElegirProductos, ListaForm],
@@ -42,23 +35,12 @@ export class DetalleListaPage {
   });
   protected readonly enLista = computed(() => new Set(this.elementos().map((e) => e.productoId)));
 
-  /** Por comercio (por nombre; «Sin comercio» al final). Dentro, los pendientes primero. */
-  protected readonly grupos = computed<GrupoComercio[]>(() => {
+  /** Los elementos que se ven: los pendientes primero (en el orden en que se añadieron). */
+  protected readonly visibles = computed(() => {
     const ocultar = this.prefs.ocultarComprados();
-    const grupos = new Map<string, GrupoComercio>();
-    for (const e of this.elementos()) {
-      const clave = e.comercio?.id ?? '';
-      const g = grupos.get(clave) ?? { comercio: e.comercio, elementos: [], total: 0 };
-      grupos.set(clave, g);
-      g.total += e.subtotal ?? 0;
-      if (!(ocultar && e.comprado)) g.elementos.push(e);
-    }
-    return [...grupos.values()]
-      .filter((g) => g.elementos.length)
-      .map((g) => ({ ...g, elementos: [...g.elementos].sort((a, b) => Number(a.comprado) - Number(b.comprado)) }))
-      .sort((a, b) =>
-        !a.comercio ? 1 : !b.comercio ? -1 : a.comercio.nombre.localeCompare(b.comercio.nombre, 'es'),
-      );
+    return this.elementos()
+      .filter((e) => !(ocultar && e.comprado))
+      .sort((a, b) => Number(a.comprado) - Number(b.comprado));
   });
 
   protected readonly formato = describirFormato;
