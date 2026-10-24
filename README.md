@@ -80,7 +80,10 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
 - **Categorías** (menú lateral): cada una con un nombre y sus subcategorías. Se crean, renombran (pulsando el
   nombre) y borran ahí. Al borrar una categoría sus productos quedan sin categoría; al borrar una subcategoría,
   se quedan solo con la categoría. Pulsar el número de productos abre el catálogo filtrado.
-- **Listas de la compra**: nombre, fecha prevista y notas. Se les **asignan productos ya creados**:
+- **Listas de la compra**: nombre, fecha prevista y notas. Se les asignan productos:
+  - **Nuevo producto** (o, en el buscador, «Crear el producto «…»» cuando lo escrito no existe): crea el
+    producto y lo añade a la lista. Como no se está en un comercio, se elige en la ficha (con «+» para crear
+    el comercio al momento).
   - Escribiendo su nombre (↑ ↓ e Intro con el teclado); añadir uno que ya está suma una unidad.
   - Con **Elegir productos**: se elige una categoría y una subcategoría (con su número de productos; también
     «Sin categoría» y «Sin subcategoría») y aparecen sus productos con una casilla cada uno («Todos/Ninguno»).

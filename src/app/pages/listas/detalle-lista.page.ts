@@ -7,6 +7,7 @@ import { BotonMenu } from '../../shared/boton-menu';
 import { DialogosService } from '../../shared/dialogos.service';
 import { EurosPipe, FechaPipe } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
+import { ProductoForm } from '../productos/producto-form';
 import { BuscadorProducto } from './buscador-producto';
 import { ElegirProductos } from './elegir-productos';
 import { ListaForm } from './lista-form';
@@ -14,7 +15,7 @@ import { ListaForm } from './lista-form';
 /** Una lista de la compra: sus productos (con su comercio), para prepararla y hacerla. */
 @Component({
   selector: 'app-detalle-lista-page',
-  imports: [RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, BuscadorProducto, ElegirProductos, ListaForm],
+  imports: [RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, BuscadorProducto, ElegirProductos, ListaForm, ProductoForm],
   templateUrl: './detalle-lista.page.html',
 })
 export class DetalleListaPage {
@@ -43,12 +44,21 @@ export class DetalleListaPage {
   protected readonly editando = signal<'editar' | 'duplicar' | null>(null);
   /** Ventana para elegir los productos de la lista. */
   protected readonly eligiendo = signal(false);
+  /** Producto nuevo que se está creando desde la lista: el nombre propuesto ('' si ninguno). */
+  protected readonly nuevoProducto = signal<string | null>(null);
 
   protected anadir(p: Producto): void {
     const l = this.lista()!;
     const ya = l.elementos.some((e) => e.productoId === p.id);
     this.store.anadirALista(l.id, p.id);
     if (ya) this.dialogos.avisar(`«${p.nombre}»: una unidad más.`);
+  }
+
+  /** El producto creado desde la lista se añade a ella. */
+  protected alCrearProducto(p: Producto): void {
+    this.nuevoProducto.set(null);
+    this.store.anadirALista(this.id(), p.id);
+    this.dialogos.avisar(`Producto «${p.nombre}» creado y añadido a la lista.`);
   }
 
   protected unidades(e: ElementoDetallado, cambio: number): void {

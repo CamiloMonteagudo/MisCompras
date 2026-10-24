@@ -62,9 +62,12 @@
 
   @if (!l.cerrada) {
     <div class="alta-elemento">
-      <app-buscador-producto [enLista]="enLista()" (elegido)="anadir($event)" />
+      <app-buscador-producto [enLista]="enLista()" (elegido)="anadir($event)" (crear)="nuevoProducto.set($event)" />
       <button type="button" class="btn" (click)="eligiendo.set(true)">
         <app-icono nombre="lista" /> Elegir productos
+      </button>
+      <button type="button" class="btn" title="Crear un producto y añadirlo a la lista" (click)="nuevoProducto.set('')">
+        <app-icono nombre="nuevo" /> Nuevo producto
       </button>
     </div>
   }
@@ -138,6 +141,11 @@
 
   @if (editando(); as modo) {
     <app-lista-form [lista]="l" [modo]="modo" (cerrar)="editando.set(null)" (guardar)="guardarDatos($event)" />
+  }
+
+  @if (nuevoProducto() !== null) {
+    <app-producto-form [inicial]="{ nombre: nuevoProducto()! }" (cerrar)="nuevoProducto.set(null)"
+                       (guardado)="alCrearProducto($event)" />
   }
 
   @if (eligiendo()) {

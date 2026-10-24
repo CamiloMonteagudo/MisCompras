@@ -43,6 +43,13 @@ const MAXIMO = 8;
             }
           </li>
         }
+        @if (texto().trim()) {
+          <li role="option" class="sugerencia-crear" [class.activa]="activa() === sugerencias().length"
+              [attr.aria-selected]="activa() === sugerencias().length"
+              (mouseenter)="activa.set(sugerencias().length)" (click)="crearProducto()">
+            <app-icono nombre="nuevo" /> Crear el producto «{{ texto().trim() }}»
+          </li>
+        }
       </ul>
     }
   `,
@@ -52,6 +59,8 @@ export class BuscadorProducto {
   /** Productos que ya están en la lista: no se proponen. */
   readonly enLista = input<Set<string>>(new Set());
   readonly elegido = output<Producto>();
+  /** Se pide crear un producto con el nombre escrito. */
+  readonly crear = output<string>();
 
   protected readonly store = inject(DatosStore);
   private readonly campo = viewChild.required<ElementRef<HTMLInputElement>>('campo');
@@ -90,7 +99,7 @@ export class BuscadorProducto {
   }
 
   protected tecla(e: KeyboardEvent): void {
-    const total = this.sugerencias().length;
+    const total = this.sugerencias().length + (this.texto().trim() ? 1 : 0);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       this.abierto.set(true);
@@ -99,10 +108,17 @@ export class BuscadorProducto {
       e.preventDefault();
       const p = this.sugerencias()[this.activa()];
       if (p) this.elegir(p);
+      else if (this.texto().trim()) this.crearProducto();
     } else if (e.key === 'Escape' && this.abierto()) {
       e.stopPropagation();
       this.abierto.set(false);
     }
+  }
+
+  protected crearProducto(): void {
+    const nombre = this.texto().trim();
+    this.abierto.set(false);
+    if (nombre) this.crear.emit(nombre);
   }
 
   protected elegir(p: Producto): void {

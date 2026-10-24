@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { DatosStore } from '../../core/datos.store';
 import { DatosProducto, Producto, UNIDADES_PESO, UNIDADES_VOLUMEN } from '../../core/modelos';
-import { aCentimos, aEuros, hoyIso, preciosReferencia } from '../../core/utilidades';
+import { aCentimos, aEuros, hoyIso, normalizar, preciosReferencia } from '../../core/utilidades';
 import { EurosPipe } from '../../shared/formato.pipes';
 import { CampoMedida } from '../../shared/campo-medida';
 import { Modal } from '../../shared/modal';
@@ -15,7 +15,8 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
 
 /**
  * Formulario modal para crear o editar un producto. Se crea dentro de un comercio (`inicial.comercioId`);
- * al editarlo se puede pasar a otro comercio.
+ * si no se indica (p. ej. desde una lista de la compra), se elige en el formulario, con alta rápida de
+ * comercios. Al editarlo se puede pasar a otro comercio.
  */
 @Component({
   selector: 'app-producto-form',
@@ -32,7 +33,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
             }
           </label>
 
-          <div class="fila-campos" [class.una-columna]="!producto()">
+          <div class="fila-campos" [class.una-columna]="!producto() && !elegirComercio()">
             <label class="campo">
               <span>Precio (€)</span>
               <input type="number" min="0" step="0.01" inputmode="decimal" formControlName="precio"
@@ -50,6 +51,15 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
                   }
                 </select>
               </label>
+            } @else if (elegirComercio()) {
+              <div class="campo">
+                <span>Comercio</span>
+                <app-selector-con-alta etiqueta="Comercio" vacio="— Elige un comercio —" [control]="form.controls.comercioId"
+                                       [opciones]="store.comercios()" (crear)="crearComercio($event)" />
+                @if (enviado() && form.controls.comercioId.invalid) {
+                  <small class="error">Elige el comercio (o créalo con +).</small>
+                }
+              </div>
             }
           </div>
 
@@ -152,7 +162,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
 export class ProductoForm implements OnInit {
   /** Producto a editar; si no se indica, se crea uno nuevo. */
   readonly producto = input<Producto | null>(null);
-  /** Valores al crear; `comercioId` es obligatorio (el comercio en que se crea). */
+  /** Valores al crear: el comercio en que se crea (si no, se elige en el formulario), el nombre… */
   readonly inicial = input<Partial<DatosProducto>>({});
   readonly cerrar = output<void>();
   readonly guardado = output<Producto>();
@@ -164,7 +174,7 @@ export class ProductoForm implements OnInit {
 
   protected readonly form = inject(FormBuilder).group({
     nombre: ['', [Validators.required, Validators.pattern(/\S/)]],
-    comercioId: ['', Validators.required],
+    comercioId: [null as string | null, Validators.required],
     categoriaId: [null as string | null],
     subcategoriaId: [{ value: null as string | null, disabled: true }],
     cantidad: [1 as number | null, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]],
@@ -208,6 +218,16 @@ export class ProductoForm implements OnInit {
     });
   }
 
+  /** Al crear sin comercio indicado (desde una lista), el comercio se elige en el formulario. */
+  protected readonly elegirComercio = computed(() => !this.producto() && !this.inicial().comercioId);
+
+  /** Crea el comercio (o elige el que ya se llama así) y lo deja elegido. */
+  protected crearComercio(nombre: string): void {
+    const existente = this.store.comercios().find((c) => normalizar(c.nombre) === normalizar(nombre));
+    const c = existente ?? this.store.crearComercio({ nombre, direccion: '', notas: '' });
+    this.form.controls.comercioId.setValue(c.id);
+  }
+
   /** Crea la categoría (o elige la que ya se llama así) y la deja elegida. */
   protected crearCategoria(nombre: string): void {
     const c = this.store.buscarCategoria(nombre) ?? this.store.crearCategoria(nombre);
@@ -225,7 +245,7 @@ export class ProductoForm implements OnInit {
   /** «Nuevo producto en Mercadona» al crear. */
   protected titulo(): string {
     if (this.producto()) return 'Editar producto';
-    const c = this.store.comercio(this.form.controls.comercioId.value ?? '');
+    const c = this.inicial().comercioId ? this.store.comercio(this.inicial().comercioId!) : null;
     return c ? `Nuevo producto en ${c.nombre}` : 'Nuevo producto';
   }
 

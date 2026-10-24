@@ -762,3 +762,33 @@ a.fila:hover {
   justify-items: end;
   flex-shrink: 0;
 }
+
+// Opción «Crear el producto «…»» del buscador de la lista.
+.sugerencias li.sugerencia-crear {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primario);
+  font-weight: 600;
+
+  .icono svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+// Ventana estrecha: el buscador ocupa la línea y los botones van debajo.
+@media (max-width: 699px) {
+  .alta-elemento {
+    flex-wrap: wrap;
+
+    .buscador-producto {
+      flex-basis: 100%;
+    }
+
+    > .btn {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+}
