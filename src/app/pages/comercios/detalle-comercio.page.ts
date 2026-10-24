@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
 import { Producto } from '../../core/modelos';
-import { normalizar } from '../../core/utilidades';
+import { ORDENES_PRODUCTOS, OrdenProductos, normalizar } from '../../core/utilidades';
 import { BotonMenu } from '../../shared/boton-menu';
 import { DialogosService } from '../../shared/dialogos.service';
 import { Icono } from '../../shared/icono';
@@ -51,16 +51,24 @@ import { ComercioForm } from './comercio-form';
       </header>
 
       @if (productos().length) {
-        @if (productos().length > 5) {
-          <div class="barra-filtros">
+        <div class="barra-filtros">
+          @if (productos().length > 5) {
             <label class="buscador">
               <app-icono nombre="buscar" />
               <input type="search" placeholder="Buscar en {{ c.nombre }}" aria-label="Buscar producto"
                      [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" />
             </label>
-          </div>
-        }
-        <app-tabla-productos [productos]="filtrados()" [mostrarComercio]="false">
+          }
+          <label class="selector-orden" title="Ordenar de menor a mayor">
+            <app-icono nombre="ordenar" />
+            <select aria-label="Ordenar por" [ngModel]="orden()" (ngModelChange)="orden.set($event)">
+              @for (o of ordenes; track o.valor) {
+                <option [value]="o.valor">{{ o.texto }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <app-tabla-productos [productos]="filtrados()" [mostrarComercio]="false" [orden]="orden()">
           <div class="vacio-tabla">Ningún producto contiene «{{ busqueda() }}».</div>
         </app-tabla-productos>
         <p class="pista">{{ productos().length }} producto(s).</p>
@@ -99,6 +107,8 @@ export class DetalleComercioPage {
   protected readonly comercio = computed(() => this.store.comercio(this.id()));
   protected readonly productos = computed(() => this.store.productosDe(this.id()));
   protected readonly busqueda = signal('');
+  protected readonly ordenes = ORDENES_PRODUCTOS;
+  protected readonly orden = signal<OrdenProductos>('nombre');
   protected readonly filtrados = computed(() => {
     const t = normalizar(this.busqueda());
     return t ? this.productos().filter((p) => normalizar(p.nombre).includes(t)) : this.productos();

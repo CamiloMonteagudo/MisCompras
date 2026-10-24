@@ -21,15 +21,33 @@
         <option [value]="c.id">{{ c.nombre }}</option>
       }
     </select>
+    <select aria-label="Categoría" [ngModel]="categoria() ?? ''" (ngModelChange)="elegirCategoria($event)">
+      <option value="">Todas las categorías</option>
+      @for (c of store.categorias(); track c.id) {
+        <option [value]="c.id">{{ c.nombre }}</option>
+        @for (s of c.subcategorias; track s.id) {
+          <option [value]="s.id">&nbsp;&nbsp;&nbsp;{{ c.nombre }} › {{ s.nombre }}</option>
+        }
+      }
+      <option [value]="sinCategoria">Sin categoría</option>
+    </select>
     <select aria-label="Caducidad" [ngModel]="caducidad()" (ngModelChange)="caducidad.set($event)">
       <option value="todas">Cualquier caducidad</option>
       <option value="proximos">Caducan en {{ diasAviso }} días</option>
       <option value="caducados">Caducados</option>
       <option value="sin-fecha">Sin fecha de caducidad</option>
     </select>
+    <label class="selector-orden" title="Ordenar de menor a mayor">
+      <app-icono nombre="ordenar" />
+      <select aria-label="Ordenar por" [ngModel]="orden()" (ngModelChange)="orden.set($event)">
+        @for (o of ordenes; track o.valor) {
+          <option [value]="o.valor">{{ o.texto }}</option>
+        }
+      </select>
+    </label>
   </div>
 
-  <app-tabla-productos [productos]="filtrados()">
+  <app-tabla-productos [productos]="filtrados()" [orden]="orden()">
     <div class="vacio-tabla">
       Ningún producto cumple el filtro.
       <button type="button" class="btn-enlace" (click)="quitarFiltros()">Quitar filtros</button>

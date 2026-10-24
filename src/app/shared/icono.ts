@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 
-export type NombreIcono = 'editar' | 'repetir' | 'borrar' | 'atras' | 'desplegar' | 'filtro' | 'menu' | 'panel' | 'panel-mostrar' | 'nuevo' | 'mas' | 'confirmar' | 'calendario' | 'lista' | 'cesta' | 'tienda' | 'producto' | 'buscar' | 'menos';
+export type NombreIcono = 'editar' | 'repetir' | 'borrar' | 'atras' | 'desplegar' | 'filtro' | 'menu' | 'panel' | 'panel-mostrar' | 'nuevo' | 'mas' | 'confirmar' | 'calendario' | 'lista' | 'cesta' | 'tienda' | 'producto' | 'buscar' | 'menos' | 'etiqueta' | 'ordenar';
 
 /** Iconos de trazo; toman el color del texto (currentColor). */
 @Component({
@@ -8,6 +8,12 @@ export type NombreIcono = 'editar' | 'repetir' | 'borrar' | 'atras' | 'desplegar
   template: `
     <svg viewBox="0 0 24 24" aria-hidden="true">
       @switch (nombre()) {
+        @case ('etiqueta') {
+          <path d="M3 12V4h8l10 10-8 8L3 12zM7.5 7.5h.01" />
+        }
+        @case ('ordenar') {
+          <path d="M7 4v16M3 16l4 4 4-4M14 6h7M14 12h5M14 18h3" />
+        }
         @case ('cesta') {
           <path d="M8 10l3-5M16 10l-3-5M3 10h18l-2 10H5L3 10zM9.5 13.5v3M14.5 13.5v3" />
         }

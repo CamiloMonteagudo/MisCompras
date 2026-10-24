@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ALMACEN, exportarArchivo, importarArchivo } from './almacen';
 import {
+  Categoria,
   Comercio,
   DatosComercio,
   DatosCompras,
@@ -9,6 +10,7 @@ import {
   ElementoLista,
   ListaCompra,
   Producto,
+  Subcategoria,
 } from './modelos';
 import { datosIniciales, hoyIso, mensajeError, normalizar, nuevoId, ordenEs, validarDatos } from './utilidades';
 
@@ -49,6 +51,24 @@ export class DatosStore {
     [...this.datos().listas].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creadaEn.localeCompare(a.creadaEn)),
   );
   readonly listasAbiertas = computed(() => this.listas().filter((l) => !l.cerrada));
+
+  /** Categorías por nombre, con sus subcategorías también por nombre. */
+  readonly categorias = computed(() =>
+    [...this.datos().categorias]
+      .sort((a, b) => ordenEs(a.nombre, b.nombre))
+      .map((c) => ({ ...c, subcategorias: [...c.subcategorias].sort((a, b) => ordenEs(a.nombre, b.nombre)) })),
+  );
+  // Desde las ordenadas: así sus subcategorías también salen por nombre.
+  private readonly categoriasPorId = computed(() => new Map(this.categorias().map((c) => [c.id, c])));
+
+  /** Número de productos de cada categoría y de cada subcategoría (por su id). */
+  readonly productosPorCategoria = computed(() => {
+    const n = new Map<string, number>();
+    for (const p of this.datos().productos) {
+      for (const id of [p.categoriaId, p.subcategoriaId]) if (id) n.set(id, (n.get(id) ?? 0) + 1);
+    }
+    return n;
+  });
 
   private readonly comerciosPorId = computed(() => new Map(this.datos().comercios.map((c) => [c.id, c])));
   private readonly productosPorId = computed(() => new Map(this.datos().productos.map((p) => [p.id, p])));
@@ -157,6 +177,84 @@ export class DatosStore {
   listasConComercio(comercioId: string): number {
     const ids = new Set(this.productosDe(comercioId).map((p) => p.id));
     return this.datos().listas.filter((l) => l.elementos.some((e) => ids.has(e.productoId))).length;
+  }
+
+  // -------------------------------------------------------------------------
+  // Categorías y subcategorías
+  // -------------------------------------------------------------------------
+
+  categoria(id: string | null): Categoria | null {
+    return (id && this.categoriasPorId().get(id)) || null;
+  }
+
+  subcategoria(categoriaId: string | null, id: string | null): Subcategoria | null {
+    return this.categoria(categoriaId)?.subcategorias.find((s) => s.id === id) ?? null;
+  }
+
+  /** «Carnes › Pollo», «Carnes» o '' (sin categoría). */
+  rutaCategoria(p: Pick<Producto, 'categoriaId' | 'subcategoriaId'>): string {
+    const c = this.categoria(p.categoriaId);
+    if (!c) return '';
+    const s = this.subcategoria(p.categoriaId, p.subcategoriaId);
+    return s ? `${c.nombre} › ${s.nombre}` : c.nombre;
+  }
+
+  /** Categoría con ese nombre (sin distinguir mayúsculas ni tildes), si existe. */
+  buscarCategoria(nombre: string, excepto?: string): Categoria | null {
+    const n = normalizar(nombre);
+    return this.datos().categorias.find((c) => c.id !== excepto && normalizar(c.nombre) === n) ?? null;
+  }
+
+  buscarSubcategoria(categoriaId: string, nombre: string, excepto?: string): Subcategoria | null {
+    const n = normalizar(nombre);
+    return this.categoria(categoriaId)?.subcategorias.find((s) => s.id !== excepto && normalizar(s.nombre) === n) ?? null;
+  }
+
+  crearCategoria(nombre: string): Categoria {
+    const categoria: Categoria = { id: nuevoId(), nombre: nombre.trim(), subcategorias: [] };
+    this.cambiar((d) => ({ ...d, categorias: [...d.categorias, categoria] }));
+    return categoria;
+  }
+
+  renombrarCategoria(id: string, nombre: string): void {
+    this.cambiarCategoria(id, (c) => ({ ...c, nombre: nombre.trim() }));
+  }
+
+  /** Borra la categoría con sus subcategorías; sus productos quedan sin categoría. */
+  borrarCategoria(id: string): void {
+    this.cambiar((d) => ({
+      ...d,
+      categorias: d.categorias.filter((c) => c.id !== id),
+      productos: d.productos.map((p) => (p.categoriaId === id ? { ...p, categoriaId: null, subcategoriaId: null } : p)),
+    }));
+  }
+
+  crearSubcategoria(categoriaId: string, nombre: string): Subcategoria {
+    const sub: Subcategoria = { id: nuevoId(), nombre: nombre.trim() };
+    this.cambiarCategoria(categoriaId, (c) => ({ ...c, subcategorias: [...c.subcategorias, sub] }));
+    return sub;
+  }
+
+  renombrarSubcategoria(categoriaId: string, id: string, nombre: string): void {
+    this.cambiarCategoria(categoriaId, (c) => ({
+      ...c,
+      subcategorias: c.subcategorias.map((s) => (s.id === id ? { ...s, nombre: nombre.trim() } : s)),
+    }));
+  }
+
+  /** Borra la subcategoría; sus productos se quedan solo con la categoría. */
+  borrarSubcategoria(categoriaId: string, id: string): void {
+    this.cambiar((d) => ({
+      ...d,
+      categorias: d.categorias.map((c) =>
+        c.id === categoriaId ? { ...c, subcategorias: c.subcategorias.filter((s) => s.id !== id) } : c,
+      ),
+      productos: d.productos.map((p) => (p.subcategoriaId === id ? { ...p, subcategoriaId: null } : p)),
+    }));
+  }
+
+  private cambiarCategoria(id: string, f: (c: Categoria) => Categoria): void {
+    this.cambiar((d) => ({ ...d, categorias: d.categorias.map((c) => (c.id === id ? f(c) : c)) }));
   }
 
   // -------------------------------------------------------------------------

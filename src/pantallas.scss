@@ -625,3 +625,119 @@ a.fila:hover {
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// Categorías
+// ---------------------------------------------------------------------------
+
+.alta-categoria {
+  display: flex;
+  gap: 8px;
+  max-width: 520px;
+  margin-bottom: 16px;
+
+  .btn {
+    flex-shrink: 0;
+  }
+}
+
+.categoria {
+  margin-bottom: 12px;
+}
+
+.categoria-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 8px 16px;
+  border-bottom: 1px solid var(--borde);
+  background: #f8f9fb;
+
+  h2 {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+  }
+
+  a {
+    margin-right: 6px;
+    font-size: 12px;
+  }
+}
+
+.subcategorias {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.ficha-subcategoria {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--superficie);
+  font-size: 13px;
+
+  .texto-suave {
+    font-size: 11px;
+  }
+}
+
+.ficha-nombre,
+.ficha-quitar {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ficha-nombre:hover {
+  color: var(--primario);
+  text-decoration: underline;
+}
+
+.ficha-quitar {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: var(--texto-suave);
+  font-size: 11px;
+
+  &:hover {
+    background: var(--negativo-suave);
+    color: var(--negativo);
+  }
+}
+
+.alta-subcategoria input {
+  width: 150px;
+  padding: 4px 10px;
+  border-style: dashed;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+// Selector «Ordenar por» de las tablas de productos (a la derecha de los filtros).
+.selector-orden {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--texto-suave);
+
+  .icono svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.elegir-pista {
+  margin: 4px 0 12px;
+}

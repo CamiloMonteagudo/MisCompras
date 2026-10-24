@@ -63,21 +63,32 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   nombre, precio (obligatorio), cantidad (unidades que trae), peso (kg o g; por defecto kg), volumen (l, cl o
   ml; por defecto l), fecha de incorporación y fecha de caducidad. El mismo artículo en otro formato es otra
   ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
-  - El formulario va en líneas: nombre; precio (y el comercio, al editar); cantidad, peso y volumen; fechas.
+  - **Categoría** y **subcategoría** (opcionales; la subcategoría, de la categoría elegida). Cada una tiene un
+    botón «+» para crear una nueva ahí mismo (Intro la crea y la deja elegida; si ya existe con ese nombre, la elige).
+  - El formulario va en líneas: nombre; precio (y el comercio, al editar); cantidad, peso y volumen;
+    categoría y subcategoría; fechas.
     El peso y el volumen son un solo campo con su unidad dentro. Los campos numéricos no llevan flechas.
   - Con el precio se calculan los **precios de referencia** para comparar, debajo de su campo: por unidad
     (si trae varias), por kilo y por litro.
   - La **caducidad** se marca: «Caducado» y «En N días» si caduca en los próximos 7 días.
   - La pantalla **Productos** es el catálogo de todos: se filtra por nombre (sin distinguir mayúsculas ni
-    tildes), comercio y caducidad, y desde ahí se editan (también se pueden pasar a otro comercio), se borran
+    tildes), comercio, categoría o subcategoría y caducidad, y desde ahí se editan (también se pueden pasar a otro comercio), se borran
     o se añaden a una lista. No crea productos: eso se hace en su comercio.
   - Al borrar un producto se quita de las listas en que aparece.
   - Datos de versiones anteriores: los productos sin comercio pasan a uno llamado «Sin comercio»; los que
     no tenían precio quedan a 0 € (al editarlos se pide); la unidad (presentación) y las notas se descartan.
+- **Ordenar productos**: en el catálogo y en cada comercio, «Ordenar por» nombre, precio por unidad, por kilo
+  o por litro, siempre de menor a mayor; debajo del precio se ve el de referencia por el que se ordena, y los
+  productos sin esa medida van al final. Por unidad, el que se vende suelto cuenta con su precio.
+- **Categorías** (menú lateral): cada una con un nombre y sus subcategorías. Se crean, renombran (pulsando el
+  nombre) y borran ahí. Al borrar una categoría sus productos quedan sin categoría; al borrar una subcategoría,
+  se quedan solo con la categoría. Pulsar el número de productos abre el catálogo filtrado.
 - **Listas de la compra**: nombre, fecha prevista y notas. Se les **asignan productos ya creados**:
   - Escribiendo su nombre (↑ ↓ e Intro con el teclado); añadir uno que ya está suma una unidad.
-  - Con **Elegir productos**: todos los productos agrupados por comercio, con una casilla cada uno (y
-    «Todos/Ninguno» por comercio). Al aceptar se añaden los marcados y se quitan los desmarcados.
+  - Con **Elegir productos**: se elige una categoría y una subcategoría (con su número de productos; también
+    «Sin categoría» y «Sin subcategoría») y aparecen sus productos con una casilla cada uno («Todos/Ninguno»).
+    Lo marcado se conserva al cambiar de categoría; al aceptar se añaden los marcados y se quitan los
+    desmarcados. Al volver a abrirla empieza por la última categoría elegida.
   - En la lista se ven en una tabla, con su **comercio** como columna, las unidades a comprar (− / +), el importe y la casilla
     de **comprado**; los comprados pasan al final, tachados.
   - Totales: estimado, comprado y lo que falta.
@@ -85,7 +96,7 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     **Repetir** crea una lista nueva con los mismos productos y unidades.
   - La pantalla de listas filtra por estado (pendientes, hechas, todas), por periodo (esta semana, este mes,
     mes anterior, este año, de hoy en adelante) y por producto (las listas que lo contienen).
-- **Menú lateral**: Listas de la compra, Comercios y Productos; debajo, las **listas pendientes** (con lo
+- **Menú lateral**: Listas de la compra, Comercios, Productos y Categorías; debajo, las **listas pendientes** (con lo
   comprado de cada una) y la **lista de comercios** (con su número de productos), que abren cada una.
 - Los importes se guardan en céntimos (enteros) para evitar errores de redondeo.
 
@@ -95,7 +106,7 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
 src/app/core/        modelos, utilidades (formato, precios de referencia, validación), almacén y estado (DatosStore)
 src/app/shared/      modal, confirmaciones/avisos, iconos, logo, menú lateral, preferencias, versión nueva (PWA)
 src/app/pages/       comercios (lista y detalle con sus productos), productos (catálogo, ficha y filas)
-                     y listas (lista, detalle, buscador y selector de productos)
+                     categorías y listas (lista, detalle, buscador y selector de productos)
 src/styles.scss      estilos generales (los mismos de Cuentas Claras)
 src/pantallas.scss   estilos de las pantallas
 ```

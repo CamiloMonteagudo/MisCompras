@@ -1,4 +1,5 @@
 import {
+  Categoria,
   Comercio,
   DatosCompras,
   ElementoLista,
@@ -35,7 +36,7 @@ export const aCentimos = (euros: number): number => Math.round(euros * 100);
 export const aEuros = (centimos: number): number => centimos / 100;
 
 export function datosIniciales(): DatosCompras {
-  return { version: 1, comercios: [], productos: [], listas: [] };
+  return { version: 1, comercios: [], categorias: [], productos: [], listas: [] };
 }
 
 /** Texto de un error para mostrarlo. */
@@ -74,6 +75,35 @@ export function preciosReferencia(
     kilo: p.peso ? p.precio / (p.peso * KILOS[p.unidadPeso]) : null,
     litro: p.volumen ? p.precio / (p.volumen * LITROS[p.unidadVolumen]) : null,
   };
+}
+
+/** Criterios para ordenar productos: por nombre o por un precio de referencia (de menor a mayor). */
+export type OrdenProductos = 'nombre' | 'unidad' | 'kilo' | 'litro';
+
+export const ORDENES_PRODUCTOS: { valor: OrdenProductos; texto: string }[] = [
+  { valor: 'nombre', texto: 'Nombre' },
+  { valor: 'unidad', texto: 'Precio por unidad' },
+  { valor: 'kilo', texto: 'Precio por kilo' },
+  { valor: 'litro', texto: 'Precio por litro' },
+];
+
+/**
+ * Los productos ordenados por nombre o por el precio de referencia elegido, de menor a mayor. Por
+ * unidad, el que trae una sola cuenta con su precio. Los que no tienen esa medida van al final (por nombre).
+ */
+export function ordenarProductos<T extends Producto>(productos: readonly T[], orden: OrdenProductos): T[] {
+  const porNombre = (a: T, b: T) => ordenEs(a.nombre, b.nombre);
+  if (orden === 'nombre') return [...productos].sort(porNombre);
+  const valor = (p: T): number | null => {
+    const r = preciosReferencia(p);
+    return orden === 'unidad' ? (r.unidad ?? (p.precio || null)) : r[orden];
+  };
+  return [...productos].sort((a, b) => {
+    const va = valor(a);
+    const vb = valor(b);
+    if (va == null || vb == null) return va == null && vb == null ? porNombre(a, b) : va == null ? 1 : -1;
+    return va - vb || porNombre(a, b);
+  });
 }
 
 export type EstadoCaducidad = 'caducado' | 'proximo' | 'vigente' | null;
@@ -129,6 +159,20 @@ export function validarDatos(valor: unknown): DatosCompras {
     };
   });
   const idsComercio = new Set(comercios.map((c) => c.id));
+
+  // Opcional: las copias de antes de las categorías no las tienen.
+  const categorias: Categoria[] = (d['categorias'] === undefined ? [] : lista(d['categorias'], 'categorías')).map((c, i) => {
+    exigir(esTexto(c['id']) && esTexto(c['nombre']), 'categorías', i);
+    const subcategorias = c['subcategorias'] === undefined ? [] : lista(c['subcategorias'], `subcategorías de «${c['nombre']}»`);
+    return {
+      id: c['id'] as string,
+      nombre: c['nombre'] as string,
+      subcategorias: subcategorias
+        .filter((s) => esTexto(s['id']) && esTexto(s['nombre']))
+        .map((s) => ({ id: s['id'] as string, nombre: s['nombre'] as string })),
+    };
+  });
+  const categoriasPorId = new Map(categorias.map((c) => [c.id, c]));
   /** Comercio para los productos que no tienen uno válido (datos de antes de ser obligatorio). */
   let sinComercio: Comercio | null = null;
   const comercioPara = (id: string): string => {
@@ -152,6 +196,7 @@ export function validarDatos(valor: unknown): DatosCompras {
       id: p['id'] as string,
       nombre: p['nombre'] as string,
       comercioId: comercioPara(texto(p['comercioId'])),
+      ...categoriaValida(texto(p['categoriaId']), texto(p['subcategoriaId'])),
       cantidad: p['cantidad'] as number,
       // Precio obligatorio: los productos de antes sin precio quedan a 0.
       precio: (p['precio'] as number | null | undefined) ?? 0,
@@ -190,5 +235,12 @@ export function validarDatos(valor: unknown): DatosCompras {
     };
   });
 
-  return { version: 1, comercios, productos, listas };
+  return { version: 1, comercios, categorias, productos, listas };
+
+  /** La categoría y subcategoría del producto si existen (la subcategoría, solo dentro de su categoría). */
+  function categoriaValida(categoriaId: string, subcategoriaId: string) {
+    const c = categoriasPorId.get(categoriaId);
+    if (!c) return { categoriaId: null, subcategoriaId: null };
+    return { categoriaId: c.id, subcategoriaId: c.subcategorias.some((s) => s.id === subcategoriaId) ? subcategoriaId : null };
+  }
 }

@@ -1,60 +1,92 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
-import { ListaCompra } from '../../core/modelos';
-import { describirFormato, normalizar } from '../../core/utilidades';
+import { ListaCompra, Producto } from '../../core/modelos';
+import { describirFormato } from '../../core/utilidades';
 import { EurosPipe } from '../../shared/formato.pipes';
-import { Icono } from '../../shared/icono';
 import { Modal } from '../../shared/modal';
 
+/** Valor de los selectores para los productos sin categoría o sin subcategoría. */
+const NINGUNA = '__ninguna__';
+
+/** Última categoría y subcategoría elegidas: al volver a abrir la ventana se empieza por ellas. */
+let ultima = { categoria: '', subcategoria: '' };
+
 /**
- * Asignar productos a una lista: todos los productos agrupados por comercio, con una casilla cada uno
- * (marcados los que ya están en la lista). Al aceptar se añaden los marcados y se quitan los desmarcados.
+ * Asignar productos a una lista: se elige una categoría y una subcategoría y se muestran sus productos,
+ * con una casilla cada uno (marcados los que ya están en la lista). Lo marcado se conserva al cambiar
+ * de categoría; al aceptar se añaden los marcados y se quitan los desmarcados.
  */
 @Component({
   selector: 'app-elegir-productos',
-  imports: [Modal, Icono, EurosPipe, RouterLink],
+  imports: [Modal, EurosPipe, RouterLink],
   template: `
     <app-modal titulo="Productos de la lista" (cerrar)="cerrar.emit()">
       <div class="modal-contenido">
-        <label class="buscador elegir-buscador">
-          <app-icono nombre="buscar" />
-          <input type="search" placeholder="Buscar producto" aria-label="Buscar producto" autofocus
-                 [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
-        </label>
-        @for (g of grupos(); track g.comercio.id) {
-          <section class="elegir-grupo">
-            <header class="elegir-comercio">
-              <app-icono nombre="tienda" />
-              <span>{{ g.comercio.nombre }}</span>
-              <button type="button" class="btn-enlace" (click)="marcarTodos(g.ids, !todosMarcados(g.ids))">
-                {{ todosMarcados(g.ids) ? 'Ninguno' : 'Todos' }}
-              </button>
-            </header>
-            @for (p of g.productos; track p.id) {
-              <label class="casilla elegir-producto">
-                <input type="checkbox" [checked]="elegidos().has(p.id)" (change)="alternar(p.id)" />
-                <span class="celda-nombre">
-                  <span>{{ p.nombre }}</span>
-                  <span class="texto-suave detalle">{{ formato(p) }}</span>
-                </span>
-                <span class="importe texto-suave">{{ p.precio | euros }}</span>
-              </label>
-            }
-          </section>
-        } @empty {
+        @if (store.productos().length) {
+          <div class="fila-campos">
+            <label class="campo">
+              <span>Categoría</span>
+              <select (change)="elegirCategoria($any($event.target).value)" autofocus>
+                <option value="" disabled [selected]="!categoria()">— Elige una categoría —</option>
+                @for (c of store.categorias(); track c.id) {
+                  <option [value]="c.id" [disabled]="!cuantos(c.id)" [selected]="categoria() === c.id">{{ c.nombre }} ({{ cuantos(c.id) }})</option>
+                }
+                @if (sinCategoria()) {
+                  <option [value]="ninguna" [selected]="categoria() === ninguna">Sin categoría ({{ sinCategoria() }})</option>
+                }
+              </select>
+            </label>
+            <label class="campo">
+              <span>Subcategoría</span>
+              <select [disabled]="!categoria() || categoria() === ninguna"
+                      (change)="subcategoria.set($any($event.target).value)">
+                <option value="" disabled [selected]="!subcategoria()">— Elige una subcategoría —</option>
+                @for (s of subcategorias(); track s.id) {
+                  <option [value]="s.id" [disabled]="!cuantos(s.id)" [selected]="subcategoria() === s.id">{{ s.nombre }} ({{ cuantos(s.id) }})</option>
+                }
+                @if (sinSubcategoria()) {
+                  <option [value]="ninguna" [selected]="subcategoria() === ninguna">Sin subcategoría ({{ sinSubcategoria() }})</option>
+                }
+              </select>
+            </label>
+          </div>
+
+          @if (productos(); as lista) {
+            <section class="elegir-grupo">
+              <header class="elegir-comercio">
+                <span>{{ lista.length }} producto(s)</span>
+                <button type="button" class="btn-enlace" (click)="marcarTodos(lista, !todosMarcados(lista))">
+                  {{ todosMarcados(lista) ? 'Ninguno' : 'Todos' }}
+                </button>
+              </header>
+              @for (p of lista; track p.id) {
+                <label class="casilla elegir-producto">
+                  <input type="checkbox" [checked]="elegidos().has(p.id)" (change)="alternar(p.id)" />
+                  <span class="celda-nombre">
+                    <span>{{ p.nombre }}</span>
+                    <span class="texto-suave detalle">
+                      {{ detalle(p) }}
+                    </span>
+                  </span>
+                  <span class="importe texto-suave">{{ p.precio | euros }}</span>
+                </label>
+              }
+            </section>
+          } @else {
+            <p class="texto-suave elegir-pista">
+              {{ categoria() ? 'Elige una subcategoría para ver sus productos.' : 'Elige una categoría y una subcategoría para ver sus productos.' }}
+            </p>
+          }
+        } @else {
           <p class="texto-suave">
-            @if (store.productos().length) {
-              Ningún producto contiene «{{ busqueda() }}».
-            } @else {
-              Aún no hay productos. Créalos dentro de su comercio, en
-              <a routerLink="/comercios" (click)="cerrar.emit()">Comercios</a>.
-            }
+            Aún no hay productos. Créalos dentro de su comercio, en
+            <a routerLink="/comercios" (click)="cerrar.emit()">Comercios</a>.
           </p>
         }
       </div>
       <footer class="modal-pie">
-        <span class="texto-suave pie-cuenta">{{ elegidos().size }} elegido(s)</span>
+        <span class="texto-suave pie-cuenta">{{ elegidos().size }} en la lista</span>
         <button type="button" class="btn" (click)="cerrar.emit()">Cancelar</button>
         <button type="button" class="btn btn-primario" (click)="aceptar()">Aceptar</button>
       </footer>
@@ -67,23 +99,60 @@ export class ElegirProductos implements OnInit {
   readonly aceptado = output<void>();
 
   protected readonly store = inject(DatosStore);
-  protected readonly formato = describirFormato;
-  protected readonly busqueda = signal('');
+  protected readonly ninguna = NINGUNA;
   protected readonly elegidos = signal(new Set<string>());
+  protected readonly categoria = signal('');
+  protected readonly subcategoria = signal('');
 
-  /** Comercios (por nombre) con sus productos que cumplen la búsqueda. */
-  protected readonly grupos = computed(() => {
-    const t = normalizar(this.busqueda());
-    return this.store.comercios().flatMap((comercio) => {
-      const productos = this.store
-        .productosDe(comercio.id)
-        .filter((p) => !t || normalizar(p.nombre).includes(t));
-      return productos.length ? [{ comercio, productos, ids: productos.map((p) => p.id) }] : [];
-    });
+  protected readonly subcategorias = computed(() => this.store.categoria(this.categoria())?.subcategorias ?? []);
+  protected readonly sinCategoria = computed(() => this.store.productos().filter((p) => !p.categoriaId).length);
+  /** Productos de la categoría elegida que no tienen subcategoría. */
+  protected readonly sinSubcategoria = computed(
+    () => this.store.productos().filter((p) => p.categoriaId === this.categoria() && !p.subcategoriaId).length,
+  );
+
+  /** Los productos de la subcategoría elegida (null mientras falte elegir). */
+  protected readonly productos = computed(() => {
+    const c = this.categoria();
+    const s = this.subcategoria();
+    if (c === NINGUNA) return this.store.productos().filter((p) => !p.categoriaId);
+    if (!c || !s) return null;
+    return this.store
+      .productos()
+      .filter((p) => p.categoriaId === c && (s === NINGUNA ? !p.subcategoriaId : p.subcategoriaId === s));
   });
 
   ngOnInit(): void {
     this.elegidos.set(new Set(this.lista().elementos.map((e) => e.productoId)));
+    // Se retoma la última elección si sigue existiendo.
+    if (ultima.categoria === NINGUNA || this.store.categoria(ultima.categoria)) {
+      this.elegirCategoria(ultima.categoria);
+      if (ultima.subcategoria === NINGUNA || this.store.subcategoria(ultima.categoria, ultima.subcategoria)) {
+        this.subcategoria.set(ultima.subcategoria);
+      }
+    }
+  }
+
+  /** «8 ud · 0,5 kg · Mercadona» */
+  protected detalle(p: Producto): string {
+    return [describirFormato(p), this.store.comercio(p.comercioId)?.nombre ?? ''].filter((t) => t).join(' · ');
+  }
+
+  protected cuantos(id: string): number {
+    return this.store.productosPorCategoria().get(id) ?? 0;
+  }
+
+  /**
+   * Al cambiar de categoría se vacía la subcategoría; si solo hay una opción con productos (p. ej. una
+   * categoría sin subcategorías), se elige sola.
+   */
+  protected elegirCategoria(id: string): void {
+    this.categoria.set(id);
+    const opciones = [
+      ...this.subcategorias().filter((s) => this.cuantos(s.id)).map((s) => s.id),
+      ...(this.sinSubcategoria() ? [NINGUNA] : []),
+    ];
+    this.subcategoria.set(opciones.length === 1 ? opciones[0] : '');
   }
 
   protected alternar(id: string): void {
@@ -94,22 +163,23 @@ export class ElegirProductos implements OnInit {
     });
   }
 
-  protected todosMarcados(ids: string[]): boolean {
-    return ids.every((id) => this.elegidos().has(id));
+  protected todosMarcados(productos: { id: string }[]): boolean {
+    return productos.every((p) => this.elegidos().has(p.id));
   }
 
-  protected marcarTodos(ids: string[], marcar: boolean): void {
+  protected marcarTodos(productos: { id: string }[], marcar: boolean): void {
     this.elegidos.update((s) => {
       const n = new Set(s);
-      for (const id of ids) {
-        if (marcar) n.add(id);
-        else n.delete(id);
+      for (const p of productos) {
+        if (marcar) n.add(p.id);
+        else n.delete(p.id);
       }
       return n;
     });
   }
 
   protected aceptar(): void {
+    ultima = { categoria: this.categoria(), subcategoria: this.subcategoria() };
     this.store.asignarProductos(this.lista().id, this.elegidos());
     this.aceptado.emit();
   }

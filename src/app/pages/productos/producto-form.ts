@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { DatosStore } from '../../core/datos.store';
 import { DatosProducto, Producto, UNIDADES_PESO, UNIDADES_VOLUMEN } from '../../core/modelos';
@@ -7,6 +7,7 @@ import { aCentimos, aEuros, hoyIso, preciosReferencia } from '../../core/utilida
 import { EurosPipe } from '../../shared/formato.pipes';
 import { CampoMedida } from '../../shared/campo-medida';
 import { Modal } from '../../shared/modal';
+import { SelectorConAlta } from '../../shared/selector-con-alta';
 
 /** Número opcional y mayor que 0. */
 const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
@@ -18,7 +19,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
  */
 @Component({
   selector: 'app-producto-form',
-  imports: [Modal, ReactiveFormsModule, EurosPipe, CampoMedida],
+  imports: [Modal, ReactiveFormsModule, EurosPipe, CampoMedida, SelectorConAlta],
   template: `
     <app-modal [titulo]="titulo()" (cerrar)="cerrar.emit()">
       <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
@@ -88,6 +89,23 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
           </div>
 
           <div class="fila-campos">
+            <div class="campo">
+              <span>Categoría <em>(opcional)</em></span>
+              <app-selector-con-alta etiqueta="Categoría" vacio="— Sin categoría —" [control]="form.controls.categoriaId"
+                                     [opciones]="store.categorias()" (crear)="crearCategoria($event)" />
+            </div>
+            <div class="campo">
+              <span>Subcategoría <em>(opcional)</em></span>
+              <app-selector-con-alta etiqueta="Subcategoría" vacio="— Sin subcategoría —"
+                                     [control]="form.controls.subcategoriaId" [opciones]="subcategorias()"
+                                     (crear)="crearSubcategoria($event)" />
+              @if (!categoriaId()) {
+                <small class="ayuda">Elige antes la categoría.</small>
+              }
+            </div>
+          </div>
+
+          <div class="fila-campos">
             <label class="campo">
               <span>Fecha de incorporación</span>
               <input type="date" formControlName="fechaIncorporacion" />
@@ -147,6 +165,8 @@ export class ProductoForm implements OnInit {
   protected readonly form = inject(FormBuilder).group({
     nombre: ['', [Validators.required, Validators.pattern(/\S/)]],
     comercioId: ['', Validators.required],
+    categoriaId: [null as string | null],
+    subcategoriaId: [{ value: null as string | null, disabled: true }],
     cantidad: [1 as number | null, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]],
     precio: [null as number | null, [Validators.required, Validators.min(0.01)]],
     peso: [null as number | null, positivoOpcional],
@@ -156,6 +176,19 @@ export class ProductoForm implements OnInit {
     fechaIncorporacion: [hoyIso(), Validators.required],
     fechaCaducidad: [null as string | null],
   });
+
+  /** Categoría elegida y sus subcategorías (la subcategoría solo se puede elegir con categoría). */
+  protected readonly categoriaId = toSignal(this.form.controls.categoriaId.valueChanges, { initialValue: null });
+  protected readonly subcategorias = computed(() => this.store.categoria(this.categoriaId())?.subcategorias ?? []);
+
+  constructor() {
+    this.form.controls.categoriaId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
+      const sub = this.form.controls.subcategoriaId;
+      if (!this.store.subcategoria(id, sub.value)) sub.setValue(null);
+      if (id) sub.enable();
+      else sub.disable();
+    });
+  }
 
   private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
 
@@ -173,6 +206,20 @@ export class ProductoForm implements OnInit {
       // Un precio 0 (productos de antes, sin precio) se deja vacío para que haya que escribirlo.
       precio: d.precio ? aEuros(d.precio) : null,
     });
+  }
+
+  /** Crea la categoría (o elige la que ya se llama así) y la deja elegida. */
+  protected crearCategoria(nombre: string): void {
+    const c = this.store.buscarCategoria(nombre) ?? this.store.crearCategoria(nombre);
+    this.form.controls.categoriaId.setValue(c.id);
+  }
+
+  /** Crea la subcategoría en la categoría elegida (o elige la que ya se llama así). */
+  protected crearSubcategoria(nombre: string): void {
+    const categoriaId = this.form.controls.categoriaId.value;
+    if (!categoriaId) return;
+    const s = this.store.buscarSubcategoria(categoriaId, nombre) ?? this.store.crearSubcategoria(categoriaId, nombre);
+    this.form.controls.subcategoriaId.setValue(s.id);
   }
 
   /** «Nuevo producto en Mercadona» al crear. */
@@ -201,6 +248,8 @@ export class ProductoForm implements OnInit {
     return {
       nombre: v.nombre ?? '',
       comercioId: v.comercioId ?? '',
+      categoriaId: v.categoriaId ?? null,
+      subcategoriaId: (v.categoriaId && v.subcategoriaId) || null,
       cantidad: Number(v.cantidad) || 1,
       precio: precio == null ? 0 : aCentimos(precio),
       peso: numero(v.peso),

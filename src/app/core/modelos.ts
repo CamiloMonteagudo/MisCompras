@@ -16,6 +16,19 @@ export interface Comercio {
   creadoEn: string;
 }
 
+/** Subcategoría: pertenece a una sola categoría. */
+export interface Subcategoria {
+  id: string;
+  nombre: string;
+}
+
+/** Categoría de productos (Carnes, Lácteos…), con sus subcategorías (Pollo, Cerdo…). */
+export interface Categoria {
+  id: string;
+  nombre: string;
+  subcategorias: Subcategoria[];
+}
+
 /**
  * Ficha de un producto tal como se compra en un comercio. El mismo artículo en otro formato es
  * otra ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 1 €».
@@ -25,6 +38,10 @@ export interface Producto {
   nombre: string;
   /** Comercio al que pertenece (uno solo): los productos se crean dentro de su comercio. */
   comercioId: string;
+  /** Categoría (opcional). */
+  categoriaId: string | null;
+  /** Subcategoría (opcional; solo si hay categoría, y de esa categoría). */
+  subcategoriaId: string | null;
   /** Unidades que forman el producto (p. ej. 8 croquetas en el paquete). Entero ≥ 1. */
   cantidad: number;
   /** Precio del producto completo, en céntimos (obligatorio). */
@@ -64,6 +81,7 @@ export interface ListaCompra {
 export interface DatosCompras {
   version: 1;
   comercios: Comercio[];
+  categorias: Categoria[];
   productos: Producto[];
   listas: ListaCompra[];
 }
