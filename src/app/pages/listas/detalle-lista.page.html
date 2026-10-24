@@ -1,0 +1,155 @@
+@if (lista(); as l) {
+  <header class="pagina-cabecera cabecera-lista">
+    <div class="cabecera-texto">
+      <div class="titulo-con-atras">
+        <app-boton-menu />
+        <a class="btn-atras" routerLink="/" title="Volver a las listas" aria-label="Volver a las listas">
+          <app-icono nombre="atras" />
+        </a>
+        <h1>{{ l.nombre }}</h1>
+      </div>
+      <p class="subtitulo">
+        {{ l.fecha | fecha }}
+        @if (l.cerrada) {
+          · <span class="insignia insignia-ok">Hecha</span>
+        }
+        @if (l.notas) {
+          · {{ l.notas }}
+        }
+      </p>
+    </div>
+    <div class="cabecera-acciones">
+      @if (l.cerrada) {
+        <button type="button" class="btn" (click)="cerrar(false)">Reabrir</button>
+      } @else {
+        <button type="button" class="btn btn-primario" [disabled]="!l.elementos.length" (click)="cerrar(true)">
+          <app-icono nombre="confirmar" /> Hecha
+        </button>
+      }
+      <button type="button" class="btn-icono accion-repetir" title="Repetir lista (una nueva con los mismos productos)"
+              (click)="editando.set('duplicar')">
+        <app-icono nombre="repetir" />
+      </button>
+      <button type="button" class="btn-icono accion-editar" title="Editar nombre, fecha y notas" (click)="editando.set('editar')">
+        <app-icono nombre="editar" />
+      </button>
+      <button type="button" class="btn-icono peligro" title="Borrar lista" (click)="borrar()">
+        <app-icono nombre="borrar" />
+      </button>
+    </div>
+  </header>
+
+  @if (resumen(); as r) {
+    <div class="totales">
+      <div class="dato">
+        <span class="dato-etiqueta">Total estimado</span>
+        <span class="dato-valor importe">{{ r.total | euros }}</span>
+      </div>
+      <div class="dato">
+        <span class="dato-etiqueta">Comprado</span>
+        <span class="dato-valor importe">{{ r.comprado | euros }}</span>
+      </div>
+      <div class="dato">
+        <span class="dato-etiqueta">Falta</span>
+        <span class="dato-valor importe">{{ r.total - r.comprado | euros }}</span>
+      </div>
+      <div class="dato">
+        <span class="dato-etiqueta">Productos</span>
+        <span class="dato-valor">{{ r.comprados }} / {{ r.elementos }}</span>
+      </div>
+      @if (r.sinPrecio) {
+        <p class="ayuda totales-nota">{{ r.sinPrecio }} producto(s) sin precio no se suman.</p>
+      }
+    </div>
+  }
+
+  @if (!l.cerrada) {
+    <div class="alta-elemento">
+      <app-buscador-producto [enLista]="enLista()" (elegido)="anadir($event)" (crear)="nuevoProducto.set($event)" />
+    </div>
+  }
+
+  @if (elementos().length) {
+    <div class="barra-herramientas barra-lista">
+      <label class="casilla">
+        <input type="checkbox" [checked]="prefs.ocultarComprados()" (change)="prefs.alternarComprados()" />
+        Ocultar los comprados
+      </label>
+    </div>
+
+    @for (g of grupos(); track g.comercio?.id ?? '') {
+      <section class="tarjeta grupo-comercio">
+        <header class="grupo-cabecera">
+          <app-icono nombre="tienda" />
+          <h2>{{ g.comercio?.nombre ?? 'Sin comercio' }}</h2>
+          <span class="importe texto-suave">{{ g.total | euros }}</span>
+        </header>
+        @for (e of g.elementos; track e.id) {
+          <div class="fila fila-elemento" [class.comprado]="e.comprado">
+            <label class="casilla-elemento" [title]="e.comprado ? 'Desmarcar' : 'Marcar como comprado'">
+              <input type="checkbox" [checked]="e.comprado" [disabled]="l.cerrada" (change)="marcar(e)" />
+              <span class="celda-nombre">
+                <span class="nombre-elemento">{{ e.producto.nombre }}</span>
+                <span class="texto-suave detalle">{{ formato(e.producto) }}</span>
+              </span>
+            </label>
+            <div class="selector-unidades" [class.solo-lectura]="l.cerrada">
+              @if (!l.cerrada) {
+                <button type="button" class="btn-icono" title="Una menos" [disabled]="e.unidades <= 1" (click)="unidades(e, -1)">
+                  <app-icono nombre="menos" />
+                </button>
+              }
+              <input type="number" min="1" step="1" aria-label="Unidades" [value]="e.unidades" [readOnly]="l.cerrada"
+                     (change)="escribirUnidades(e, $any($event.target).value)" />
+              @if (!l.cerrada) {
+                <button type="button" class="btn-icono" title="Una más" (click)="unidades(e, 1)">
+                  <app-icono nombre="nuevo" />
+                </button>
+              }
+            </div>
+            <div class="celda-precio num">
+              @if (e.subtotal != null) {
+                <span class="importe">{{ e.subtotal | euros }}</span>
+                @if (e.unidades > 1) {
+                  <span class="texto-suave detalle">{{ e.producto.precio | euros }} c/u</span>
+                }
+              } @else {
+                <span class="texto-suave">—</span>
+              }
+            </div>
+            <div class="celda-acciones">
+              @if (!l.cerrada) {
+                <button type="button" class="btn-icono peligro" title="Quitar de la lista" (click)="quitar(e)">
+                  <app-icono nombre="borrar" />
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    } @empty {
+      <p class="vacio-tabla tarjeta">Todo comprado. Desmarca «Ocultar los comprados» para verlos.</p>
+    }
+  } @else {
+    <div class="vacio">
+      <div class="vacio-icono"><app-icono nombre="cesta" /></div>
+      <h2>La lista está vacía</h2>
+      <p>Escribe arriba el nombre de un producto para añadirlo. Si aún no existe, puedes crearlo ahí mismo.</p>
+    </div>
+  }
+
+  @if (editando(); as modo) {
+    <app-lista-form [lista]="l" [modo]="modo" (cerrar)="editando.set(null)" (guardar)="guardarDatos($event)" />
+  }
+
+  @if (nuevoProducto() !== null) {
+    <app-producto-form [inicial]="{ nombre: nuevoProducto()! }" (cerrar)="nuevoProducto.set(null)"
+                       (guardado)="alCrearProducto($event)" />
+  }
+} @else {
+  <div class="estado-centro">
+    <h2>Esta lista no existe</h2>
+    <p>Puede que se haya borrado.</p>
+    <a class="btn" routerLink="/">Volver a las listas</a>
+  </div>
+}

@@ -1,0 +1,87 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { DatosStore } from '../../core/datos.store';
+import { DatosLista } from '../../core/modelos';
+import { fechaIso } from '../../core/utilidades';
+import { BotonMenu } from '../../shared/boton-menu';
+import { EurosPipe, FechaPipe } from '../../shared/formato.pipes';
+import { Icono } from '../../shared/icono';
+import { ListaForm } from './lista-form';
+
+type FiltroEstado = 'pendientes' | 'cerradas' | 'todas';
+type FiltroPeriodo = 'todo' | 'semana' | 'mes' | 'mes-anterior' | 'anio' | 'proximas';
+
+/** Desde y hasta (incluidos) de cada periodo; null en los extremos abiertos. */
+function rangoDe(periodo: FiltroPeriodo): [string | null, string | null] {
+  const hoy = new Date();
+  const a = hoy.getFullYear();
+  const m = hoy.getMonth();
+  switch (periodo) {
+    case 'semana': {
+      // Semana de lunes a domingo.
+      const lunes = new Date(a, m, hoy.getDate() - ((hoy.getDay() + 6) % 7));
+      return [fechaIso(lunes), fechaIso(new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + 6))];
+    }
+    case 'mes':
+      return [fechaIso(new Date(a, m, 1)), fechaIso(new Date(a, m + 1, 0))];
+    case 'mes-anterior':
+      return [fechaIso(new Date(a, m - 1, 1)), fechaIso(new Date(a, m, 0))];
+    case 'anio':
+      return [`${a}-01-01`, `${a}-12-31`];
+    case 'proximas':
+      return [fechaIso(hoy), null];
+    default:
+      return [null, null];
+  }
+}
+
+/** Listas de la compra: filtrarlas por estado, periodo y producto; crear listas nuevas. */
+@Component({
+  selector: 'app-listas-page',
+  imports: [FormsModule, RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, ListaForm],
+  templateUrl: './listas.page.html',
+})
+export class ListasPage {
+  protected readonly store = inject(DatosStore);
+  private readonly router = inject(Router);
+
+  protected readonly estado = signal<FiltroEstado>('pendientes');
+  protected readonly periodo = signal<FiltroPeriodo>('todo');
+  protected readonly productoId = signal('');
+  protected readonly creando = signal(false);
+
+  protected readonly filtradas = computed(() => {
+    const estado = this.estado();
+    const [desde, hasta] = rangoDe(this.periodo());
+    const producto = this.productoId();
+    return this.store.listas().filter(
+      (l) =>
+        (estado === 'todas' || l.cerrada === (estado === 'cerradas')) &&
+        (!desde || l.fecha >= desde) &&
+        (!hasta || l.fecha <= hasta) &&
+        (!producto || l.elementos.some((e) => e.productoId === producto)),
+    );
+  });
+
+  /** Suma de los totales de las listas que se ven. */
+  protected readonly totalFiltradas = computed(() =>
+    this.filtradas().reduce((s, l) => s + (this.store.resumenes().get(l.id)?.total ?? 0), 0),
+  );
+
+  protected readonly hayFiltro = computed(
+    () => this.estado() !== 'pendientes' || this.periodo() !== 'todo' || !!this.productoId(),
+  );
+
+  protected quitarFiltros(): void {
+    this.estado.set('todas');
+    this.periodo.set('todo');
+    this.productoId.set('');
+  }
+
+  protected crear(datos: DatosLista): void {
+    const lista = this.store.crearLista(datos);
+    this.creando.set(false);
+    void this.router.navigate(['/listas', lista.id]);
+  }
+}

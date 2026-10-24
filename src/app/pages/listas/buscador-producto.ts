@@ -1,0 +1,127 @@
+import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { DatosStore } from '../../core/datos.store';
+import { Producto } from '../../core/modelos';
+import { describirFormato, normalizar } from '../../core/utilidades';
+import { EurosPipe } from '../../shared/formato.pipes';
+import { Icono } from '../../shared/icono';
+
+/** Máximo de sugerencias que se muestran. */
+const MAXIMO = 8;
+
+/**
+ * Campo para buscar un producto por su nombre y elegirlo (ratón o teclado: ↑ ↓ Intro Esc). La última
+ * opción propone crear un producto con lo escrito.
+ */
+@Component({
+  selector: 'app-buscador-producto',
+  imports: [EurosPipe, Icono],
+  template: `
+    <div class="buscador" [class.abierto]="abierto()">
+      <app-icono nombre="buscar" />
+      <input #campo type="search" placeholder="Añadir producto: escribe su nombre" aria-label="Añadir producto"
+             role="combobox" aria-autocomplete="list" [attr.aria-expanded]="abierto()" aria-controls="sugerencias-producto"
+             [value]="texto()" (input)="escribir(campo.value)" (focus)="abierto.set(true)"
+             (blur)="abierto.set(false)" (keydown)="tecla($event)" />
+    </div>
+    @if (abierto() && (sugerencias().length || texto().trim())) {
+      <ul class="sugerencias" id="sugerencias-producto" role="listbox" (mousedown)="$event.preventDefault()">
+        @for (p of sugerencias(); track p.id; let i = $index) {
+          <li role="option" [class.activa]="i === activa()" [attr.aria-selected]="i === activa()"
+              (mouseenter)="activa.set(i)" (click)="elegir(p)">
+            <span class="sugerencia-nombre">
+              <span class="texto-cortado">{{ p.nombre }}</span>
+              @if (enLista().has(p.id)) {
+                <span class="insignia">En la lista</span>
+              }
+            </span>
+            <span class="texto-suave detalle texto-cortado">
+              {{ detalle(p) }}
+            </span>
+            @if (p.precio != null) {
+              <span class="importe sugerencia-precio">{{ p.precio | euros }}</span>
+            }
+          </li>
+        }
+        @if (texto().trim()) {
+          <li role="option" class="sugerencia-crear" [class.activa]="activa() === sugerencias().length"
+              [attr.aria-selected]="activa() === sugerencias().length"
+              (mouseenter)="activa.set(sugerencias().length)" (click)="crear.emit(texto().trim())">
+            <app-icono nombre="nuevo" /> Crear el producto «{{ texto().trim() }}»
+          </li>
+        }
+      </ul>
+    }
+  `,
+  host: { class: 'buscador-producto' },
+})
+export class BuscadorProducto {
+  /** Productos que ya están en la lista (se marcan). */
+  readonly enLista = input<Set<string>>(new Set());
+  readonly elegido = output<Producto>();
+  /** Se pide crear un producto con el nombre escrito. */
+  readonly crear = output<string>();
+
+  protected readonly store = inject(DatosStore);
+  private readonly campo = viewChild.required<ElementRef<HTMLInputElement>>('campo');
+  protected readonly texto = signal('');
+  protected readonly abierto = signal(false);
+  protected readonly activa = signal(0);
+
+  /** Coincidencias: primero las que empiezan por lo escrito. Sin texto, los primeros productos. */
+  protected readonly sugerencias = computed(() => {
+    const t = normalizar(this.texto());
+    const productos = this.store.productos();
+    if (!t) return productos.slice(0, MAXIMO);
+    const empiezan: Producto[] = [];
+    const contienen: Producto[] = [];
+    for (const p of productos) {
+      const n = normalizar(p.nombre);
+      if (n.startsWith(t)) empiezan.push(p);
+      else if (n.includes(t)) contienen.push(p);
+    }
+    return [...empiezan, ...contienen].slice(0, MAXIMO);
+  });
+
+  /** «Paquete · 8 ud · Mercadona» */
+  protected detalle(p: Producto): string {
+    return [describirFormato(p), this.store.comercio(p.comercioId)?.nombre].filter(Boolean).join(' · ');
+  }
+
+  protected escribir(valor: string): void {
+    this.texto.set(valor);
+    this.activa.set(0);
+    this.abierto.set(true);
+  }
+
+  protected tecla(e: KeyboardEvent): void {
+    const total = this.sugerencias().length + (this.texto().trim() ? 1 : 0);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      this.abierto.set(true);
+      if (total) this.activa.update((i) => (i + (e.key === 'ArrowDown' ? 1 : total - 1)) % total);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const p = this.sugerencias()[this.activa()];
+      if (p) this.elegir(p);
+      else if (this.texto().trim()) this.crear.emit(this.texto().trim());
+    } else if (e.key === 'Escape' && this.abierto()) {
+      e.stopPropagation();
+      this.abierto.set(false);
+    }
+  }
+
+  protected elegir(p: Producto): void {
+    this.elegido.emit(p);
+    this.limpiar();
+  }
+
+  /** Vacía el campo y lo deja listo para el siguiente producto. */
+  limpiar(): void {
+    this.texto.set('');
+    this.activa.set(0);
+    // También en el campo, sin esperar al refresco: lo siguiente que se escriba empieza de cero.
+    const campo = this.campo().nativeElement;
+    campo.value = '';
+    campo.focus();
+  }
+}

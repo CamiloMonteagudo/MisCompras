@@ -1,0 +1,98 @@
+@switch (store.estado()) {
+  @case ('cargando') {
+    <div class="pantalla-estado">Cargando datos…</div>
+  }
+  @case ('error') {
+    <div class="pantalla-estado">
+      <h2>No se pudieron cargar los datos</h2>
+      <p>{{ store.errorCarga() }}</p>
+    </div>
+  }
+  @default {
+    <div class="shell" [class.estrecho]="disposicion.estrecho()" [class.lateral-oculto]="!disposicion.lateralMostrado()">
+      @if (disposicion.estrecho() && disposicion.cajonAbierto()) {
+        <div class="velo" (click)="disposicion.cerrarCajon()"></div>
+      }
+
+      <nav class="lateral" id="menu-lateral" [attr.inert]="disposicion.lateralMostrado() ? null : ''" (click)="alPulsarMenu($event)">
+        <div class="marca">
+          <app-logo [tamano]="30" />
+          <span>Mis Compras</span>
+          <button type="button" class="btn-lateral" title="Ocultar menú" aria-label="Ocultar menú"
+                  aria-controls="menu-lateral" (click)="disposicion.ocultarLateral()">
+            <app-icono nombre="panel" />
+          </button>
+        </div>
+
+        <a class="nav-item" routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">
+          <app-icono nombre="lista" />
+          Listas de la compra
+        </a>
+        <a class="nav-item" routerLink="/productos" routerLinkActive="activo">
+          <app-icono nombre="producto" />
+          Productos
+        </a>
+        <a class="nav-item" routerLink="/comercios" routerLinkActive="activo">
+          <app-icono nombre="tienda" />
+          Comercios
+        </a>
+
+        <div class="lateral-listas">
+          <div class="lateral-titulo">Listas pendientes</div>
+          @for (l of store.listasAbiertas(); track l.id) {
+            @let r = store.resumenes().get(l.id);
+            <a class="lateral-lista" [routerLink]="['/listas', l.id]" routerLinkActive="activo">
+              <span class="texto-cortado">{{ l.nombre }}</span>
+              <span class="lateral-cifra">{{ r?.comprados }}/{{ r?.elementos }}</span>
+            </a>
+          } @empty {
+            <div class="lateral-vacio">No hay listas pendientes</div>
+          }
+        </div>
+
+        <div class="lateral-pie">
+          <button type="button" class="nav-item" (click)="exportar()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16" /></svg>
+            Exportar copia
+          </button>
+          <button type="button" class="nav-item" (click)="importar()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 19h16" /></svg>
+            Importar copia
+          </button>
+          <p class="lateral-nota">Los datos se guardan en este navegador.</p>
+        </div>
+      </nav>
+
+      <main class="contenido">
+        @if (store.errorGuardado(); as error) {
+          <div class="banda-error">No se pudieron guardar los últimos cambios: {{ error }}</div>
+        }
+        <router-outlet />
+      </main>
+    </div>
+  }
+}
+
+@if (dialogos.confirmacion(); as c) {
+  <app-modal [titulo]="c.titulo" (cerrar)="dialogos.responder(false)">
+    <div class="modal-contenido mensaje">{{ c.mensaje }}</div>
+    <footer class="modal-pie">
+      <button type="button" class="btn" (click)="dialogos.responder(false)">{{ c.cancelar }}</button>
+      <button type="button" class="btn" [class.btn-peligro]="c.peligro" [class.btn-primario]="!c.peligro"
+              autofocus (click)="dialogos.responder(true)">{{ c.aceptar }}</button>
+    </footer>
+  </app-modal>
+}
+
+@if (dialogos.aviso(); as a) {
+  <div class="aviso" [class.aviso-error]="a.tipo === 'error'" role="status">{{ a.texto }}</div>
+}
+
+<!-- Versión nueva de la aplicación web descargada: se carga al pulsar "Actualizar". -->
+@if (actualizacion.disponible()) {
+  <div class="aviso-version" role="status">
+    <span>Hay una versión nueva de <strong>Mis Compras</strong>.</span>
+    <button type="button" class="btn btn-primario" (click)="actualizacion.actualizar()">Actualizar</button>
+    <button type="button" class="btn-icono" title="Más tarde" aria-label="Más tarde" (click)="actualizacion.descartar()">✕</button>
+  </div>
+}

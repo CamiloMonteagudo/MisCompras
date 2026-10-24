@@ -1,0 +1,125 @@
+<header class="pagina-cabecera">
+  <div>
+    <div class="cabecera-titulo">
+      <app-boton-menu />
+      <h1>Productos</h1>
+    </div>
+    <p class="subtitulo">Cada ficha es un producto tal como se compra en un comercio, con su formato y su precio.</p>
+  </div>
+  <button type="button" class="btn btn-primario" (click)="editando.set('nuevo')">
+    <app-icono nombre="nuevo" /> Nuevo producto
+  </button>
+</header>
+
+@if (store.productos().length) {
+  <div class="barra-filtros">
+    <label class="buscador">
+      <app-icono nombre="buscar" />
+      <input type="search" placeholder="Buscar producto" aria-label="Buscar producto"
+             [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" />
+    </label>
+    <select aria-label="Comercio" [ngModel]="comercio() ?? ''" (ngModelChange)="elegirComercio($event)">
+      <option value="">Todos los comercios</option>
+      @for (c of store.comercios(); track c.id) {
+        <option [value]="c.id">{{ c.nombre }}</option>
+      }
+      <option [value]="sinComercio">Sin comercio</option>
+    </select>
+    <select aria-label="Caducidad" [ngModel]="caducidad()" (ngModelChange)="caducidad.set($event)">
+      <option value="todas">Cualquier caducidad</option>
+      <option value="proximos">Caducan en {{ diasAviso }} días</option>
+      <option value="caducados">Caducados</option>
+      <option value="sin-fecha">Sin fecha de caducidad</option>
+    </select>
+  </div>
+
+  <div class="tarjeta filas">
+    <div class="fila fila-cabecera fila-producto" aria-hidden="true">
+      <span>Producto</span>
+      <span>Comercio</span>
+      <span class="num">Precio</span>
+      <span>Caducidad</span>
+      <span></span>
+    </div>
+    @for (p of filtrados(); track p.id) {
+      @let r = referencias(p);
+      <div class="fila fila-producto">
+        <div class="celda-nombre">
+          <span class="negrita">{{ p.nombre }}</span>
+          <span class="texto-suave detalle">{{ formato(p) }}</span>
+        </div>
+        <div class="celda-comercio texto-cortado">
+          @if (store.comercio(p.comercioId); as c) {
+            <a [routerLink]="[]" [queryParams]="{ comercio: c.id }" class="enlace-suave">{{ c.nombre }}</a>
+          } @else {
+            <span class="texto-suave">Sin comercio</span>
+          }
+        </div>
+        <div class="celda-precio num">
+          @if (p.precio != null) {
+            <span class="importe">{{ p.precio | euros }}</span>
+            @if (r.unidad != null) {
+              <span class="texto-suave detalle">{{ r.unidad | euros }}/ud</span>
+            } @else if (r.kilo != null) {
+              <span class="texto-suave detalle">{{ r.kilo | euros }}/kg</span>
+            } @else if (r.litro != null) {
+              <span class="texto-suave detalle">{{ r.litro | euros }}/l</span>
+            }
+          } @else {
+            <span class="texto-suave">—</span>
+          }
+        </div>
+        <div class="celda-caducidad">
+          @switch (estado(p)) {
+            @case ('caducado') {
+              <span class="insignia insignia-mal" [title]="'Caducó el ' + (p.fechaCaducidad | fecha)">Caducado</span>
+            }
+            @case ('proximo') {
+              <span class="insignia insignia-aviso" [title]="'Caduca el ' + (p.fechaCaducidad | fecha)">
+                {{ diasPara(p) === 0 ? 'Caduca hoy' : 'En ' + diasPara(p) + (diasPara(p) === 1 ? ' día' : ' días') }}
+              </span>
+            }
+            @case ('vigente') {
+              <span class="texto-suave">{{ p.fechaCaducidad | fecha }}</span>
+            }
+          }
+        </div>
+        <div class="celda-acciones">
+          <button type="button" class="btn-icono accion-anadir" title="Añadir a una lista" (click)="anadiendo.set(p)">
+            <app-icono nombre="cesta" />
+          </button>
+          <button type="button" class="btn-icono accion-editar" title="Editar" (click)="editando.set(p)">
+            <app-icono nombre="editar" />
+          </button>
+          <button type="button" class="btn-icono peligro" title="Borrar" (click)="borrar(p)">
+            <app-icono nombre="borrar" />
+          </button>
+        </div>
+      </div>
+    } @empty {
+      <div class="vacio-tabla">
+        Ningún producto cumple el filtro.
+        <button type="button" class="btn-enlace" (click)="quitarFiltros()">Quitar filtros</button>
+      </div>
+    }
+  </div>
+  @if (hayFiltro() && filtrados().length) {
+    <p class="pista">{{ filtrados().length }} de {{ store.productos().length }} productos.</p>
+  }
+} @else {
+  <div class="vacio">
+    <div class="vacio-icono"><app-icono nombre="producto" /></div>
+    <h2>Aún no hay productos</h2>
+    <p>Crea las fichas de los productos que compras: nombre, comercio, formato, precio y fechas.</p>
+    <button type="button" class="btn btn-primario" (click)="editando.set('nuevo')">Crear el primer producto</button>
+  </div>
+}
+
+@if (editando(); as e) {
+  <app-producto-form [producto]="e === 'nuevo' ? null : e" [inicial]="inicial()"
+                     (cerrar)="editando.set(null)" (guardado)="alGuardar($event, e === 'nuevo')" />
+}
+
+@if (anadiendo(); as p) {
+  <app-anadir-a-lista [producto]="p" (cerrar)="anadiendo.set(null)" (anadido)="alAnadir(p, $event)" />
+}

@@ -1,0 +1,88 @@
+<header class="pagina-cabecera">
+  <div>
+    <div class="cabecera-titulo">
+      <app-boton-menu />
+      <h1>Listas de la compra</h1>
+    </div>
+    <p class="subtitulo">Prepara cada compra con los productos y las unidades; márcalos al comprarlos.</p>
+  </div>
+  <button type="button" class="btn btn-primario" (click)="creando.set(true)">
+    <app-icono nombre="nuevo" /> Nueva lista
+  </button>
+</header>
+
+@if (store.listas().length) {
+  <div class="barra-filtros">
+    <div class="pastillas" role="radiogroup" aria-label="Estado">
+      @for (o of [['pendientes', 'Pendientes'], ['cerradas', 'Hechas'], ['todas', 'Todas']]; track o[0]) {
+        <button type="button" class="pastilla" role="radio" [class.activa]="estado() === o[0]"
+                [attr.aria-checked]="estado() === o[0]" (click)="estado.set($any(o[0]))">{{ o[1] }}</button>
+      }
+    </div>
+    <select aria-label="Periodo" [ngModel]="periodo()" (ngModelChange)="periodo.set($event)">
+      <option value="todo">Cualquier fecha</option>
+      <option value="semana">Esta semana</option>
+      <option value="mes">Este mes</option>
+      <option value="mes-anterior">Mes anterior</option>
+      <option value="anio">Este año</option>
+      <option value="proximas">De hoy en adelante</option>
+    </select>
+    <select aria-label="Producto" [ngModel]="productoId()" (ngModelChange)="productoId.set($event)">
+      <option value="">Con cualquier producto</option>
+      @for (p of store.productos(); track p.id) {
+        <option [value]="p.id">Con «{{ p.nombre }}»</option>
+      }
+    </select>
+  </div>
+
+  <div class="tarjeta filas">
+    @for (l of filtradas(); track l.id) {
+      @let r = store.resumenes().get(l.id)!;
+      <a class="fila fila-lista enlace-fila" [class.cerrada]="l.cerrada" [routerLink]="['/listas', l.id]">
+        <div class="celda-nombre">
+          <span class="negrita texto-cortado">{{ l.nombre }}</span>
+          <span class="texto-suave detalle">
+            <app-icono nombre="calendario" /> {{ l.fecha | fecha }}
+            @if (l.cerrada) {
+              · <span class="insignia insignia-ok">Hecha</span>
+            }
+          </span>
+        </div>
+        <div class="celda-progreso">
+          <span class="progreso" [attr.aria-label]="r.comprados + ' de ' + r.elementos + ' comprados'">
+            <span class="progreso-barra" [style.width.%]="r.elementos ? (100 * r.comprados) / r.elementos : 0"></span>
+          </span>
+          <span class="texto-suave detalle">{{ r.comprados }} de {{ r.elementos }} producto(s)</span>
+        </div>
+        <div class="celda-precio num">
+          <span class="importe negrita">{{ r.total | euros }}</span>
+          @if (r.sinPrecio) {
+            <span class="texto-suave detalle">{{ r.sinPrecio }} sin precio</span>
+          }
+        </div>
+      </a>
+    } @empty {
+      <div class="vacio-tabla">
+        Ninguna lista cumple el filtro.
+        <button type="button" class="btn-enlace" (click)="quitarFiltros()">Ver todas</button>
+      </div>
+    }
+  </div>
+  @if (filtradas().length > 1) {
+    <p class="pista">{{ filtradas().length }} listas · total estimado {{ totalFiltradas() | euros }}</p>
+  }
+} @else {
+  <div class="vacio">
+    <div class="vacio-icono"><app-icono nombre="cesta" /></div>
+    <h2>Aún no hay listas de la compra</h2>
+    <p>
+      Crea una lista y añádele productos. Si aún no tienes productos, puedes crearlos desde la propia lista
+      o en <a routerLink="/productos">Productos</a>.
+    </p>
+    <button type="button" class="btn btn-primario" (click)="creando.set(true)">Crear la primera lista</button>
+  </div>
+}
+
+@if (creando()) {
+  <app-lista-form (cerrar)="creando.set(false)" (guardar)="crear($event)" />
+}

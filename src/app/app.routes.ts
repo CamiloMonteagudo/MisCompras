@@ -1,0 +1,13 @@
+import { Routes } from '@angular/router';
+import { ComerciosPage } from './pages/comercios/comercios.page';
+import { DetalleListaPage } from './pages/listas/detalle-lista.page';
+import { ListasPage } from './pages/listas/listas.page';
+import { ProductosPage } from './pages/productos/productos.page';
+
+export const routes: Routes = [
+  { path: '', component: ListasPage, title: 'Mis Compras' },
+  { path: 'listas/:id', component: DetalleListaPage, title: 'Mis Compras · Lista' },
+  { path: 'productos', component: ProductosPage, title: 'Mis Compras · Productos' },
+  { path: 'comercios', component: ComerciosPage, title: 'Mis Compras · Comercios' },
+  { path: '**', redirectTo: '' },
+];
