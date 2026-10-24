@@ -502,10 +502,6 @@ a.fila:hover {
   align-self: center;
 }
 
-.barra-lista {
-  justify-content: flex-end;
-}
-
 .fila-elemento {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 130px 100px 40px;
   padding-left: 12px;

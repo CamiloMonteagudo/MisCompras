@@ -7,7 +7,6 @@ import { BotonMenu } from '../../shared/boton-menu';
 import { DialogosService } from '../../shared/dialogos.service';
 import { EurosPipe, FechaPipe } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
-import { PreferenciasService } from '../../shared/preferencias.service';
 import { BuscadorProducto } from './buscador-producto';
 import { ElegirProductos } from './elegir-productos';
 import { ListaForm } from './lista-form';
@@ -23,7 +22,6 @@ export class DetalleListaPage {
   readonly id = input.required<string>();
 
   protected readonly store = inject(DatosStore);
-  protected readonly prefs = inject(PreferenciasService);
   private readonly dialogos = inject(DialogosService);
   private readonly router = inject(Router);
 
@@ -35,13 +33,10 @@ export class DetalleListaPage {
   });
   protected readonly enLista = computed(() => new Set(this.elementos().map((e) => e.productoId)));
 
-  /** Los elementos que se ven: los pendientes primero (en el orden en que se añadieron). */
-  protected readonly visibles = computed(() => {
-    const ocultar = this.prefs.ocultarComprados();
-    return this.elementos()
-      .filter((e) => !(ocultar && e.comprado))
-      .sort((a, b) => Number(a.comprado) - Number(b.comprado));
-  });
+  /** Los pendientes primero y los comprados al final (cada grupo en el orden en que se añadieron). */
+  protected readonly ordenados = computed(() =>
+    [...this.elementos()].sort((a, b) => Number(a.comprado) - Number(b.comprado)),
+  );
 
   protected readonly formato = describirFormato;
   /** Ventana abierta: datos de la lista o repetirla. */
