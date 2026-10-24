@@ -34,9 +34,7 @@ const MAXIMO = 8;
             <span class="texto-suave detalle texto-cortado">
               {{ detalle(p) }}
             </span>
-            @if (p.precio != null) {
-              <span class="importe sugerencia-precio">{{ p.precio | euros }}</span>
-            }
+            <span class="importe sugerencia-precio">{{ p.precio | euros }}</span>
           </li>
         }
         @empty {

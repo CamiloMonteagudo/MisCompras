@@ -57,9 +57,6 @@
         <span class="dato-etiqueta">Productos</span>
         <span class="dato-valor">{{ r.comprados }} / {{ r.elementos }}</span>
       </div>
-      @if (r.sinPrecio) {
-        <p class="ayuda totales-nota">{{ r.sinPrecio }} producto(s) sin precio no se suman.</p>
-      }
     </div>
   }
 
@@ -111,13 +108,9 @@
               }
             </div>
             <div class="celda-precio num">
-              @if (e.subtotal != null) {
-                <span class="importe">{{ e.subtotal | euros }}</span>
-                @if (e.unidades > 1) {
-                  <span class="texto-suave detalle">{{ e.producto.precio | euros }} c/u</span>
-                }
-              } @else {
-                <span class="texto-suave">—</span>
+              <span class="importe">{{ e.subtotal | euros }}</span>
+              @if (e.unidades > 1) {
+                <span class="texto-suave detalle">{{ e.producto.precio | euros }} c/u</span>
               }
             </div>
             <div class="celda-acciones">

@@ -41,17 +41,13 @@ import { ProductoForm } from './producto-form';
           </div>
         }
         <div class="celda-precio num">
-          @if (p.precio != null) {
-            <span class="importe">{{ p.precio | euros }}</span>
-            @if (r.unidad != null) {
-              <span class="texto-suave detalle">{{ r.unidad | euros }}/ud</span>
-            } @else if (r.kilo != null) {
-              <span class="texto-suave detalle">{{ r.kilo | euros }}/kg</span>
-            } @else if (r.litro != null) {
-              <span class="texto-suave detalle">{{ r.litro | euros }}/l</span>
-            }
-          } @else {
-            <span class="texto-suave">—</span>
+          <span class="importe">{{ p.precio | euros }}</span>
+          @if (r.unidad != null) {
+            <span class="texto-suave detalle">{{ r.unidad | euros }}/ud</span>
+          } @else if (r.kilo != null) {
+            <span class="texto-suave detalle">{{ r.kilo | euros }}/kg</span>
+          } @else if (r.litro != null) {
+            <span class="texto-suave detalle">{{ r.litro | euros }}/l</span>
           }
         </div>
         <div class="celda-caducidad">

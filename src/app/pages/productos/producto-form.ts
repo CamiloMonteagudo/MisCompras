@@ -2,9 +2,10 @@ import { Component, OnInit, computed, inject, input, output, signal } from '@ang
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { DatosStore } from '../../core/datos.store';
-import { DatosProducto, PRESENTACIONES, Producto, UNIDADES_PESO, UNIDADES_VOLUMEN } from '../../core/modelos';
+import { DatosProducto, Producto, UNIDADES_PESO, UNIDADES_VOLUMEN } from '../../core/modelos';
 import { aCentimos, aEuros, hoyIso, preciosReferencia } from '../../core/utilidades';
 import { EurosPipe } from '../../shared/formato.pipes';
+import { CampoMedida } from '../../shared/campo-medida';
 import { Modal } from '../../shared/modal';
 
 /** Número opcional y mayor que 0. */
@@ -17,7 +18,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
  */
 @Component({
   selector: 'app-producto-form',
-  imports: [Modal, ReactiveFormsModule, EurosPipe],
+  imports: [Modal, ReactiveFormsModule, EurosPipe, CampoMedida],
   template: `
     <app-modal [titulo]="titulo()" (cerrar)="cerrar.emit()">
       <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
@@ -30,84 +31,61 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
             }
           </label>
 
-          @if (producto()) {
+          <div class="fila-campos" [class.una-columna]="!producto()">
             <label class="campo">
-              <span>Comercio</span>
-              <select formControlName="comercioId">
-                @for (c of store.comercios(); track c.id) {
-                  <option [ngValue]="c.id">{{ c.nombre }}</option>
-                }
-              </select>
+              <span>Precio (€)</span>
+              <input type="number" min="0" step="0.01" inputmode="decimal" formControlName="precio"
+                     placeholder="Precio del producto completo" />
+              @if (enviado() && form.controls.precio.invalid) {
+                <small class="error">Indica el precio (mayor que 0).</small>
+              }
             </label>
-          }
+            @if (producto()) {
+              <label class="campo">
+                <span>Comercio</span>
+                <select formControlName="comercioId">
+                  @for (c of store.comercios(); track c.id) {
+                    <option [ngValue]="c.id">{{ c.nombre }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
 
-          <div class="fila-campos">
-            <label class="campo">
-              <span>Unidad</span>
-              <input formControlName="unidad" list="presentaciones" maxlength="30" placeholder="paquete, caja, botella…" />
-              <datalist id="presentaciones">
-                @for (p of presentaciones; track p) {
-                  <option [value]="p"></option>
-                }
-              </datalist>
-            </label>
+          <!-- Cantidad, peso y volumen, cada uno con su precio de referencia debajo. -->
+          <div class="fila-medidas">
             <label class="campo">
               <span>Cantidad</span>
-              <input type="number" min="1" step="1" formControlName="cantidad" />
+              <input type="number" min="1" step="1" inputmode="numeric" class="sin-flechas" formControlName="cantidad" />
               @if (enviado() && form.controls.cantidad.invalid) {
-                <small class="error">Un número entero, 1 o más.</small>
+                <small class="error">Un entero, 1 o más.</small>
+              } @else if (referencias().unidad != null) {
+                <small class="ayuda">{{ referencias().unidad | euros }}/ud</small>
               } @else {
-                <small class="ayuda">Unidades que trae (p. ej. 8 croquetas).</small>
+                <small class="ayuda">Unidades que trae.</small>
               }
             </label>
-          </div>
-
-          <div class="fila-campos">
-            <label class="campo">
+            <div class="campo">
               <span>Peso <em>(opcional)</em></span>
-              <span class="con-unidad">
-                <input type="number" min="0" step="any" formControlName="peso" />
-                <select formControlName="unidadPeso" aria-label="Unidad de peso">
-                  @for (u of unidadesPeso; track u) {
-                    <option [value]="u">{{ u }}</option>
-                  }
-                </select>
-              </span>
+              <app-campo-medida etiqueta="Peso" [valor]="form.controls.peso" [unidad]="form.controls.unidadPeso"
+                                [unidades]="unidadesPeso" [invalido]="enviado() && form.controls.peso.invalid" />
               @if (enviado() && form.controls.peso.invalid) {
-                <small class="error">Debe ser mayor que 0.</small>
+                <small class="error">Mayor que 0.</small>
+              } @else if (referencias().kilo != null) {
+                <small class="ayuda">{{ referencias().kilo | euros }}/kg</small>
               }
-            </label>
-            <label class="campo">
+            </div>
+            <div class="campo">
               <span>Volumen <em>(opcional)</em></span>
-              <span class="con-unidad">
-                <input type="number" min="0" step="any" formControlName="volumen" />
-                <select formControlName="unidadVolumen" aria-label="Unidad de volumen">
-                  @for (u of unidadesVolumen; track u) {
-                    <option [value]="u">{{ u }}</option>
-                  }
-                </select>
-              </span>
+              <app-campo-medida etiqueta="Volumen" [valor]="form.controls.volumen" [unidad]="form.controls.unidadVolumen"
+                                [unidades]="unidadesVolumen" [invalido]="enviado() && form.controls.volumen.invalid" />
               @if (enviado() && form.controls.volumen.invalid) {
-                <small class="error">Debe ser mayor que 0.</small>
+                <small class="error">Mayor que 0.</small>
+              } @else if (referencias().litro != null) {
+                <small class="ayuda">{{ referencias().litro | euros }}/l</small>
               }
-            </label>
+            </div>
           </div>
-
-          <label class="campo">
-            <span>Precio (€) <em>(opcional)</em></span>
-            <input type="number" min="0" step="0.01" formControlName="precio" placeholder="Precio del producto completo" />
-            @if (enviado() && form.controls.precio.invalid) {
-              <small class="error">Debe ser mayor que 0.</small>
-            } @else if (referencias(); as r) {
-              <small class="ayuda">
-                @if (r.unidad != null) { {{ r.unidad | euros }} por unidad }
-                @if (r.unidad != null && (r.kilo != null || r.litro != null)) { · }
-                @if (r.kilo != null) { {{ r.kilo | euros }}/kg }
-                @if (r.kilo != null && r.litro != null) { · }
-                @if (r.litro != null) { {{ r.litro | euros }}/l }
-              </small>
-            }
-          </label>
 
           <div class="fila-campos">
             <label class="campo">
@@ -122,11 +100,6 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
               <input type="date" formControlName="fechaCaducidad" />
             </label>
           </div>
-
-          <label class="campo">
-            <span>Notas <em>(opcional)</em></span>
-            <textarea formControlName="notas" rows="2" maxlength="500"></textarea>
-          </label>
         </div>
         <footer class="modal-pie">
           <button type="button" class="btn" (click)="cerrar.emit()">Cancelar</button>
@@ -136,17 +109,24 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
     </app-modal>
   `,
   styles: `
-    .con-unidad {
-      display: flex;
-      gap: 6px;
+    .fila-campos.una-columna {
+      grid-template-columns: 1fr;
+    }
 
-      input {
-        flex: 1;
-        min-width: 0;
-      }
+    .fila-medidas {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: start;
+      gap: 12px;
+    }
 
-      select {
-        width: 64px;
+    @media (max-width: 420px) {
+      .fila-medidas {
+        grid-template-columns: 1fr 1fr;
+
+        > :first-child {
+          grid-column: 1 / -1;
+        }
       }
     }
   `,
@@ -160,7 +140,6 @@ export class ProductoForm implements OnInit {
   readonly guardado = output<Producto>();
 
   protected readonly store = inject(DatosStore);
-  protected readonly presentaciones = PRESENTACIONES;
   protected readonly unidadesPeso = UNIDADES_PESO;
   protected readonly unidadesVolumen = UNIDADES_VOLUMEN;
   protected readonly enviado = signal(false);
@@ -168,26 +147,22 @@ export class ProductoForm implements OnInit {
   protected readonly form = inject(FormBuilder).group({
     nombre: ['', [Validators.required, Validators.pattern(/\S/)]],
     comercioId: ['', Validators.required],
-    unidad: ['unidad'],
     cantidad: [1 as number | null, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]],
-    precio: [null as number | null, positivoOpcional],
+    precio: [null as number | null, [Validators.required, Validators.min(0.01)]],
     peso: [null as number | null, positivoOpcional],
-    unidadPeso: ['g' as Producto['unidadPeso']],
+    unidadPeso: ['kg' as Producto['unidadPeso']],
     volumen: [null as number | null, positivoOpcional],
-    unidadVolumen: ['ml' as Producto['unidadVolumen']],
+    unidadVolumen: ['l' as Producto['unidadVolumen']],
     fechaIncorporacion: [hoyIso(), Validators.required],
     fechaCaducidad: [null as string | null],
-    notas: [''],
   });
 
   private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
 
-  /** Precios por unidad, kilo y litro según lo escrito (null si no hay nada que mostrar). */
+  /** Precios por unidad, kilo y litro según lo escrito (null los que no se pueden calcular). */
   protected readonly referencias = computed(() => {
-    const v = this.valores();
-    if (!(Number(v.precio) > 0)) return null;
-    const r = preciosReferencia(this.datosDe(this.form.getRawValue()) as Producto);
-    return r.unidad ?? r.kilo ?? r.litro ? r : null;
+    this.valores();
+    return preciosReferencia(this.datosDe(this.form.getRawValue()));
   });
 
   ngOnInit(): void {
@@ -195,7 +170,8 @@ export class ProductoForm implements OnInit {
     const d: Partial<DatosProducto> = p ?? this.inicial();
     this.form.patchValue({
       ...d,
-      precio: d.precio == null ? null : aEuros(d.precio),
+      // Un precio 0 (productos de antes, sin precio) se deja vacío para que haya que escribirlo.
+      precio: d.precio ? aEuros(d.precio) : null,
     });
   }
 
@@ -225,16 +201,14 @@ export class ProductoForm implements OnInit {
     return {
       nombre: v.nombre ?? '',
       comercioId: v.comercioId ?? '',
-      unidad: v.unidad ?? '',
       cantidad: Number(v.cantidad) || 1,
-      precio: precio == null ? null : aCentimos(precio),
+      precio: precio == null ? 0 : aCentimos(precio),
       peso: numero(v.peso),
-      unidadPeso: v.unidadPeso ?? 'g',
+      unidadPeso: v.unidadPeso ?? 'kg',
       volumen: numero(v.volumen),
-      unidadVolumen: v.unidadVolumen ?? 'ml',
+      unidadVolumen: v.unidadVolumen ?? 'l',
       fechaIncorporacion: v.fechaIncorporacion || hoyIso(),
       fechaCaducidad: v.fechaCaducidad || null,
-      notas: v.notas ?? '',
     };
   }
 }

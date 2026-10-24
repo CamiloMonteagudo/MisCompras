@@ -20,6 +20,10 @@
   color: #8390a4;
 }
 
+.lateral-seccion {
+  margin-top: 16px;
+}
+
 .lateral-lista {
   display: flex;
   justify-content: space-between;
@@ -149,11 +153,6 @@
   flex-wrap: wrap;
   gap: 10px 28px;
   margin-bottom: 16px;
-}
-
-.totales-nota {
-  flex-basis: 100%;
-  margin: -4px 0 0;
 }
 
 .dato {

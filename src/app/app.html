@@ -24,18 +24,17 @@
           </button>
         </div>
 
-        <!-- En el orden en que se crean: comercios, sus productos y las listas que los usan. -->
-        <a class="nav-item" routerLink="/comercios" routerLinkActive="activo">
+        <a class="nav-item" routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">
+          <app-icono nombre="lista" />
+          Listas de la compra
+        </a>
+        <a class="nav-item" routerLink="/comercios" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">
           <app-icono nombre="tienda" />
           Comercios
         </a>
         <a class="nav-item" routerLink="/productos" routerLinkActive="activo">
           <app-icono nombre="producto" />
           Productos
-        </a>
-        <a class="nav-item" routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">
-          <app-icono nombre="lista" />
-          Listas de la compra
         </a>
 
         <div class="lateral-listas">
@@ -48,6 +47,16 @@
             </a>
           } @empty {
             <div class="lateral-vacio">No hay listas pendientes</div>
+          }
+
+          <div class="lateral-titulo lateral-seccion">Lista de comercios</div>
+          @for (c of store.comercios(); track c.id) {
+            <a class="lateral-lista" [routerLink]="['/comercios', c.id]" routerLinkActive="activo">
+              <span class="texto-cortado">{{ c.nombre }}</span>
+              <span class="lateral-cifra" title="Productos">{{ store.productosPorComercio().get(c.id) ?? 0 }}</span>
+            </a>
+          } @empty {
+            <div class="lateral-vacio">Aún no hay comercios</div>
           }
         </div>
 

@@ -38,9 +38,7 @@ import { Modal } from '../../shared/modal';
                   <span>{{ p.nombre }}</span>
                   <span class="texto-suave detalle">{{ formato(p) }}</span>
                 </span>
-                @if (p.precio != null) {
-                  <span class="importe texto-suave">{{ p.precio | euros }}</span>
-                }
+                <span class="importe texto-suave">{{ p.precio | euros }}</span>
               </label>
             }
           </section>

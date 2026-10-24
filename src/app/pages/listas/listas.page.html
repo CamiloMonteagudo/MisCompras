@@ -56,9 +56,6 @@
         </div>
         <div class="celda-precio num">
           <span class="importe negrita">{{ r.total | euros }}</span>
-          @if (r.sinPrecio) {
-            <span class="texto-suave detalle">{{ r.sinPrecio }} sin precio</span>
-          }
         </div>
       </a>
     } @empty {

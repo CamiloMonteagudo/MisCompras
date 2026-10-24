@@ -16,18 +16,17 @@ import { datosIniciales, hoyIso, mensajeError, normalizar, nuevoId, ordenEs, val
 export interface ElementoDetallado extends ElementoLista {
   producto: Producto;
   comercio: Comercio | null;
-  /** Precio de las unidades a comprar (céntimos); null si el producto no tiene precio. */
-  subtotal: number | null;
+  /** Precio de las unidades a comprar (céntimos). */
+  subtotal: number;
 }
 
-/** Totales de una lista (céntimos). Los elementos sin precio no suman. */
+/** Totales de una lista (céntimos). */
 export interface ResumenLista {
   lista: ListaCompra;
   total: number;
   comprado: number;
   elementos: number;
   comprados: number;
-  sinPrecio: number;
 }
 
 /**
@@ -286,20 +285,18 @@ export class DatosStore {
     return lista.elementos.flatMap((e) => {
       const producto = this.producto(e.productoId);
       if (!producto) return [];
-      const subtotal = producto.precio == null ? null : producto.precio * e.unidades;
-      return [{ ...e, producto, comercio: this.comercio(producto.comercioId), subtotal }];
+      return [{ ...e, producto, comercio: this.comercio(producto.comercioId), subtotal: producto.precio * e.unidades }];
     });
   }
 
   private resumir(lista: ListaCompra): ResumenLista {
-    const r: ResumenLista = { lista, total: 0, comprado: 0, elementos: 0, comprados: 0, sinPrecio: 0 };
+    const r: ResumenLista = { lista, total: 0, comprado: 0, elementos: 0, comprados: 0 };
     for (const e of this.elementosDe(lista)) {
       r.elementos++;
-      if (e.comprado) r.comprados++;
-      if (e.subtotal == null) r.sinPrecio++;
-      else {
-        r.total += e.subtotal;
-        if (e.comprado) r.comprado += e.subtotal;
+      r.total += e.subtotal;
+      if (e.comprado) {
+        r.comprados++;
+        r.comprado += e.subtotal;
       }
     }
     return r;
@@ -338,9 +335,4 @@ const limpiarComercio = (d: DatosComercio): DatosComercio => ({
   notas: d.notas.trim(),
 });
 
-const limpiarProducto = (d: DatosProducto): DatosProducto => ({
-  ...d,
-  nombre: d.nombre.trim(),
-  unidad: d.unidad.trim().toLowerCase(),
-  notas: d.notas.trim(),
-});
+const limpiarProducto = (d: DatosProducto): DatosProducto => ({ ...d, nombre: d.nombre.trim() });

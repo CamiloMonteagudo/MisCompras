@@ -734,6 +734,17 @@ textarea {
   resize: vertical;
 }
 
+// Campos numéricos sin las flechas de subir/bajar (se escribe el número).
+input.sin-flechas {
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
 .campo {
   display: grid;
   gap: 5px;

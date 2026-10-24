@@ -60,30 +60,33 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   se **crean los productos** («Nuevo producto»). Al borrar un comercio se borran también sus productos,
   que se quitan de las listas (se avisa antes).
 - **Productos**: cada ficha es un producto tal como se compra en su comercio (uno solo, obligatorio):
-  nombre, unidad (presentación: unidad, paquete, caja, botella…; se puede escribir otra), cantidad (unidades
-  que trae), peso (g o kg), volumen (ml, cl o l), precio, fecha de incorporación, fecha de caducidad y notas.
-  El mismo artículo en otro formato es otra ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
-  - Con el precio se calculan los **precios de referencia** para comparar: por unidad (si trae varias), por
-    kilo y por litro.
+  nombre, precio (obligatorio), cantidad (unidades que trae), peso (kg o g; por defecto kg), volumen (l, cl o
+  ml; por defecto l), fecha de incorporación y fecha de caducidad. El mismo artículo en otro formato es otra
+  ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
+  - El formulario va en líneas: nombre; precio (y el comercio, al editar); cantidad, peso y volumen; fechas.
+    El peso y el volumen son un solo campo con su unidad dentro. Los campos numéricos no llevan flechas.
+  - Con el precio se calculan los **precios de referencia** para comparar, debajo de su campo: por unidad
+    (si trae varias), por kilo y por litro.
   - La **caducidad** se marca: «Caducado» y «En N días» si caduca en los próximos 7 días.
   - La pantalla **Productos** es el catálogo de todos: se filtra por nombre (sin distinguir mayúsculas ni
     tildes), comercio y caducidad, y desde ahí se editan (también se pueden pasar a otro comercio), se borran
     o se añaden a una lista. No crea productos: eso se hace en su comercio.
   - Al borrar un producto se quita de las listas en que aparece.
-  - Los datos de antes de ser obligatorio el comercio: los productos sin comercio pasan a uno llamado
-    «Sin comercio».
+  - Datos de versiones anteriores: los productos sin comercio pasan a uno llamado «Sin comercio»; los que
+    no tenían precio quedan a 0 € (al editarlos se pide); la unidad (presentación) y las notas se descartan.
 - **Listas de la compra**: nombre, fecha prevista y notas. Se les **asignan productos ya creados**:
   - Escribiendo su nombre (↑ ↓ e Intro con el teclado); añadir uno que ya está suma una unidad.
   - Con **Elegir productos**: todos los productos agrupados por comercio, con una casilla cada uno (y
     «Todos/Ninguno» por comercio). Al aceptar se añaden los marcados y se quitan los desmarcados.
   - En la lista se ven **agrupados por comercio**, con las unidades a comprar (− / +), el importe y la casilla
     de **comprado**. «Ocultar los comprados» se recuerda en cada dispositivo.
-  - Totales: estimado, comprado y lo que falta (los productos sin precio no suman y se avisa).
+  - Totales: estimado, comprado y lo que falta.
   - **Hecha** la cierra (queda en el historial, de solo lectura) y **Reabrir** la vuelve a abrir.
     **Repetir** crea una lista nueva con los mismos productos y unidades.
   - La pantalla de listas filtra por estado (pendientes, hechas, todas), por periodo (esta semana, este mes,
     mes anterior, este año, de hoy en adelante) y por producto (las listas que lo contienen).
-  - El menú lateral muestra las listas pendientes con lo comprado de cada una.
+- **Menú lateral**: Listas de la compra, Comercios y Productos; debajo, las **listas pendientes** (con lo
+  comprado de cada una) y la **lista de comercios** (con su número de productos), que abren cada una.
 - Los importes se guardan en céntimos (enteros) para evitar errores de redondeo.
 
 ## Estructura

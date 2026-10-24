@@ -49,10 +49,9 @@ export function mensajeError(error: unknown): string {
 
 const formatoNumero = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 });
 
-/** «Paquete · 8 ud · 200 g» (solo lo que tiene el producto). */
+/** «8 ud · 200 g» (solo lo que tiene el producto). */
 export function describirFormato(p: Producto): string {
   const partes: string[] = [];
-  if (p.unidad) partes.push(p.unidad.charAt(0).toUpperCase() + p.unidad.slice(1));
   if (p.cantidad > 1) partes.push(`${p.cantidad} ud`);
   if (p.peso) partes.push(`${formatoNumero.format(p.peso)} ${p.unidadPeso}`);
   if (p.volumen) partes.push(`${formatoNumero.format(p.volumen)} ${p.unidadVolumen}`);
@@ -64,10 +63,12 @@ const LITROS: Record<Producto['unidadVolumen'], number> = { ml: 0.001, cl: 0.01,
 
 /**
  * Precios de referencia para comparar productos (en céntimos, sin redondear): por unidad (si trae
- * varias), por kilo y por litro. null si falta el precio o la medida.
+ * varias), por kilo y por litro. null si falta la medida o el precio es 0.
  */
-export function preciosReferencia(p: Producto): { unidad: number | null; kilo: number | null; litro: number | null } {
-  if (p.precio == null) return { unidad: null, kilo: null, litro: null };
+export function preciosReferencia(
+  p: Pick<Producto, 'precio' | 'cantidad' | 'peso' | 'unidadPeso' | 'volumen' | 'unidadVolumen'>,
+): { unidad: number | null; kilo: number | null; litro: number | null } {
+  if (!p.precio) return { unidad: null, kilo: null, litro: null };
   return {
     unidad: p.cantidad > 1 ? p.precio / p.cantidad : null,
     kilo: p.peso ? p.precio / (p.peso * KILOS[p.unidadPeso]) : null,
@@ -151,18 +152,17 @@ export function validarDatos(valor: unknown): DatosCompras {
       id: p['id'] as string,
       nombre: p['nombre'] as string,
       comercioId: comercioPara(texto(p['comercioId'])),
-      unidad: texto(p['unidad']),
       cantidad: p['cantidad'] as number,
-      precio: (p['precio'] as number | null | undefined) ?? null,
+      // Precio obligatorio: los productos de antes sin precio quedan a 0.
+      precio: (p['precio'] as number | null | undefined) ?? 0,
       peso: (p['peso'] as number | null | undefined) ?? null,
-      unidadPeso: UNIDADES_PESO.includes(p['unidadPeso'] as never) ? (p['unidadPeso'] as Producto['unidadPeso']) : 'g',
+      unidadPeso: UNIDADES_PESO.includes(p['unidadPeso'] as never) ? (p['unidadPeso'] as Producto['unidadPeso']) : 'kg',
       volumen: (p['volumen'] as number | null | undefined) ?? null,
       unidadVolumen: UNIDADES_VOLUMEN.includes(p['unidadVolumen'] as never)
         ? (p['unidadVolumen'] as Producto['unidadVolumen'])
-        : 'ml',
+        : 'l',
       fechaIncorporacion: p['fechaIncorporacion'] as string,
       fechaCaducidad: (p['fechaCaducidad'] as string | null | undefined) ?? null,
-      notas: texto(p['notas']),
       creadoEn: texto(p['creadoEn']) || new Date().toISOString(),
     };
   });

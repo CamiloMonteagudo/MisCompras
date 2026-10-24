@@ -7,23 +7,6 @@ export type UnidadVolumen = 'ml' | 'cl' | 'l';
 export const UNIDADES_PESO: UnidadPeso[] = ['g', 'kg'];
 export const UNIDADES_VOLUMEN: UnidadVolumen[] = ['ml', 'cl', 'l'];
 
-/** Presentaciones propuestas para el campo «Unidad» (se puede escribir cualquier otra). */
-export const PRESENTACIONES = [
-  'unidad',
-  'paquete',
-  'caja',
-  'bolsa',
-  'bandeja',
-  'botella',
-  'lata',
-  'bote',
-  'brick',
-  'tarro',
-  'malla',
-  'saco',
-  'granel',
-];
-
 /** Un comercio (supermercado, mercado, tienda online…): agrupa los productos que se compran en él. */
 export interface Comercio {
   id: string;
@@ -42,12 +25,10 @@ export interface Producto {
   nombre: string;
   /** Comercio al que pertenece (uno solo): los productos se crean dentro de su comercio. */
   comercioId: string;
-  /** Presentación: unidad, paquete, caja, botella… */
-  unidad: string;
   /** Unidades que forman el producto (p. ej. 8 croquetas en el paquete). Entero ≥ 1. */
   cantidad: number;
-  /** Precio del producto completo, en céntimos; null si no se conoce. */
-  precio: number | null;
+  /** Precio del producto completo, en céntimos (obligatorio). */
+  precio: number;
   /** Peso neto (null si no aplica), en `unidadPeso`. */
   peso: number | null;
   unidadPeso: UnidadPeso;
@@ -56,7 +37,6 @@ export interface Producto {
   unidadVolumen: UnidadVolumen;
   fechaIncorporacion: string;
   fechaCaducidad: string | null;
-  notas: string;
   creadoEn: string;
 }
 
