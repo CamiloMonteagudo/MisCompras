@@ -6,7 +6,8 @@
     "ng": "ng",
     "build": "ng build --base-href ./",
     "watch": "ng build --watch --configuration development",
-    "start": "ng serve --port 4202"
+    "start": "ng serve --port 4202",
+    "local": "npm run build && node scripts/servir.mjs"
   },
   "private": true,
   "engines": {

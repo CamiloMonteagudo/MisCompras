@@ -24,6 +24,23 @@ npm run build    # compila la versión de producción en dist/Compras/browser
 
 Usa el puerto 4202 para poder tener abierta a la vez Cuentas Claras (4200/4201).
 
+## Instalarla en este ordenador
+
+```bash
+npm run local    # compila la versión de producción y la sirve en http://localhost:4300
+```
+
+Abre http://localhost:4300 en Chrome o Edge y pulsa el icono **Instalar** de la barra de direcciones (o
+⋮ → Enviar, guardar y compartir → Instalar página como aplicación). Queda con su icono en el menú Inicio y
+abre en su propia ventana.
+
+- Una vez instalada abre **aunque el servidor no esté en marcha** (el service worker la guarda). Hace falta
+  `npm run local` solo para instalarla y para que reciba los cambios nuevos: al abrirla aparece entonces
+  «Hay una versión nueva — Actualizar».
+- Los datos van ligados a la dirección `http://localhost:4300`: no cambies el puerto. Son otros que los de
+  `npm start` (4202); para pasarlos de uno a otro, Exportar copia e Importar copia.
+- El servidor (`scripts/servir.mjs`) no necesita dependencias y solo atiende a este ordenador.
+
 ## Dónde se guardan los datos
 
 De momento, **en el navegador** (almacenamiento local, clave `compras.datos`): no hace falta usuario,
