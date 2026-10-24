@@ -1,15 +1,8 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
 import { ListaCompra, Producto } from '../../core/modelos';
-import {
-  OrdenProductos,
-  describirFormato,
-  diasHasta,
-  estadoCaducidad,
-  ordenarProductos,
-  preciosReferencia,
-} from '../../core/utilidades';
+import { describirFormato, diasHasta, estadoCaducidad, preciosReferencia } from '../../core/utilidades';
 import { DialogosService } from '../../shared/dialogos.service';
 import { EurosPipe, FechaPipe } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
@@ -33,7 +26,7 @@ import { ProductoForm } from './producto-form';
       <span>Caducidad</span>
       <span></span>
     </div>
-    @for (p of ordenados(); track p.id) {
+    @for (p of productos(); track p.id) {
       @let r = referencias(p);
       <div class="fila fila-producto" [class.sin-comercio]="!mostrarComercio()">
         <div class="celda-nombre">
@@ -57,26 +50,12 @@ import { ProductoForm } from './producto-form';
         }
         <div class="celda-precio num">
           <span class="importe">{{ p.precio | euros }}</span>
-          <!-- El precio de referencia por el que se ordena; si no, el primero que haya. -->
-          @switch (orden()) {
-            @case ('unidad') {
-              <span class="texto-suave detalle negrita">{{ (r.unidad ?? p.precio) | euros }}/ud</span>
-            }
-            @case ('kilo') {
-              <span class="texto-suave detalle" [class.negrita]="r.kilo != null">{{ r.kilo != null ? (r.kilo | euros) + '/kg' : 'sin peso' }}</span>
-            }
-            @case ('litro') {
-              <span class="texto-suave detalle" [class.negrita]="r.litro != null">{{ r.litro != null ? (r.litro | euros) + '/l' : 'sin volumen' }}</span>
-            }
-            @default {
-              @if (r.unidad != null) {
-                <span class="texto-suave detalle">{{ r.unidad | euros }}/ud</span>
-              } @else if (r.kilo != null) {
-                <span class="texto-suave detalle">{{ r.kilo | euros }}/kg</span>
-              } @else if (r.litro != null) {
-                <span class="texto-suave detalle">{{ r.litro | euros }}/l</span>
-              }
-            }
+          @if (r.unidad != null) {
+            <span class="texto-suave detalle">{{ r.unidad | euros }}/ud</span>
+          } @else if (r.kilo != null) {
+            <span class="texto-suave detalle">{{ r.kilo | euros }}/kg</span>
+          } @else if (r.litro != null) {
+            <span class="texto-suave detalle">{{ r.litro | euros }}/l</span>
           }
         </div>
         <div class="celda-caducidad">
@@ -124,9 +103,6 @@ export class TablaProductos {
   readonly productos = input.required<Producto[]>();
   /** Columna del comercio (no hace falta dentro de un comercio). */
   readonly mostrarComercio = input(true);
-  /** Orden de las filas: por nombre o por un precio de referencia, de menor a mayor. */
-  readonly orden = input<OrdenProductos>('nombre');
-  protected readonly ordenados = computed(() => ordenarProductos(this.productos(), this.orden()));
 
   protected readonly store = inject(DatosStore);
   private readonly dialogos = inject(DialogosService);

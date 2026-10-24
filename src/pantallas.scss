@@ -741,3 +741,24 @@ a.fila:hover {
 .elegir-pista {
   margin: 4px 0 12px;
 }
+
+// «Elegir productos»: el selector de orden en la cabecera de la lista de productos.
+.elegir-comercio .selector-orden {
+  font-weight: 400;
+
+  select {
+    padding-block: 3px;
+    color: var(--texto);
+    font-size: 13px;
+  }
+
+  + .btn-enlace {
+    margin-left: 8px;
+  }
+}
+
+.elegir-precio {
+  display: grid;
+  justify-items: end;
+  flex-shrink: 0;
+}

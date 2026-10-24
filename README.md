@@ -77,9 +77,6 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   - Al borrar un producto se quita de las listas en que aparece.
   - Datos de versiones anteriores: los productos sin comercio pasan a uno llamado «Sin comercio»; los que
     no tenían precio quedan a 0 € (al editarlos se pide); la unidad (presentación) y las notas se descartan.
-- **Ordenar productos**: en el catálogo y en cada comercio, «Ordenar por» nombre, precio por unidad, por kilo
-  o por litro, siempre de menor a mayor; debajo del precio se ve el de referencia por el que se ordena, y los
-  productos sin esa medida van al final. Por unidad, el que se vende suelto cuenta con su precio.
 - **Categorías** (menú lateral): cada una con un nombre y sus subcategorías. Se crean, renombran (pulsando el
   nombre) y borran ahí. Al borrar una categoría sus productos quedan sin categoría; al borrar una subcategoría,
   se quedan solo con la categoría. Pulsar el número de productos abre el catálogo filtrado.
@@ -87,7 +84,9 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   - Escribiendo su nombre (↑ ↓ e Intro con el teclado); añadir uno que ya está suma una unidad.
   - Con **Elegir productos**: se elige una categoría y una subcategoría (con su número de productos; también
     «Sin categoría» y «Sin subcategoría») y aparecen sus productos con una casilla cada uno («Todos/Ninguno»).
-    Lo marcado se conserva al cambiar de categoría; al aceptar se añaden los marcados y se quitan los
+    Los productos se pueden **ordenar** por nombre, precio por unidad, por kilo o por litro, siempre de menor a
+    mayor (al lado del precio se ve el de referencia; los que no tienen esa medida van al final; por unidad, el
+    que se vende suelto cuenta con su precio). Lo marcado se conserva al cambiar de categoría; al aceptar se añaden los marcados y se quitan los
     desmarcados. Al volver a abrirla empieza por la última categoría elegida.
   - En la lista se ven en una tabla, con su **comercio** como columna, las unidades a comprar (− / +), el importe y la casilla
     de **comprado**; los comprados pasan al final, tachados.

@@ -1,16 +1,28 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
 import { ListaCompra, Producto } from '../../core/modelos';
-import { describirFormato } from '../../core/utilidades';
-import { EurosPipe } from '../../shared/formato.pipes';
+import {
+  ORDENES_PRODUCTOS,
+  OrdenProductos,
+  describirFormato,
+  ordenarProductos,
+  preciosReferencia,
+} from '../../core/utilidades';
+import { EurosPipe, formatearEuros } from '../../shared/formato.pipes';
+import { Icono } from '../../shared/icono';
 import { Modal } from '../../shared/modal';
 
 /** Valor de los selectores para los productos sin categoría o sin subcategoría. */
 const NINGUNA = '__ninguna__';
 
 /** Última categoría y subcategoría elegidas: al volver a abrir la ventana se empieza por ellas. */
-let ultima = { categoria: '', subcategoria: '' };
+let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } = {
+  categoria: '',
+  subcategoria: '',
+  orden: 'nombre',
+};
 
 /**
  * Asignar productos a una lista: se elige una categoría y una subcategoría y se muestran sus productos,
@@ -19,7 +31,7 @@ let ultima = { categoria: '', subcategoria: '' };
  */
 @Component({
   selector: 'app-elegir-productos',
-  imports: [Modal, EurosPipe, RouterLink],
+  imports: [Modal, EurosPipe, RouterLink, FormsModule, Icono],
   template: `
     <app-modal titulo="Productos de la lista" (cerrar)="cerrar.emit()">
       <div class="modal-contenido">
@@ -56,6 +68,14 @@ let ultima = { categoria: '', subcategoria: '' };
             <section class="elegir-grupo">
               <header class="elegir-comercio">
                 <span>{{ lista.length }} producto(s)</span>
+                <label class="selector-orden" title="Ordenar de menor a mayor">
+                  <app-icono nombre="ordenar" />
+                  <select aria-label="Ordenar por" [ngModel]="orden()" (ngModelChange)="orden.set($event)">
+                    @for (o of ordenes; track o.valor) {
+                      <option [value]="o.valor">{{ o.texto }}</option>
+                    }
+                  </select>
+                </label>
                 <button type="button" class="btn-enlace" (click)="marcarTodos(lista, !todosMarcados(lista))">
                   {{ todosMarcados(lista) ? 'Ninguno' : 'Todos' }}
                 </button>
@@ -69,7 +89,12 @@ let ultima = { categoria: '', subcategoria: '' };
                       {{ detalle(p) }}
                     </span>
                   </span>
-                  <span class="importe texto-suave">{{ p.precio | euros }}</span>
+                  <span class="elegir-precio num">
+                    <span class="importe">{{ p.precio | euros }}</span>
+                    @if (referencia(p); as ref) {
+                      <span class="texto-suave detalle" [class.negrita]="orden() !== 'nombre'">{{ ref }}</span>
+                    }
+                  </span>
                 </label>
               }
             </section>
@@ -103,6 +128,9 @@ export class ElegirProductos implements OnInit {
   protected readonly elegidos = signal(new Set<string>());
   protected readonly categoria = signal('');
   protected readonly subcategoria = signal('');
+  protected readonly ordenes = ORDENES_PRODUCTOS;
+  /** Orden de los productos: por nombre o por un precio de referencia, de menor a mayor. */
+  protected readonly orden = signal<OrdenProductos>(ultima.orden);
 
   protected readonly subcategorias = computed(() => this.store.categoria(this.categoria())?.subcategorias ?? []);
   protected readonly sinCategoria = computed(() => this.store.productos().filter((p) => !p.categoriaId).length);
@@ -115,11 +143,12 @@ export class ElegirProductos implements OnInit {
   protected readonly productos = computed(() => {
     const c = this.categoria();
     const s = this.subcategoria();
-    if (c === NINGUNA) return this.store.productos().filter((p) => !p.categoriaId);
+    if (c === NINGUNA) return ordenarProductos(this.store.productos().filter((p) => !p.categoriaId), this.orden());
     if (!c || !s) return null;
-    return this.store
+    const productos = this.store
       .productos()
       .filter((p) => p.categoriaId === c && (s === NINGUNA ? !p.subcategoriaId : p.subcategoriaId === s));
+    return ordenarProductos(productos, this.orden());
   });
 
   ngOnInit(): void {
@@ -136,6 +165,26 @@ export class ElegirProductos implements OnInit {
   /** «8 ud · 0,5 kg · Mercadona» */
   protected detalle(p: Producto): string {
     return [describirFormato(p), this.store.comercio(p.comercioId)?.nombre ?? ''].filter((t) => t).join(' · ');
+  }
+
+  /**
+   * El precio de referencia que se muestra junto al precio: el del orden elegido (o «sin peso»…); por
+   * nombre, el primero que haya.
+   */
+  protected referencia(p: Producto): string {
+    const r = preciosReferencia(p);
+    switch (this.orden()) {
+      case 'unidad':
+        return `${formatearEuros(r.unidad ?? p.precio)}/ud`;
+      case 'kilo':
+        return r.kilo != null ? `${formatearEuros(r.kilo)}/kg` : 'sin peso';
+      case 'litro':
+        return r.litro != null ? `${formatearEuros(r.litro)}/l` : 'sin volumen';
+      default:
+        if (r.unidad != null) return `${formatearEuros(r.unidad)}/ud`;
+        if (r.kilo != null) return `${formatearEuros(r.kilo)}/kg`;
+        return r.litro != null ? `${formatearEuros(r.litro)}/l` : '';
+    }
   }
 
   protected cuantos(id: string): number {
@@ -179,7 +228,7 @@ export class ElegirProductos implements OnInit {
   }
 
   protected aceptar(): void {
-    ultima = { categoria: this.categoria(), subcategoria: this.subcategoria() };
+    ultima = { categoria: this.categoria(), subcategoria: this.subcategoria(), orden: this.orden() };
     this.store.asignarProductos(this.lista().id, this.elegidos());
     this.aceptado.emit();
   }

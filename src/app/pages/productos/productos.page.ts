@@ -4,8 +4,6 @@ import { Router, RouterLink } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
 import {
   DIAS_AVISO_CADUCIDAD,
-  ORDENES_PRODUCTOS,
-  OrdenProductos,
   estadoCaducidad,
   normalizar,
 } from '../../core/utilidades';
@@ -36,9 +34,7 @@ export class ProductosPage {
   protected readonly store = inject(DatosStore);
   private readonly router = inject(Router);
   protected readonly diasAviso = DIAS_AVISO_CADUCIDAD;
-  protected readonly ordenes = ORDENES_PRODUCTOS;
   protected readonly sinCategoria = SIN_CATEGORIA;
-  protected readonly orden = signal<OrdenProductos>('nombre');
 
   protected readonly busqueda = signal('');
   protected readonly caducidad = signal<FiltroCaducidad>('todas');
