@@ -46,6 +46,15 @@ createServer(async (peticion, respuesta) => {
   } catch {
     respuesta.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('No encontrado');
   }
-}).listen(PUERTO, 'localhost', () => {
-  console.log(`Mis Compras: http://localhost:${PUERTO}  (Ctrl+C para parar)`);
-});
+})
+  .on('error', (error) => {
+    if (error.code !== 'EADDRINUSE') throw error;
+    console.error(
+      `El puerto ${PUERTO} ya está en uso: probablemente Mis Compras ya se está sirviendo en otra terminal ` +
+        `(ábrela en http://localhost:${PUERTO}). Para servirla desde aquí, cierra antes la otra (Ctrl+C).`,
+    );
+    process.exit(1);
+  })
+  .listen(PUERTO, 'localhost', () => {
+    console.log(`Mis Compras: http://localhost:${PUERTO}  (Ctrl+C para parar)`);
+  });
