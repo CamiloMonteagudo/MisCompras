@@ -25,12 +25,7 @@ const MAXIMO = 8;
         @for (p of sugerencias(); track p.id; let i = $index) {
           <li role="option" [class.activa]="i === activa()" [attr.aria-selected]="i === activa()"
               (mouseenter)="activa.set(i)" (click)="elegir(p)">
-            <span class="sugerencia-nombre">
-              <span class="texto-cortado">{{ p.nombre }}</span>
-              @if (enLista().has(p.id)) {
-                <span class="insignia">En la lista</span>
-              }
-            </span>
+            <span class="sugerencia-nombre texto-cortado">{{ p.nombre }}</span>
             <span class="texto-suave detalle texto-cortado">
               {{ detalle(p) }}
             </span>
@@ -38,7 +33,7 @@ const MAXIMO = 8;
           </li>
         }
         @empty {
-          <li class="sugerencia-vacia texto-suave">Ningún producto contiene «{{ texto().trim() }}».</li>
+          <li class="sugerencia-vacia texto-suave">Ningún producto que falte en la lista contiene «{{ texto().trim() }}».</li>
         }
       </ul>
     }
@@ -46,7 +41,7 @@ const MAXIMO = 8;
   host: { class: 'buscador-producto' },
 })
 export class BuscadorProducto {
-  /** Productos que ya están en la lista (se marcan). */
+  /** Productos que ya están en la lista: no se proponen. */
   readonly enLista = input<Set<string>>(new Set());
   readonly elegido = output<Producto>();
 
@@ -59,7 +54,8 @@ export class BuscadorProducto {
   /** Coincidencias: primero las que empiezan por lo escrito. Sin texto, los primeros productos. */
   protected readonly sugerencias = computed(() => {
     const t = normalizar(this.texto());
-    const productos = this.store.productos();
+    const ya = this.enLista();
+    const productos = this.store.productos().filter((p) => !ya.has(p.id));
     if (!t) return productos.slice(0, MAXIMO);
     const empiezan: Producto[] = [];
     const contienen: Producto[] = [];
