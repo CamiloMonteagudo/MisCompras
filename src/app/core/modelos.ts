@@ -40,8 +40,8 @@ export interface Comercio {
 export interface Producto {
   id: string;
   nombre: string;
-  /** Comercio donde se compra (de momento, uno solo); null si aún no se ha indicado. */
-  comercioId: string | null;
+  /** Comercio al que pertenece (uno solo): los productos se crean dentro de su comercio. */
+  comercioId: string;
   /** Presentación: unidad, paquete, caja, botella… */
   unidad: string;
   /** Unidades que forman el producto (p. ej. 8 croquetas en el paquete). Entero ≥ 1. */

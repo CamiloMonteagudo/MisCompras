@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
 import { Comercio } from '../../core/modelos';
 import { BotonMenu } from '../../shared/boton-menu';
 import { DialogosService } from '../../shared/dialogos.service';
 import { Icono } from '../../shared/icono';
+import { borrarComercio } from './borrar-comercio';
 import { ComercioForm } from './comercio-form';
 
-/** Comercios: agrupan los productos que se compran en cada uno. */
+/** Comercios: el primer paso. Cada uno tiene sus productos, que se crean dentro de él. */
 @Component({
   selector: 'app-comercios-page',
   imports: [RouterLink, BotonMenu, Icono, ComercioForm],
@@ -18,7 +19,7 @@ import { ComercioForm } from './comercio-form';
           <app-boton-menu />
           <h1>Comercios</h1>
         </div>
-        <p class="subtitulo">Los comercios agrupan los productos que compras en cada uno.</p>
+        <p class="subtitulo">Entra en un comercio para añadirle los productos que compras en él.</p>
       </div>
       <button type="button" class="btn btn-primario" (click)="editando.set('nuevo')">
         <app-icono nombre="nuevo" /> Nuevo comercio
@@ -29,14 +30,13 @@ import { ComercioForm } from './comercio-form';
       <div class="tarjeta filas">
         @for (c of store.comercios(); track c.id) {
           <div class="fila fila-comercio">
-            <a class="celda-nombre enlace-fila" routerLink="/productos" [queryParams]="{ comercio: c.id }"
-               title="Ver sus productos">
+            <a class="celda-nombre enlace-fila" [routerLink]="['/comercios', c.id]" title="Ver y añadir sus productos">
               <span class="negrita">{{ c.nombre }}</span>
               @if (c.direccion) {
                 <span class="texto-suave detalle">{{ c.direccion }}</span>
               }
             </a>
-            <span class="texto-suave">{{ productos(c.id) }} producto(s)</span>
+            <a class="texto-suave enlace-suave" [routerLink]="['/comercios', c.id]">{{ productos(c.id) }} producto(s)</a>
             <div class="celda-acciones">
               <button type="button" class="btn-icono accion-editar" title="Editar" (click)="editando.set(c)">
                 <app-icono nombre="editar" />
@@ -51,8 +51,11 @@ import { ComercioForm } from './comercio-form';
     } @else {
       <div class="vacio">
         <div class="vacio-icono"><app-icono nombre="tienda" /></div>
-        <h2>Aún no hay comercios</h2>
-        <p>Añade los sitios donde compras: supermercados, mercados, tiendas online… También puedes crearlos desde la ficha de un producto.</p>
+        <h2>Empieza por los comercios</h2>
+        <p>
+          Añade los sitios donde compras (supermercados, mercados, tiendas online…). Dentro de cada uno crearás sus
+          productos, y después los asignarás a tus listas de la compra.
+        </p>
         <button type="button" class="btn btn-primario" (click)="editando.set('nuevo')">Crear el primer comercio</button>
       </div>
     }
@@ -66,29 +69,22 @@ import { ComercioForm } from './comercio-form';
 export class ComerciosPage {
   protected readonly store = inject(DatosStore);
   private readonly dialogos = inject(DialogosService);
+  private readonly router = inject(Router);
   protected readonly editando = signal<Comercio | 'nuevo' | null>(null);
 
   protected productos(id: string): number {
     return this.store.productosPorComercio().get(id) ?? 0;
   }
 
+  /** Al crear un comercio se entra en él, para añadirle productos. */
   protected alGuardar(c: Comercio, nuevo: boolean): void {
     this.editando.set(null);
-    this.dialogos.avisar(nuevo ? `Comercio «${c.nombre}» creado.` : 'Cambios guardados.');
+    if (!nuevo) return this.dialogos.avisar('Cambios guardados.');
+    this.dialogos.avisar(`Comercio «${c.nombre}» creado. Añádele sus productos.`);
+    void this.router.navigate(['/comercios', c.id]);
   }
 
-  protected async borrar(c: Comercio): Promise<void> {
-    const n = this.productos(c.id);
-    const ok = await this.dialogos.confirmar({
-      titulo: 'Borrar comercio',
-      mensaje:
-        `¿Seguro que quieres borrar «${c.nombre}»?` +
-        (n > 0 ? `\n\nSus ${n} producto(s) no se borran: quedan sin comercio.` : ''),
-      aceptar: 'Borrar comercio',
-      peligro: true,
-    });
-    if (!ok) return;
-    this.store.borrarComercio(c.id);
-    this.dialogos.avisar(`Comercio «${c.nombre}» borrado.`);
+  protected borrar(c: Comercio): void {
+    void borrarComercio(this.store, this.dialogos, c);
   }
 }

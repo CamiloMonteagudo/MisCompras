@@ -1,26 +1,25 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { DatosStore } from '../../core/datos.store';
-import { Comercio, DatosProducto, PRESENTACIONES, Producto, UNIDADES_PESO, UNIDADES_VOLUMEN } from '../../core/modelos';
+import { DatosProducto, PRESENTACIONES, Producto, UNIDADES_PESO, UNIDADES_VOLUMEN } from '../../core/modelos';
 import { aCentimos, aEuros, hoyIso, preciosReferencia } from '../../core/utilidades';
 import { EurosPipe } from '../../shared/formato.pipes';
 import { Modal } from '../../shared/modal';
-import { ComercioForm } from '../comercios/comercio-form';
-
-/** Valor del selector de comercio que abre el formulario de comercio nuevo. */
-const NUEVO_COMERCIO = '__nuevo__';
 
 /** Número opcional y mayor que 0. */
 const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
   c.value == null || c.value === '' || c.value > 0 ? null : { positivo: true };
 
-/** Formulario modal para crear o editar un producto. */
+/**
+ * Formulario modal para crear o editar un producto. Se crea dentro de un comercio (`inicial.comercioId`);
+ * al editarlo se puede pasar a otro comercio.
+ */
 @Component({
   selector: 'app-producto-form',
-  imports: [Modal, ReactiveFormsModule, EurosPipe, ComercioForm],
+  imports: [Modal, ReactiveFormsModule, EurosPipe],
   template: `
-    <app-modal [titulo]="producto() ? 'Editar producto' : 'Nuevo producto'" (cerrar)="cerrar.emit()">
+    <app-modal [titulo]="titulo()" (cerrar)="cerrar.emit()">
       <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="modal-contenido">
           <label class="campo">
@@ -31,16 +30,16 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
             }
           </label>
 
-          <label class="campo">
-            <span>Comercio</span>
-            <select formControlName="comercioId">
-              <option [ngValue]="null">— Sin comercio —</option>
-              @for (c of store.comercios(); track c.id) {
-                <option [ngValue]="c.id">{{ c.nombre }}</option>
-              }
-              <option [ngValue]="nuevoComercio">+ Nuevo comercio…</option>
-            </select>
-          </label>
+          @if (producto()) {
+            <label class="campo">
+              <span>Comercio</span>
+              <select formControlName="comercioId">
+                @for (c of store.comercios(); track c.id) {
+                  <option [ngValue]="c.id">{{ c.nombre }}</option>
+                }
+              </select>
+            </label>
+          }
 
           <div class="fila-campos">
             <label class="campo">
@@ -135,10 +134,6 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
         </footer>
       </form>
     </app-modal>
-
-    @if (creandoComercio()) {
-      <app-comercio-form [cubrir]="true" (cerrar)="cancelarComercio()" (guardado)="alCrearComercio($event)" />
-    }
   `,
   styles: `
     .con-unidad {
@@ -159,7 +154,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
 export class ProductoForm implements OnInit {
   /** Producto a editar; si no se indica, se crea uno nuevo. */
   readonly producto = input<Producto | null>(null);
-  /** Valores propuestos al crear (p. ej. el nombre buscado o el comercio que se está viendo). */
+  /** Valores al crear; `comercioId` es obligatorio (el comercio en que se crea). */
   readonly inicial = input<Partial<DatosProducto>>({});
   readonly cerrar = output<void>();
   readonly guardado = output<Producto>();
@@ -168,15 +163,11 @@ export class ProductoForm implements OnInit {
   protected readonly presentaciones = PRESENTACIONES;
   protected readonly unidadesPeso = UNIDADES_PESO;
   protected readonly unidadesVolumen = UNIDADES_VOLUMEN;
-  protected readonly nuevoComercio = NUEVO_COMERCIO;
   protected readonly enviado = signal(false);
-  protected readonly creandoComercio = signal(false);
-  /** Comercio elegido antes de «+ Nuevo comercio…» (se recupera si se cancela). */
-  private comercioAnterior: string | null = null;
 
   protected readonly form = inject(FormBuilder).group({
     nombre: ['', [Validators.required, Validators.pattern(/\S/)]],
-    comercioId: [null as string | null],
+    comercioId: ['', Validators.required],
     unidad: ['unidad'],
     cantidad: [1 as number | null, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]],
     precio: [null as number | null, positivoOpcional],
@@ -188,13 +179,6 @@ export class ProductoForm implements OnInit {
     fechaCaducidad: [null as string | null],
     notas: [''],
   });
-
-  constructor() {
-    this.form.controls.comercioId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
-      if (id === NUEVO_COMERCIO) this.creandoComercio.set(true);
-      else this.comercioAnterior = id;
-    });
-  }
 
   private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
 
@@ -213,19 +197,13 @@ export class ProductoForm implements OnInit {
       ...d,
       precio: d.precio == null ? null : aEuros(d.precio),
     });
-    this.comercioAnterior = this.form.controls.comercioId.value;
   }
 
-
-  protected cancelarComercio(): void {
-    this.creandoComercio.set(false);
-    this.form.controls.comercioId.setValue(this.comercioAnterior);
-  }
-
-  protected alCrearComercio(c: Comercio): void {
-    this.creandoComercio.set(false);
-    this.comercioAnterior = c.id;
-    this.form.controls.comercioId.setValue(c.id);
+  /** «Nuevo producto en Mercadona» al crear. */
+  protected titulo(): string {
+    if (this.producto()) return 'Editar producto';
+    const c = this.store.comercio(this.form.controls.comercioId.value ?? '');
+    return c ? `Nuevo producto en ${c.nombre}` : 'Nuevo producto';
   }
 
   protected guardar(): void {
@@ -246,7 +224,7 @@ export class ProductoForm implements OnInit {
     const precio = numero(v.precio);
     return {
       nombre: v.nombre ?? '',
-      comercioId: v.comercioId === NUEVO_COMERCIO ? null : v.comercioId,
+      comercioId: v.comercioId ?? '',
       unidad: v.unidad ?? '',
       cantidad: Number(v.cantidad) || 1,
       precio: precio == null ? null : aCentimos(precio),

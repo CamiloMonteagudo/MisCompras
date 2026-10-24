@@ -37,24 +37,30 @@ Claras) y una pantalla de acceso, sin cambiar el resto de la aplicación.
 
 ## Funcionamiento
 
-- **Productos**: cada ficha es un producto tal como se compra: nombre, comercio, unidad (presentación:
-  unidad, paquete, caja, botella…; se puede escribir otra), cantidad (unidades que trae), peso (g o kg),
-  volumen (ml, cl o l), precio, fecha de incorporación, fecha de caducidad y notas. El mismo artículo en otro
-  formato es otra ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
+Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Productos → Listas de la compra**.
+
+- **Comercios**: el primer paso. Al crear uno se entra en él. Su pantalla muestra sus productos y es donde
+  se **crean los productos** («Nuevo producto»). Al borrar un comercio se borran también sus productos,
+  que se quitan de las listas (se avisa antes).
+- **Productos**: cada ficha es un producto tal como se compra en su comercio (uno solo, obligatorio):
+  nombre, unidad (presentación: unidad, paquete, caja, botella…; se puede escribir otra), cantidad (unidades
+  que trae), peso (g o kg), volumen (ml, cl o l), precio, fecha de incorporación, fecha de caducidad y notas.
+  El mismo artículo en otro formato es otra ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
   - Con el precio se calculan los **precios de referencia** para comparar: por unidad (si trae varias), por
     kilo y por litro.
   - La **caducidad** se marca: «Caducado» y «En N días» si caduca en los próximos 7 días.
-  - La lista se filtra por nombre (sin distinguir mayúsculas ni tildes), comercio y caducidad.
-  - Desde cada producto se puede **añadir a una lista** pendiente (o a una nueva).
+  - La pantalla **Productos** es el catálogo de todos: se filtra por nombre (sin distinguir mayúsculas ni
+    tildes), comercio y caducidad, y desde ahí se editan (también se pueden pasar a otro comercio), se borran
+    o se añaden a una lista. No crea productos: eso se hace en su comercio.
   - Al borrar un producto se quita de las listas en que aparece.
-- **Comercios**: agrupan los productos. Cada producto pertenece a uno solo (o a ninguno). Pulsar un comercio
-  muestra sus productos. Se pueden crear también desde la ficha de un producto («+ Nuevo comercio…»). Al
-  borrar un comercio, sus productos quedan sin comercio.
-- **Listas de la compra**: nombre, fecha prevista y notas.
-  - Los productos se añaden escribiendo su nombre (↑ ↓ e Intro con el teclado); si no existe, se crea ahí
-    mismo. Añadir uno que ya está suma una unidad.
-  - Se ven **agrupados por comercio**, con las unidades a comprar (− / +), el importe y la casilla de
-    **comprado**. «Ocultar los comprados» se recuerda en cada dispositivo.
+  - Los datos de antes de ser obligatorio el comercio: los productos sin comercio pasan a uno llamado
+    «Sin comercio».
+- **Listas de la compra**: nombre, fecha prevista y notas. Se les **asignan productos ya creados**:
+  - Escribiendo su nombre (↑ ↓ e Intro con el teclado); añadir uno que ya está suma una unidad.
+  - Con **Elegir productos**: todos los productos agrupados por comercio, con una casilla cada uno (y
+    «Todos/Ninguno» por comercio). Al aceptar se añaden los marcados y se quitan los desmarcados.
+  - En la lista se ven **agrupados por comercio**, con las unidades a comprar (− / +), el importe y la casilla
+    de **comprado**. «Ocultar los comprados» se recuerda en cada dispositivo.
   - Totales: estimado, comprado y lo que falta (los productos sin precio no suman y se avisa).
   - **Hecha** la cierra (queda en el historial, de solo lectura) y **Reabrir** la vuelve a abrir.
     **Repetir** crea una lista nueva con los mismos productos y unidades.
@@ -68,7 +74,8 @@ Claras) y una pantalla de acceso, sin cambiar el resto de la aplicación.
 ```
 src/app/core/        modelos, utilidades (formato, precios de referencia, validación), almacén y estado (DatosStore)
 src/app/shared/      modal, confirmaciones/avisos, iconos, logo, menú lateral, preferencias, versión nueva (PWA)
-src/app/pages/       listas (lista, detalle, buscador de productos), productos y comercios
+src/app/pages/       comercios (lista y detalle con sus productos), productos (catálogo, ficha y filas)
+                     y listas (lista, detalle, buscador y selector de productos)
 src/styles.scss      estilos generales (los mismos de Cuentas Claras)
 src/pantallas.scss   estilos de las pantallas
 ```

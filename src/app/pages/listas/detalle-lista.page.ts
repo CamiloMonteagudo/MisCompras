@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DatosStore, ElementoDetallado } from '../../core/datos.store';
 import { Comercio, DatosLista, Producto } from '../../core/modelos';
@@ -8,8 +8,8 @@ import { DialogosService } from '../../shared/dialogos.service';
 import { EurosPipe, FechaPipe } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
 import { PreferenciasService } from '../../shared/preferencias.service';
-import { ProductoForm } from '../productos/producto-form';
 import { BuscadorProducto } from './buscador-producto';
+import { ElegirProductos } from './elegir-productos';
 import { ListaForm } from './lista-form';
 
 /** Elementos de un mismo comercio, con lo que suman. */
@@ -22,7 +22,7 @@ interface GrupoComercio {
 /** Una lista de la compra: sus productos agrupados por comercio, para prepararla y hacerla. */
 @Component({
   selector: 'app-detalle-lista-page',
-  imports: [RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, BuscadorProducto, ProductoForm, ListaForm],
+  imports: [RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, BuscadorProducto, ElegirProductos, ListaForm],
   templateUrl: './detalle-lista.page.html',
 })
 export class DetalleListaPage {
@@ -33,7 +33,6 @@ export class DetalleListaPage {
   protected readonly prefs = inject(PreferenciasService);
   private readonly dialogos = inject(DialogosService);
   private readonly router = inject(Router);
-  private readonly buscador = viewChild(BuscadorProducto);
 
   protected readonly lista = computed(() => this.store.lista(this.id()));
   protected readonly resumen = computed(() => this.store.resumenes().get(this.id()) ?? null);
@@ -63,21 +62,16 @@ export class DetalleListaPage {
   });
 
   protected readonly formato = describirFormato;
-  /** Ventana abierta: datos de la lista, repetirla o crear un producto con ese nombre. */
+  /** Ventana abierta: datos de la lista o repetirla. */
   protected readonly editando = signal<'editar' | 'duplicar' | null>(null);
-  protected readonly nuevoProducto = signal<string | null>(null);
+  /** Ventana para elegir los productos de la lista. */
+  protected readonly eligiendo = signal(false);
 
   protected anadir(p: Producto): void {
     const l = this.lista()!;
     const ya = l.elementos.some((e) => e.productoId === p.id);
     this.store.anadirALista(l.id, p.id);
     if (ya) this.dialogos.avisar(`«${p.nombre}»: una unidad más.`);
-  }
-
-  protected alCrearProducto(p: Producto): void {
-    this.nuevoProducto.set(null);
-    this.store.anadirALista(this.lista()!.id, p.id);
-    this.buscador()?.limpiar();
   }
 
   protected unidades(e: ElementoDetallado, cambio: number): void {

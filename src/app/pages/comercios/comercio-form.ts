@@ -9,7 +9,7 @@ import { Modal } from '../../shared/modal';
   selector: 'app-comercio-form',
   imports: [Modal, ReactiveFormsModule],
   template: `
-    <app-modal [titulo]="comercio() ? 'Editar comercio' : 'Nuevo comercio'" [cubrir]="cubrir()" (cerrar)="cerrar.emit()">
+    <app-modal [titulo]="comercio() ? 'Editar comercio' : 'Nuevo comercio'" (cerrar)="cerrar.emit()">
       <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="modal-contenido">
           <label class="campo">
@@ -41,10 +41,6 @@ import { Modal } from '../../shared/modal';
 export class ComercioForm implements OnInit {
   /** Comercio a editar; si no se indica, se crea uno nuevo. */
   readonly comercio = input<Comercio | null>(null);
-  /** Nombre propuesto al crear (p. ej. lo escrito en el formulario de un producto). */
-  readonly nombreInicial = input('');
-  /** Abierto sobre otra ventana. */
-  readonly cubrir = input(false);
   readonly cerrar = output<void>();
   readonly guardado = output<Comercio>();
 
@@ -61,7 +57,6 @@ export class ComercioForm implements OnInit {
   ngOnInit(): void {
     const c = this.comercio();
     if (c) this.form.setValue({ nombre: c.nombre, direccion: c.direccion, notas: c.notas });
-    else this.form.patchValue({ nombre: this.nombreInicial() });
   }
 
   protected guardar(): void {

@@ -8,10 +8,7 @@ import { Icono } from '../../shared/icono';
 /** Máximo de sugerencias que se muestran. */
 const MAXIMO = 8;
 
-/**
- * Campo para buscar un producto por su nombre y elegirlo (ratón o teclado: ↑ ↓ Intro Esc). La última
- * opción propone crear un producto con lo escrito.
- */
+/** Campo para buscar un producto por su nombre y elegirlo (ratón o teclado: ↑ ↓ Intro Esc). */
 @Component({
   selector: 'app-buscador-producto',
   imports: [EurosPipe, Icono],
@@ -42,12 +39,8 @@ const MAXIMO = 8;
             }
           </li>
         }
-        @if (texto().trim()) {
-          <li role="option" class="sugerencia-crear" [class.activa]="activa() === sugerencias().length"
-              [attr.aria-selected]="activa() === sugerencias().length"
-              (mouseenter)="activa.set(sugerencias().length)" (click)="crear.emit(texto().trim())">
-            <app-icono nombre="nuevo" /> Crear el producto «{{ texto().trim() }}»
-          </li>
+        @empty {
+          <li class="sugerencia-vacia texto-suave">Ningún producto contiene «{{ texto().trim() }}».</li>
         }
       </ul>
     }
@@ -58,8 +51,6 @@ export class BuscadorProducto {
   /** Productos que ya están en la lista (se marcan). */
   readonly enLista = input<Set<string>>(new Set());
   readonly elegido = output<Producto>();
-  /** Se pide crear un producto con el nombre escrito. */
-  readonly crear = output<string>();
 
   protected readonly store = inject(DatosStore);
   private readonly campo = viewChild.required<ElementRef<HTMLInputElement>>('campo');
@@ -94,7 +85,7 @@ export class BuscadorProducto {
   }
 
   protected tecla(e: KeyboardEvent): void {
-    const total = this.sugerencias().length + (this.texto().trim() ? 1 : 0);
+    const total = this.sugerencias().length;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       this.abierto.set(true);
@@ -103,7 +94,6 @@ export class BuscadorProducto {
       e.preventDefault();
       const p = this.sugerencias()[this.activa()];
       if (p) this.elegir(p);
-      else if (this.texto().trim()) this.crear.emit(this.texto().trim());
     } else if (e.key === 'Escape' && this.abierto()) {
       e.stopPropagation();
       this.abierto.set(false);

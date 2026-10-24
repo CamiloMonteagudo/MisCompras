@@ -282,6 +282,11 @@ a.fila:hover {
 
 .fila-producto {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 110px 110px 112px;
+
+  // Dentro de un comercio no hace falta su columna.
+  &.sin-comercio {
+    grid-template-columns: minmax(0, 1fr) 110px 110px 112px;
+  }
 }
 
 .fila-comercio {
@@ -382,12 +387,20 @@ a.fila:hover {
 
 .alta-elemento {
   position: relative;
+  display: flex;
+  gap: 8px;
   margin-bottom: 16px;
+
+  > .btn {
+    flex-shrink: 0;
+  }
 }
 
 .buscador-producto {
   display: block;
   position: relative;
+  flex: 1;
+  min-width: 0;
 
   .buscador input {
     padding-block: 9px;
@@ -439,17 +452,55 @@ a.fila:hover {
   align-self: center;
 }
 
-.sugerencias li.sugerencia-crear {
+.sugerencias li.sugerencia-vacia {
+  cursor: default;
+}
+
+// ---------------------------------------------------------------------------
+// Elegir los productos de una lista (por comercio)
+// ---------------------------------------------------------------------------
+
+.elegir-buscador {
+  margin-bottom: 12px;
+}
+
+.elegir-grupo + .elegir-grupo {
+  margin-top: 12px;
+}
+
+.elegir-comercio {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--primario);
+  padding: 4px 0 6px;
+  border-bottom: 1px solid var(--borde);
   font-weight: 600;
 
   .icono svg {
     width: 16px;
     height: 16px;
+    color: var(--primario);
   }
+
+  .btn-enlace {
+    margin-left: auto;
+    font-size: 12px;
+  }
+}
+
+.casilla.elegir-producto {
+  gap: 10px;
+  padding: 7px 2px;
+  font-size: 14px;
+
+  .celda-nombre {
+    flex: 1;
+  }
+}
+
+.pie-cuenta {
+  margin-right: auto;
+  align-self: center;
 }
 
 .barra-lista {

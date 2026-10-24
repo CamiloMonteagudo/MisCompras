@@ -128,6 +128,13 @@ export function validarDatos(valor: unknown): DatosCompras {
     };
   });
   const idsComercio = new Set(comercios.map((c) => c.id));
+  /** Comercio para los productos que no tienen uno válido (datos de antes de ser obligatorio). */
+  let sinComercio: Comercio | null = null;
+  const comercioPara = (id: string): string => {
+    if (idsComercio.has(id)) return id;
+    sinComercio ??= { id: 'sin-comercio', nombre: 'Sin comercio', direccion: '', notas: '', creadoEn: new Date().toISOString() };
+    return sinComercio.id;
+  };
 
   const productos: Producto[] = lista(d['productos'], 'productos').map((p, i) => {
     exigir(
@@ -140,11 +147,10 @@ export function validarDatos(valor: unknown): DatosCompras {
       'productos',
       i,
     );
-    const comercioId = texto(p['comercioId']);
     return {
       id: p['id'] as string,
       nombre: p['nombre'] as string,
-      comercioId: idsComercio.has(comercioId) ? comercioId : null,
+      comercioId: comercioPara(texto(p['comercioId'])),
       unidad: texto(p['unidad']),
       cantidad: p['cantidad'] as number,
       precio: (p['precio'] as number | null | undefined) ?? null,
@@ -160,6 +166,7 @@ export function validarDatos(valor: unknown): DatosCompras {
       creadoEn: texto(p['creadoEn']) || new Date().toISOString(),
     };
   });
+  if (sinComercio) comercios.push(sinComercio);
   const idsProducto = new Set(productos.map((p) => p.id));
 
   const listas: ListaCompra[] = lista(d['listas'], 'listas').map((l, i) => {

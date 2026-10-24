@@ -57,7 +57,7 @@ export class DatosStore {
   /** Número de productos de cada comercio. */
   readonly productosPorComercio = computed(() => {
     const n = new Map<string, number>();
-    for (const p of this.datos().productos) if (p.comercioId) n.set(p.comercioId, (n.get(p.comercioId) ?? 0) + 1);
+    for (const p of this.datos().productos) n.set(p.comercioId, (n.get(p.comercioId) ?? 0) + 1);
     return n;
   });
 
@@ -110,8 +110,8 @@ export class DatosStore {
   // Comercios
   // -------------------------------------------------------------------------
 
-  comercio(id: string | null): Comercio | null {
-    return (id && this.comerciosPorId().get(id)) || null;
+  comercio(id: string): Comercio | null {
+    return this.comerciosPorId().get(id) ?? null;
   }
 
   existeNombreComercio(nombre: string, excepto?: string): boolean {
@@ -132,13 +132,32 @@ export class DatosStore {
     }));
   }
 
-  /** Borra el comercio; sus productos quedan sin comercio. */
+  /** Borra el comercio con sus productos, que se quitan también de las listas. */
   borrarComercio(id: string): void {
-    this.cambiar((d) => ({
-      ...d,
-      comercios: d.comercios.filter((c) => c.id !== id),
-      productos: d.productos.map((p) => (p.comercioId === id ? { ...p, comercioId: null } : p)),
-    }));
+    this.cambiar((d) => {
+      const borrados = new Set(d.productos.filter((p) => p.comercioId === id).map((p) => p.id));
+      return {
+        ...d,
+        comercios: d.comercios.filter((c) => c.id !== id),
+        productos: d.productos.filter((p) => !borrados.has(p.id)),
+        listas: d.listas.map((l) =>
+          l.elementos.some((e) => borrados.has(e.productoId))
+            ? { ...l, elementos: l.elementos.filter((e) => !borrados.has(e.productoId)) }
+            : l,
+        ),
+      };
+    });
+  }
+
+  /** Los productos de un comercio (por nombre). */
+  productosDe(comercioId: string): Producto[] {
+    return this.productos().filter((p) => p.comercioId === comercioId);
+  }
+
+  /** Listas en que aparece algún producto del comercio. */
+  listasConComercio(comercioId: string): number {
+    const ids = new Set(this.productosDe(comercioId).map((p) => p.id));
+    return this.datos().listas.filter((l) => l.elementos.some((e) => ids.has(e.productoId))).length;
   }
 
   // -------------------------------------------------------------------------
@@ -216,6 +235,24 @@ export class DatosStore {
 
   cerrarLista(id: string, cerrada: boolean): void {
     this.cambiarLista(id, (l) => ({ ...l, cerrada }));
+  }
+
+  /**
+   * Deja en la lista exactamente estos productos: añade los nuevos (1 unidad) y quita los que ya no
+   * están; los que siguen conservan sus unidades y si están comprados.
+   */
+  asignarProductos(listaId: string, productoIds: Set<string>): void {
+    this.cambiarLista(listaId, (l) => {
+      const actuales = new Set(l.elementos.map((e) => e.productoId));
+      const nuevos = [...productoIds].filter((id) => !actuales.has(id));
+      return {
+        ...l,
+        elementos: [
+          ...l.elementos.filter((e) => productoIds.has(e.productoId)),
+          ...nuevos.map((productoId) => ({ id: nuevoId(), productoId, unidades: 1, comprado: false })),
+        ],
+      };
+    });
   }
 
   /** Añade el producto a la lista; si ya estaba, suma las unidades. */

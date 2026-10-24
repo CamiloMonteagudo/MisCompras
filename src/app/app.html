@@ -24,17 +24,18 @@
           </button>
         </div>
 
-        <a class="nav-item" routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">
-          <app-icono nombre="lista" />
-          Listas de la compra
+        <!-- En el orden en que se crean: comercios, sus productos y las listas que los usan. -->
+        <a class="nav-item" routerLink="/comercios" routerLinkActive="activo">
+          <app-icono nombre="tienda" />
+          Comercios
         </a>
         <a class="nav-item" routerLink="/productos" routerLinkActive="activo">
           <app-icono nombre="producto" />
           Productos
         </a>
-        <a class="nav-item" routerLink="/comercios" routerLinkActive="activo">
-          <app-icono nombre="tienda" />
-          Comercios
+        <a class="nav-item" routerLink="/" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">
+          <app-icono nombre="lista" />
+          Listas de la compra
         </a>
 
         <div class="lateral-listas">

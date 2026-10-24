@@ -65,7 +65,10 @@
 
   @if (!l.cerrada) {
     <div class="alta-elemento">
-      <app-buscador-producto [enLista]="enLista()" (elegido)="anadir($event)" (crear)="nuevoProducto.set($event)" />
+      <app-buscador-producto [enLista]="enLista()" (elegido)="anadir($event)" />
+      <button type="button" class="btn" (click)="eligiendo.set(true)">
+        <app-icono nombre="lista" /> Elegir productos
+      </button>
     </div>
   }
 
@@ -134,7 +137,13 @@
     <div class="vacio">
       <div class="vacio-icono"><app-icono nombre="cesta" /></div>
       <h2>La lista está vacía</h2>
-      <p>Escribe arriba el nombre de un producto para añadirlo. Si aún no existe, puedes crearlo ahí mismo.</p>
+      @if (store.productos().length) {
+        <p>Asígnale productos: escribe arriba el nombre de uno o pulsa «Elegir productos» para verlos por comercio.</p>
+        <button type="button" class="btn btn-primario" (click)="eligiendo.set(true)">Elegir productos</button>
+      } @else {
+        <p>Aún no hay productos. Créalos dentro de su comercio y después asígnalos a esta lista.</p>
+        <a class="btn btn-primario" routerLink="/comercios">Ir a Comercios</a>
+      }
     </div>
   }
 
@@ -142,9 +151,8 @@
     <app-lista-form [lista]="l" [modo]="modo" (cerrar)="editando.set(null)" (guardar)="guardarDatos($event)" />
   }
 
-  @if (nuevoProducto() !== null) {
-    <app-producto-form [inicial]="{ nombre: nuevoProducto()! }" (cerrar)="nuevoProducto.set(null)"
-                       (guardado)="alCrearProducto($event)" />
+  @if (eligiendo()) {
+    <app-elegir-productos [lista]="l" (cerrar)="eligiendo.set(false)" (aceptado)="eligiendo.set(false)" />
   }
 } @else {
   <div class="estado-centro">
