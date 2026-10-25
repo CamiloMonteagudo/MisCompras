@@ -110,7 +110,9 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     de **comprado**, una columna **Cantidad** (las unidades que trae cada producto) y otra **Descuento** (lo que se ahorra en la
     línea y su porcentaje). En **Importe**, arriba el importe con descuento y debajo, tachado, el de sin
     descuento; al pasar el ratón (o mantener pulsado en una pantalla táctil) un tooltip muestra el precio por
-    unidad, kilo y litro; los comprados pasan al final, tachados. El lápiz de cada fila modifica la ficha del producto.
+    unidad, kilo y litro. En el móvil (sin
+    encabezado de columnas) cada producto va en dos líneas: el nombre con «comercio · cantidad · medidas» debajo
+    y el importe con el de antes tachado y el % de descuento; debajo, «Unidades» (− / +) y las acciones; los comprados pasan al final, tachados. El lápiz de cada fila modifica la ficha del producto.
   - Totales: estimado, comprado y lo que falta.
   - **Hecha** la cierra (queda en el historial, de solo lectura) y **Reabrir** la vuelve a abrir.
     **Repetir** crea una lista nueva con los mismos productos y unidades.

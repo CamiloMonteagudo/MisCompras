@@ -81,6 +81,11 @@ export class DetalleListaPage {
       .join('\n');
   }
 
+  /** Para el móvil (sin columnas): «Lidl · 6 ud · 90 g». */
+  protected resumenMovil(e: ElementoDetallado): string {
+    return [e.comercio?.nombre ?? '', describirFormato(e.producto)].filter((t) => t).join(' · ');
+  }
+
   /** Peso y volumen (la cantidad va en su columna). */
   protected medidas(p: Producto): string {
     return describirFormato({ ...p, cantidad: null });

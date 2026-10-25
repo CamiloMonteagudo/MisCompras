@@ -99,7 +99,9 @@
             <input type="checkbox" [checked]="e.comprado" [disabled]="l.cerrada" (change)="marcar(e)" />
             <span class="celda-nombre">
               <span class="nombre-elemento">{{ e.producto.nombre }}</span>
-              <span class="texto-suave detalle">{{ medidas(e.producto) }}</span>
+              <span class="texto-suave detalle solo-escritorio">{{ medidas(e.producto) }}</span>
+              <!-- En el móvil no hay columnas: comercio, cantidad y medidas en una línea. -->
+              <span class="texto-suave detalle solo-movil">{{ resumenMovil(e) }}</span>
             </span>
           </label>
           <div class="celda-comercio texto-cortado">
@@ -111,6 +113,7 @@
             {{ e.producto.cantidad ? e.producto.cantidad + ' ud' : '—' }}
           </div>
           <div class="selector-unidades" [class.solo-lectura]="l.cerrada">
+            <span class="etiqueta-unidades solo-movil">Unidades</span>
             @if (!l.cerrada) {
               <button type="button" class="btn-icono" title="Una menos" [disabled]="e.unidades <= 1" (click)="unidades(e, -1)">
                 <app-icono nombre="menos" />
@@ -136,7 +139,10 @@
           <div class="celda-precio num" [appTooltip]="tooltipPrecios(e)">
             <span class="importe" [class.precio-rebajado]="a.importe">{{ e.subtotal | euros }}</span>
             @if (a.importe) {
-              <s class="detalle texto-suave">{{ a.sinDescuento | euros }}</s>
+              <span class="detalle">
+                <s class="texto-suave">{{ a.sinDescuento | euros }}</s>
+                <span class="descuento-porcentaje solo-movil">−{{ a.porcentaje }} %</span>
+              </span>
             }
           </div>
           <div class="celda-acciones">

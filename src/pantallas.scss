@@ -343,16 +343,6 @@ a.fila:hover {
       grid-area: nombre;
     }
 
-    .celda-descuento {
-      grid-area: descuento;
-      font-size: 12px;
-    }
-
-    .celda-cantidad {
-      grid-area: cantidad;
-      font-size: 12px;
-    }
-
     .celda-comercio {
       grid-area: comercio;
       font-size: 12px;
@@ -618,35 +608,51 @@ a.fila:hover {
     font-size: 16px;
   }
 
+  // Sin encabezado: arriba el nombre (con comercio, cantidad y medidas debajo) y el importe (con el de
+  // antes y el % de descuento debajo); abajo las unidades y las acciones.
   .fila-elemento {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'nombre nombre precio'
-      'comercio cantidad descuento'
-      'unidades unidades acciones';
+      'nombre precio'
+      'unidades acciones';
+    align-items: start;
+    row-gap: 6px;
 
     .casilla-elemento {
       grid-area: nombre;
+      align-items: flex-start;
+
+      input {
+        margin-top: 1px;
+      }
     }
 
     .celda-precio {
       grid-area: precio;
     }
 
-    .celda-comercio {
-      grid-area: comercio;
-      padding-left: 32px;
-      font-size: 12px;
+    .celda-comercio,
+    .celda-cantidad,
+    .celda-descuento {
+      display: none;
     }
 
     .selector-unidades {
       grid-area: unidades;
+      justify-content: flex-start;
       padding-left: 32px;
     }
 
     .celda-acciones {
       grid-area: acciones;
+      align-self: center;
     }
+  }
+
+  .etiqueta-unidades {
+    margin-right: 6px;
+    font-size: 12px;
+    color: var(--texto-suave);
   }
 }
 
@@ -916,4 +922,24 @@ a.fila:hover {
   pointer-events: none;
   box-shadow: 0 6px 18px rgb(16 24 40 / 25%);
   animation: aparecer 0.12s ease-out;
+}
+
+// Lo que solo se ve en ventana ancha o solo en el móvil (≤ 699 px).
+.solo-movil {
+  display: none;
+}
+
+@media (max-width: 699px) {
+  .solo-movil {
+    display: inline;
+  }
+
+  .solo-escritorio {
+    display: none;
+  }
+
+  .celda-precio .descuento-porcentaje {
+    margin-left: 4px;
+    font-weight: 600;
+  }
 }
