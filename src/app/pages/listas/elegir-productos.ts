@@ -11,7 +11,8 @@ import {
   ordenarProductos,
   preciosReferencia,
 } from '../../core/utilidades';
-import { EurosPipe, formatearEuros } from '../../shared/formato.pipes';
+import { formatearEuros } from '../../shared/formato.pipes';
+import { Precio } from '../../shared/precio';
 import { Icono } from '../../shared/icono';
 import { Modal } from '../../shared/modal';
 
@@ -32,7 +33,7 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
  */
 @Component({
   selector: 'app-elegir-productos',
-  imports: [Modal, EurosPipe, RouterLink, FormsModule, Icono],
+  imports: [Modal, Precio, RouterLink, FormsModule, Icono],
   template: `
     <app-modal titulo="Productos de la lista" (cerrar)="cerrar.emit()">
       <div class="modal-contenido">
@@ -92,7 +93,7 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
                     <span class="texto-suave detalle">{{ detalle(p) }}</span>
                   </span>
                   <span class="elegir-precio num">
-                    <span class="importe">{{ p.precio | euros }}</span>
+                    <app-precio [producto]="p" />
                     @if (referencia(p); as ref) {
                       <span class="texto-suave detalle" [class.negrita]="orden() !== 'nombre'">{{ ref }}</span>
                     }

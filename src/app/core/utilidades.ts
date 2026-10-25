@@ -1,5 +1,6 @@
 import {
   Categoria,
+  Descuentos,
   Comercio,
   DatosCompras,
   ElementoLista,
@@ -59,21 +60,93 @@ export function describirFormato(p: Producto): string {
   return partes.join(' · ');
 }
 
+// ---------------------------------------------------------------------------
+// Descuentos
+// ---------------------------------------------------------------------------
+
+/**
+ * Unidades que exige el descuento: las del lote, o 2 con «2ª unidad»; 1 si no hay (o solo porcentaje).
+ * Es la cantidad del producto cuando hay alguno de esos descuentos.
+ */
+export function unidadesDescuento(d: Descuentos | null): number {
+  return d?.lote ? d.lote.unidades : d?.segunda != null ? 2 : 1;
+}
+
+/**
+ * Precio del producto con sus descuentos (céntimos, redondeado): lo que cuestan las unidades que exige
+ * el descuento. Primero el lote; las que sobran, con «2ª unidad» por parejas; al final, el porcentaje.
+ */
+export function precioFinal(p: Pick<Producto, 'precio' | 'descuentos'>): number {
+  const d = p.descuentos;
+  if (!d) return p.precio;
+  let unidades = unidadesDescuento(d);
+  let total = 0;
+  if (d.lote) {
+    total += Math.floor(unidades / d.lote.unidades) * d.lote.precio;
+    unidades %= d.lote.unidades;
+  }
+  if (d.segunda != null) {
+    total += Math.floor(unidades / 2) * p.precio * (1 + d.segunda / 100);
+    unidades %= 2;
+  }
+  total += unidades * p.precio;
+  if (d.porcentaje != null) total *= 1 - d.porcentaje / 100;
+  return Math.round(total);
+}
+
+/** Precio sin descuentos de lo mismo que `precioFinal` (para mostrarlo tachado). */
+export const precioSinDescuento = (p: Pick<Producto, 'precio' | 'descuentos'>): number =>
+  p.precio * unidadesDescuento(p.descuentos);
+
+const formatoEurosCorto = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+
+/** Etiquetas cortas de los descuentos: «−20 %», «2ª al 50 %», «3 por 5,00 €». */
+export function describirDescuentos(d: Descuentos | null): string[] {
+  if (!d) return [];
+  const etiquetas: string[] = [];
+  if (d.porcentaje != null) etiquetas.push(`−${formatoNumero.format(d.porcentaje)} %`);
+  if (d.segunda != null) etiquetas.push(d.segunda === 0 ? '2×1' : `2ª al ${formatoNumero.format(d.segunda)} %`);
+  if (d.lote) etiquetas.push(`${d.lote.unidades} por ${formatoEurosCorto.format(d.lote.precio / 100)}`);
+  return etiquetas;
+}
+
+/** Los descuentos válidos (de una copia, del almacén o del formulario); null si no hay ninguno. */
+export function descuentosValidos(v: unknown): Descuentos | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const d = v as Record<string, unknown>;
+  const porcentaje = (x: unknown, min: number, max: number) =>
+    typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max ? x : null;
+  const lote = d['lote'] as Record<string, unknown> | null | undefined;
+  const r: Descuentos = {
+    porcentaje: porcentaje(d['porcentaje'], 0.01, 100),
+    segunda: porcentaje(d['segunda'], 0, 99.99),
+    lote:
+      lote && Number.isInteger(lote['unidades']) && (lote['unidades'] as number) >= 2 &&
+      Number.isInteger(lote['precio']) && (lote['precio'] as number) > 0
+        ? { unidades: lote['unidades'] as number, precio: lote['precio'] as number }
+        : null,
+  };
+  return r.porcentaje == null && r.segunda == null && !r.lote ? null : r;
+}
+
 const KILOS: Record<Producto['unidadPeso'], number> = { g: 0.001, kg: 1 };
 const LITROS: Record<Producto['unidadVolumen'], number> = { ml: 0.001, cl: 0.01, l: 1 };
 
 /**
- * Precios de referencia para comparar productos (en céntimos, sin redondear): por unidad (si trae
- * varias), por kilo y por litro. null si falta la medida o el precio es 0.
+ * Precios de referencia para comparar productos (en céntimos, sin redondear), con los descuentos:
+ * por unidad, por kilo y por litro. null si falta la medida o el precio es 0. Con «2ª unidad» o
+ * «N por…», el peso y el volumen son los de cada unidad.
  */
 export function preciosReferencia(
-  p: Pick<Producto, 'precio' | 'cantidad' | 'peso' | 'unidadPeso' | 'volumen' | 'unidadVolumen'>,
+  p: Pick<Producto, 'precio' | 'descuentos' | 'cantidad' | 'peso' | 'unidadPeso' | 'volumen' | 'unidadVolumen'>,
 ): { unidad: number | null; kilo: number | null; litro: number | null } {
-  if (!p.precio) return { unidad: null, kilo: null, litro: null };
+  const precio = precioFinal(p);
+  if (!precio) return { unidad: null, kilo: null, litro: null };
+  const porPieza = precio / unidadesDescuento(p.descuentos);
   return {
-    unidad: p.cantidad ? p.precio / p.cantidad : null,
-    kilo: p.peso ? p.precio / (p.peso * KILOS[p.unidadPeso]) : null,
-    litro: p.volumen ? p.precio / (p.volumen * LITROS[p.unidadVolumen]) : null,
+    unidad: p.cantidad ? precio / p.cantidad : null,
+    kilo: p.peso ? porPieza / (p.peso * KILOS[p.unidadPeso]) : null,
+    litro: p.volumen ? porPieza / (p.volumen * LITROS[p.unidadVolumen]) : null,
   };
 }
 
@@ -209,6 +282,7 @@ export function validarDatos(valor: unknown): DatosCompras {
         : 'l',
       fechaIncorporacion: p['fechaIncorporacion'] as string,
       fechaCaducidad: (p['fechaCaducidad'] as string | null | undefined) ?? null,
+      descuentos: descuentosValidos(p['descuentos']),
       creadoEn: texto(p['creadoEn']) || new Date().toISOString(),
     };
   });

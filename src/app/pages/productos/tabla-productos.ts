@@ -6,6 +6,7 @@ import { describirFormato, diasHasta, estadoCaducidad, preciosReferencia } from 
 import { DialogosService } from '../../shared/dialogos.service';
 import { EurosPipe, FechaPipe } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
+import { Precio } from '../../shared/precio';
 import { ProductoForm } from './producto-form';
 
 /**
@@ -14,7 +15,7 @@ import { ProductoForm } from './producto-form';
  */
 @Component({
   selector: 'app-tabla-productos',
-  imports: [RouterLink, Icono, EurosPipe, FechaPipe, ProductoForm],
+  imports: [Precio, RouterLink, Icono, EurosPipe, FechaPipe, ProductoForm],
   template: `
     <div class="fila fila-cabecera fila-producto" [class.sin-comercio]="!mostrarComercio()" aria-hidden="true">
       <span>Producto</span>
@@ -48,7 +49,7 @@ import { ProductoForm } from './producto-form';
           </div>
         }
         <div class="celda-precio num">
-          <span class="importe">{{ p.precio | euros }}</span>
+          <app-precio [producto]="p" />
           @if (r.unidad != null) {
             <span class="texto-suave detalle">{{ r.unidad | euros }}/ud</span>
           } @else if (r.kilo != null) {

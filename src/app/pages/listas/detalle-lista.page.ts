@@ -8,6 +8,7 @@ import { BotonMenu } from '../../shared/boton-menu';
 import { DialogosService } from '../../shared/dialogos.service';
 import { EurosPipe, FechaPipe } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
+import { Precio } from '../../shared/precio';
 import { ProductoForm } from '../productos/producto-form';
 import { BuscadorProducto } from './buscador-producto';
 import { ElegirProductos } from './elegir-productos';
@@ -16,7 +17,7 @@ import { ListaForm } from './lista-form';
 /** Una lista de la compra: sus productos (con su comercio), para prepararla y hacerla. */
 @Component({
   selector: 'app-detalle-lista-page',
-  imports: [FormsModule, RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, BuscadorProducto, ElegirProductos, ListaForm, ProductoForm],
+  imports: [Precio, FormsModule, RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, BuscadorProducto, ElegirProductos, ListaForm, ProductoForm],
   templateUrl: './detalle-lista.page.html',
 })
 export class DetalleListaPage {
@@ -61,7 +62,10 @@ export class DetalleListaPage {
     [...this.delComercio()].sort((a, b) => Number(a.comprado) - Number(b.comprado)),
   );
 
-  protected readonly formato = describirFormato;
+  /** Peso y volumen (la cantidad va en su columna). */
+  protected medidas(p: Producto): string {
+    return describirFormato({ ...p, cantidad: null });
+  }
   /** Ventana abierta: datos de la lista o repetirla. */
   protected readonly editando = signal<'editar' | 'duplicar' | null>(null);
   /** Ventana para elegir los productos de la lista. */

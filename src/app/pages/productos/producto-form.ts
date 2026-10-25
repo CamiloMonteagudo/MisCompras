@@ -1,10 +1,21 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { merge } from 'rxjs';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { DatosStore } from '../../core/datos.store';
-import { DatosProducto, Producto, UNIDADES_PESO, UNIDADES_VOLUMEN } from '../../core/modelos';
-import { aCentimos, aEuros, hoyIso, normalizar, preciosReferencia } from '../../core/utilidades';
-import { EurosPipe } from '../../shared/formato.pipes';
+import { DatosProducto, Descuentos, Producto, UNIDADES_PESO, UNIDADES_VOLUMEN } from '../../core/modelos';
+import {
+  aCentimos,
+  aEuros,
+  describirDescuentos,
+  descuentosValidos,
+  hoyIso,
+  normalizar,
+  precioFinal,
+  preciosReferencia,
+  unidadesDescuento,
+} from '../../core/utilidades';
+import { EurosPipe, formatearEuros } from '../../shared/formato.pipes';
 import { CampoMedida } from '../../shared/campo-medida';
 import { Modal } from '../../shared/modal';
 import { SelectorConAlta } from '../../shared/selector-con-alta';
@@ -12,6 +23,18 @@ import { SelectorConAlta } from '../../shared/selector-con-alta';
 /** Hace falta al menos la cantidad, el peso o el volumen (para el precio de referencia). */
 const algunaMedida = (g: AbstractControl): ValidationErrors | null =>
   ['cantidad', 'peso', 'volumen'].some((c) => Number(g.get(c)?.value) > 0) ? null : { sinMedida: true };
+
+/** Descuentos: valores en rango y el lote con precio y unidades (o sin ninguno de los dos). */
+const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
+  const v = (c: string) => g.get(c)?.value;
+  const vacio = (x: unknown) => x == null || x === '';
+  if (g.get('dtoPorcentaje')?.invalid) return { descuentos: 'El descuento debe estar entre 0 y 100 %.' };
+  if (g.get('dtoSegunda')?.invalid) return { descuentos: 'La segunda unidad debe estar entre 0 y 99 %.' };
+  if (g.get('dtoLotePrecio')?.invalid || g.get('dtoLoteUnidades')?.invalid || vacio(v('dtoLotePrecio')) !== vacio(v('dtoLoteUnidades'))) {
+    return { descuentos: 'En «Precio de… por…», indica el precio y las unidades (2 o más).' };
+  }
+  return null;
+};
 
 /** Número opcional y mayor que 0. */
 const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
@@ -75,6 +98,8 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
                      placeholder="Unidades" />
               @if (enviado() && form.controls.cantidad.invalid) {
                 <small class="error">Un entero, 1 o más.</small>
+              } @else if (form.controls.cantidad.disabled) {
+                <small class="ayuda">La del descuento{{ referencias().unidad != null ? ' · ' + (referencias().unidad! | euros) + '/ud' : '' }}</small>
               } @else if (referencias().unidad != null) {
                 <small class="ayuda">{{ referencias().unidad | euros }}/ud</small>
               }
@@ -105,6 +130,52 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
           } @else {
             <small class="ayuda error-medidas">Al menos uno de los tres, para comparar precios (por unidad, kilo o litro).</small>
           }
+
+          <!-- Descuentos: plegados por defecto; se pueden combinar los tres. -->
+          <details class="seccion-descuentos" [open]="descuentosAbiertos()"
+                   (toggle)="descuentosAbiertos.set($any($event.target).open)">
+            <summary>
+              <span>Descuentos</span>
+              @for (e of etiquetasDescuento(); track e) {
+                <span class="insignia insignia-descuento">{{ e }}</span>
+              }
+            </summary>
+            <div class="descuentos">
+              <label class="descuento">
+                <span>Descuento del</span>
+                <input type="number" min="0" max="100" step="any" inputmode="decimal" class="sin-flechas"
+                       formControlName="dtoPorcentaje" aria-label="Porcentaje de descuento" />
+                <span>%</span>
+              </label>
+              <label class="descuento">
+                <span>Segunda unidad al</span>
+                <input type="number" min="0" max="100" step="any" inputmode="decimal" class="sin-flechas"
+                       formControlName="dtoSegunda" aria-label="Porcentaje del precio de la segunda unidad" />
+                <span>%</span>
+              </label>
+              <div class="descuento">
+                <span>Precio de</span>
+                <input type="number" min="0" step="0.01" inputmode="decimal" class="sin-flechas"
+                       formControlName="dtoLotePrecio" aria-label="Precio del lote (€)" />
+                <span>€ por</span>
+                <input type="number" min="2" step="1" inputmode="numeric" class="sin-flechas"
+                       formControlName="dtoLoteUnidades" aria-label="Unidades del lote" />
+                <span>unidades</span>
+              </div>
+              @if (form.hasError('descuentos')) {
+                <small class="error">{{ form.getError('descuentos') }}</small>
+              } @else {
+                <small class="ayuda">
+                  Deja vacíos los que no apliquen. Con «Segunda unidad» o «Precio de… por…», la cantidad pasa a ser
+                  las unidades que exige el descuento.
+                </small>
+              }
+              <label class="campo nuevo-precio">
+                <span>Nuevo precio:</span>
+                <input readonly tabindex="-1" [value]="nuevoPrecio()" aria-label="Nuevo precio" />
+              </label>
+            </div>
+          </details>
 
           <div class="fila-campos">
             <div class="campo">
@@ -152,6 +223,58 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
     .error-medidas {
       display: block;
       margin: -8px 0 14px;
+    }
+
+    .seccion-descuentos {
+      margin: 0 0 14px;
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+
+      summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      &[open] summary {
+        border-bottom: 1px solid var(--borde);
+      }
+    }
+
+    .descuentos {
+      display: grid;
+      gap: 8px;
+      padding: 10px 12px 2px;
+    }
+
+    .descuento {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+
+      input {
+        width: 76px;
+      }
+    }
+
+    .nuevo-precio {
+      grid-template-columns: auto 190px;
+      align-items: center;
+      justify-content: start;
+      gap: 10px;
+      margin: 4px 0 10px;
+
+      input {
+        font-weight: 700;
+        background: #f8f9fb;
+      }
     }
 
     .fila-medidas {
@@ -202,13 +325,27 @@ export class ProductoForm implements OnInit {
     unidadVolumen: ['l' as Producto['unidadVolumen']],
     fechaIncorporacion: [hoyIso(), Validators.required],
     fechaCaducidad: [null as string | null],
-  }, { validators: algunaMedida });
+    dtoPorcentaje: [null as number | null, [Validators.min(0.01), Validators.max(100)]],
+    dtoSegunda: [null as number | null, [Validators.min(0), Validators.max(99.99)]],
+    dtoLotePrecio: [null as number | null, Validators.min(0.01)],
+    dtoLoteUnidades: [null as number | null, [Validators.min(2), Validators.pattern(/^\d+$/)]],
+  }, { validators: [algunaMedida, descuentosCorrectos] });
+
+  /** Sección de descuentos desplegada (por defecto, plegada). */
+  protected readonly descuentosAbiertos = signal(false);
+  /** Cantidad escrita a mano antes de que un descuento la fijara (se recupera al quitarlo). */
+  private cantidadManual: number | null = null;
 
   /** Categoría elegida y sus subcategorías (la subcategoría solo se puede elegir con categoría). */
   protected readonly categoriaId = toSignal(this.form.controls.categoriaId.valueChanges, { initialValue: null });
   protected readonly subcategorias = computed(() => this.store.categoria(this.categoriaId())?.subcategorias ?? []);
 
   constructor() {
+    // «2ª unidad» y «N por…» fijan la cantidad del producto (las unidades del descuento).
+    const c = this.form.controls;
+    merge(c.dtoSegunda.valueChanges, c.dtoLoteUnidades.valueChanges)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.ajustarCantidad());
     this.form.controls.categoriaId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
       const sub = this.form.controls.subcategoriaId;
       if (!this.store.subcategoria(id, sub.value)) sub.setValue(null);
@@ -232,8 +369,56 @@ export class ProductoForm implements OnInit {
       ...d,
       // Un precio 0 (productos de antes, sin precio) se deja vacío para que haya que escribirlo.
       precio: d.precio ? aEuros(d.precio) : null,
+      dtoPorcentaje: d.descuentos?.porcentaje ?? null,
+      dtoSegunda: d.descuentos?.segunda ?? null,
+      dtoLotePrecio: d.descuentos?.lote ? aEuros(d.descuentos.lote.precio) : null,
+      dtoLoteUnidades: d.descuentos?.lote?.unidades ?? null,
+    });
+    this.ajustarCantidad();
+  }
+
+  /** Los descuentos escritos (válidos) o null. */
+  private descuentosDe(v: ReturnType<typeof this.form.getRawValue>): Descuentos | null {
+    const numero = (x: number | null) => (x == null || (x as unknown) === '' ? null : Number(x));
+    const lotePrecio = numero(v.dtoLotePrecio);
+    const loteUnidades = numero(v.dtoLoteUnidades);
+    return descuentosValidos({
+      porcentaje: numero(v.dtoPorcentaje),
+      segunda: numero(v.dtoSegunda),
+      lote: lotePrecio != null && loteUnidades != null ? { precio: aCentimos(lotePrecio), unidades: loteUnidades } : null,
     });
   }
+
+  /** Fija la cantidad a las unidades que exige el descuento, o la libera (con la que se había escrito). */
+  private ajustarCantidad(): void {
+    const cantidad = this.form.controls.cantidad;
+    const d = this.descuentosDe(this.form.getRawValue());
+    const exigidas = d?.lote || d?.segunda != null ? unidadesDescuento(d) : null;
+    if (exigidas != null) {
+      if (cantidad.enabled) this.cantidadManual = cantidad.value;
+      cantidad.setValue(exigidas, { emitEvent: false });
+      cantidad.disable({ emitEvent: false });
+    } else if (cantidad.disabled) {
+      cantidad.enable({ emitEvent: false });
+      cantidad.setValue(this.cantidadManual, { emitEvent: false });
+    }
+    this.form.updateValueAndValidity();
+  }
+
+  /** Etiquetas de los descuentos escritos (en la cabecera de la sección). */
+  protected readonly etiquetasDescuento = computed(() => {
+    this.valores();
+    return describirDescuentos(this.descuentosDe(this.form.getRawValue()));
+  });
+
+  /** «1,46 € (2 unidades)»: el precio con los descuentos; vacío si no hay precio. */
+  protected readonly nuevoPrecio = computed(() => {
+    this.valores();
+    const datos = this.datosDe(this.form.getRawValue());
+    if (!datos.precio) return '';
+    const n = unidadesDescuento(datos.descuentos);
+    return formatearEuros(precioFinal(datos)) + (n > 1 ? ` (${n} unidades)` : '');
+  });
 
   /** Al crear sin comercio indicado (desde una lista), el comercio se elige en el formulario. */
   protected readonly elegirComercio = computed(
@@ -272,7 +457,11 @@ export class ProductoForm implements OnInit {
 
   protected guardar(): void {
     this.enviado.set(true);
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      // Si el error está en los descuentos, se despliega la sección para verlo.
+      if (this.form.hasError('descuentos')) this.descuentosAbiertos.set(true);
+      return;
+    }
     const datos = this.datosDe(this.form.getRawValue());
     const actual = this.producto();
     if (actual) {
@@ -299,6 +488,7 @@ export class ProductoForm implements OnInit {
       unidadVolumen: v.unidadVolumen ?? 'l',
       fechaIncorporacion: v.fechaIncorporacion || hoyIso(),
       fechaCaducidad: v.fechaCaducidad || null,
+      descuentos: this.descuentosDe(v),
     };
   }
 }

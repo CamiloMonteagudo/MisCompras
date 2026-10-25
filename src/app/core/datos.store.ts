@@ -12,13 +12,13 @@ import {
   Producto,
   Subcategoria,
 } from './modelos';
-import { datosIniciales, hoyIso, mensajeError, normalizar, nuevoId, ordenEs, validarDatos } from './utilidades';
+import { datosIniciales, hoyIso, precioFinal, mensajeError, normalizar, nuevoId, ordenEs, validarDatos } from './utilidades';
 
 /** Un elemento de una lista con su producto y su comercio ya resueltos. */
 export interface ElementoDetallado extends ElementoLista {
   producto: Producto;
   comercio: Comercio | null;
-  /** Precio de las unidades a comprar (céntimos). */
+  /** Precio de las unidades a comprar, con los descuentos del producto (céntimos). */
   subtotal: number;
 }
 
@@ -365,7 +365,7 @@ export class DatosStore {
     return lista.elementos.flatMap((e) => {
       const producto = this.producto(e.productoId);
       if (!producto) return [];
-      return [{ ...e, producto, comercio: this.comercio(producto.comercioId), subtotal: producto.precio * e.unidades }];
+      return [{ ...e, producto, comercio: this.comercio(producto.comercioId), subtotal: precioFinal(producto) * e.unidades }];
     });
   }
 

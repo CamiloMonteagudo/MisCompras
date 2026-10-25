@@ -2,7 +2,7 @@ import { Component, ElementRef, computed, inject, input, output, signal, viewChi
 import { DatosStore } from '../../core/datos.store';
 import { Producto } from '../../core/modelos';
 import { describirFormato, normalizar } from '../../core/utilidades';
-import { EurosPipe } from '../../shared/formato.pipes';
+import { Precio } from '../../shared/precio';
 import { Icono } from '../../shared/icono';
 
 /** Máximo de sugerencias que se muestran. */
@@ -11,7 +11,7 @@ const MAXIMO = 8;
 /** Campo para buscar un producto por su nombre y elegirlo (ratón o teclado: ↑ ↓ Intro Esc). */
 @Component({
   selector: 'app-buscador-producto',
-  imports: [EurosPipe, Icono],
+  imports: [Precio, Icono],
   template: `
     <div class="buscador" [class.abierto]="abierto()">
       <app-icono nombre="buscar" />
@@ -29,7 +29,7 @@ const MAXIMO = 8;
             <span class="texto-suave detalle texto-cortado">
               {{ detalle(p) }}
             </span>
-            <span class="importe sugerencia-precio">{{ p.precio | euros }}</span>
+            <app-precio class="sugerencia-precio" [producto]="p" [conEtiquetas]="false" />
           </li>
         }
         @empty {

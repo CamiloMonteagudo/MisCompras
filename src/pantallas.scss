@@ -343,6 +343,11 @@ a.fila:hover {
       grid-area: nombre;
     }
 
+    .celda-cantidad {
+      grid-area: cantidad;
+      font-size: 12px;
+    }
+
     .celda-comercio {
       grid-area: comercio;
       font-size: 12px;
@@ -517,7 +522,7 @@ a.fila:hover {
 }
 
 .fila-elemento {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 130px 100px 76px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 70px 130px 100px 76px;
   padding-left: 12px;
 
   &.fila-cabecera .num:nth-child(3) {
@@ -612,7 +617,7 @@ a.fila:hover {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'nombre precio'
-      'comercio comercio'
+      'comercio cantidad'
       'unidades acciones';
 
     .casilla-elemento {
@@ -838,4 +843,40 @@ a.fila:hover {
 
 .elegir-comercio-filtro {
   margin: 0 0 10px;
+}
+
+// Precio con descuentos (componente app-precio): el de antes tachado, el nuevo en rojo y las etiquetas.
+.precio {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  column-gap: 6px;
+}
+
+.precio-antes {
+  font-size: 0.85em;
+  color: var(--texto-suave);
+}
+
+.precio-rebajado {
+  color: var(--negativo);
+  font-weight: 600;
+}
+
+.precio-etiquetas {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.insignia-descuento {
+  background: var(--negativo-suave);
+  color: var(--negativo);
+}
+
+.celda-cantidad {
+  font-size: 13px;
+  color: var(--texto-suave);
 }

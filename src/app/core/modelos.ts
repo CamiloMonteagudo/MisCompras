@@ -30,6 +30,19 @@ export interface Categoria {
 }
 
 /**
+ * Descuentos de un producto; se pueden combinar (los que no se usan, null):
+ * - `porcentaje`: el precio baja ese porcentaje (20 → «Descuento del 20 %»).
+ * - `segunda`: la segunda unidad cuesta ese porcentaje del precio (50 → «2ª unidad al 50 %»; 0 → 2×1).
+ * - `lote`: `unidades` unidades por `precio` céntimos («3 por 5 €»).
+ * Con `segunda` o `lote`, la cantidad del producto son las unidades que exige el descuento.
+ */
+export interface Descuentos {
+  porcentaje: number | null;
+  segunda: number | null;
+  lote: { unidades: number; precio: number } | null;
+}
+
+/**
  * Ficha de un producto tal como se compra en un comercio. El mismo artículo en otro formato es
  * otra ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 1 €».
  */
@@ -47,8 +60,13 @@ export interface Producto {
    * Cantidad, peso y volumen son opcionales, pero hace falta al menos uno (para el precio de referencia).
    */
   cantidad: number | null;
-  /** Precio del producto completo, en céntimos (obligatorio). */
+  /**
+   * Precio en céntimos (obligatorio): del producto completo o, con descuentos de «2ª unidad» o
+   * «N por…», de una unidad.
+   */
   precio: number;
+  /** Descuentos (opcionales): el precio con descuentos es el que se usa en listas y comparaciones. */
+  descuentos: Descuentos | null;
   /** Peso neto (null si no aplica), en `unidadPeso`. */
   peso: number | null;
   unidadPeso: UnidadPeso;

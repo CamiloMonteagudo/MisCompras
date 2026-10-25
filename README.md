@@ -66,6 +66,13 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
   - **Categoría** y **subcategoría** (opcionales; la subcategoría, de la categoría elegida). Cada una tiene un
     botón «+» para crear una nueva ahí mismo (Intro la crea y la deja elegida; si ya existe con ese nombre, la elige).
+  - **Descuentos** (sección plegada por defecto; se pueden combinar): «Descuento del xx %», «Segunda unidad al
+    xx %» y «Precio de xx € por N unidades». Con los dos últimos, la cantidad del producto pasa a ser la que exige
+    el descuento (2 o N; si están los dos, la del lote) y el precio es el de una unidad. «Nuevo precio» es lo que
+    cuesta el producto con los descuentos: primero el lote, las que sobran por parejas con la 2ª unidad y al final
+    el porcentaje. En todos los listados se ve el nuevo precio (el de antes tachado y las etiquetas «−10 %»,
+    «2ª al 50 %», «3 por 2,00 €»); los precios por unidad, kilo o litro, la ordenación y los importes de las
+    listas usan el nuevo precio.
   - El formulario va en líneas: nombre; precio (y el comercio, al editar); cantidad, peso y volumen;
     categoría y subcategoría; fechas.
     El peso y el volumen son un solo campo con su unidad dentro. Los campos numéricos no llevan flechas.
@@ -97,7 +104,7 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     un producto se añade a la lista y se cierra la ventana. Abajo: «De N producto(s) M seleccionados» (los de
     esa subcategoría que ya están en la lista). Al volver a abrirla empieza por la última categoría y orden.
   - En la lista se ven en una tabla, con su **comercio** como columna, las unidades a comprar (− / +), el importe y la casilla
-    de **comprado**; los comprados pasan al final, tachados. El lápiz de cada fila modifica la ficha del producto.
+    de **comprado**, y una columna **Cantidad** (las unidades que trae cada producto); los comprados pasan al final, tachados. El lápiz de cada fila modifica la ficha del producto.
   - Totales: estimado, comprado y lo que falta.
   - **Hecha** la cierra (queda en el historial, de solo lectura) y **Reabrir** la vuelve a abrir.
     **Repetir** crea una lista nueva con los mismos productos y unidades.

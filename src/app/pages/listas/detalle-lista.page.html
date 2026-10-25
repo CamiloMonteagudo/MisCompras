@@ -87,6 +87,7 @@
       <div class="fila fila-cabecera fila-elemento" aria-hidden="true">
         <span>Producto</span>
         <span>Comercio</span>
+        <span class="num">Cantidad</span>
         <span class="num">Unidades</span>
         <span class="num">Importe</span>
         <span></span>
@@ -97,13 +98,16 @@
             <input type="checkbox" [checked]="e.comprado" [disabled]="l.cerrada" (change)="marcar(e)" />
             <span class="celda-nombre">
               <span class="nombre-elemento">{{ e.producto.nombre }}</span>
-              <span class="texto-suave detalle">{{ formato(e.producto) }}</span>
+              <span class="texto-suave detalle">{{ medidas(e.producto) }}</span>
             </span>
           </label>
           <div class="celda-comercio texto-cortado">
             @if (e.comercio; as c) {
               <a [routerLink]="['/comercios', c.id]" class="enlace-suave">{{ c.nombre }}</a>
             }
+          </div>
+          <div class="celda-cantidad num" title="Unidades que trae el producto">
+            {{ e.producto.cantidad ? e.producto.cantidad + ' ud' : '—' }}
           </div>
           <div class="selector-unidades" [class.solo-lectura]="l.cerrada">
             @if (!l.cerrada) {
@@ -121,8 +125,8 @@
           </div>
           <div class="celda-precio num">
             <span class="importe">{{ e.subtotal | euros }}</span>
-            @if (e.unidades > 1) {
-              <span class="texto-suave detalle">{{ e.producto.precio | euros }} c/u</span>
+            @if (e.unidades > 1 || e.producto.descuentos) {
+              <app-precio class="detalle texto-suave" [producto]="e.producto" sufijo=" c/u" />
             }
           </div>
           <div class="celda-acciones">
