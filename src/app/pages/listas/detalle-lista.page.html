@@ -113,7 +113,6 @@
             {{ e.producto.cantidad ? e.producto.cantidad + ' ud' : '—' }}
           </div>
           <div class="selector-unidades" [class.solo-lectura]="l.cerrada">
-            <span class="etiqueta-unidades solo-movil">Unidades</span>
             @if (!l.cerrada) {
               <button type="button" class="btn-icono" title="Una menos" [disabled]="e.unidades <= 1" (click)="unidades(e, -1)">
                 <app-icono nombre="menos" />
