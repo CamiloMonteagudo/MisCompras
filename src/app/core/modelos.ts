@@ -33,13 +33,13 @@ export interface Categoria {
  * Descuentos de un producto; se pueden combinar (los que no se usan, null):
  * - `porcentaje`: el precio baja ese porcentaje (20 → «Descuento del 20 %»).
  * - `segunda`: la segunda unidad cuesta ese porcentaje del precio (50 → «2ª unidad al 50 %»; 0 → 2×1).
- * - `lote`: `unidades` unidades por `precio` céntimos («3 por 5 €»).
+ * - `lote`: se llevan `lleva` unidades por el precio de `paga` («3 por 2»).
  * Con `segunda` o `lote`, la cantidad del producto son las unidades que exige el descuento.
  */
 export interface Descuentos {
   porcentaje: number | null;
   segunda: number | null;
-  lote: { unidades: number; precio: number } | null;
+  lote: { lleva: number; paga: number } | null;
 }
 
 /**

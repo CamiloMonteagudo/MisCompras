@@ -69,7 +69,7 @@ export function describirFormato(p: Producto): string {
  * Es la cantidad del producto cuando hay alguno de esos descuentos.
  */
 export function unidadesDescuento(d: Descuentos | null): number {
-  return d?.lote ? d.lote.unidades : d?.segunda != null ? 2 : 1;
+  return d?.lote ? d.lote.lleva : d?.segunda != null ? 2 : 1;
 }
 
 /**
@@ -82,8 +82,8 @@ export function precioFinal(p: Pick<Producto, 'precio' | 'descuentos'>): number 
   let unidades = unidadesDescuento(d);
   let total = 0;
   if (d.lote) {
-    total += Math.floor(unidades / d.lote.unidades) * d.lote.precio;
-    unidades %= d.lote.unidades;
+    total += Math.floor(unidades / d.lote.lleva) * d.lote.paga * p.precio;
+    unidades %= d.lote.lleva;
   }
   if (d.segunda != null) {
     total += Math.floor(unidades / 2) * p.precio * (1 + d.segunda / 100);
@@ -98,16 +98,32 @@ export function precioFinal(p: Pick<Producto, 'precio' | 'descuentos'>): number 
 export const precioSinDescuento = (p: Pick<Producto, 'precio' | 'descuentos'>): number =>
   p.precio * unidadesDescuento(p.descuentos);
 
-const formatoEurosCorto = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
-
-/** Etiquetas cortas de los descuentos: «−20 %», «2ª al 50 %», «3 por 5,00 €». */
+/** Etiquetas cortas de los descuentos: «−20 %», «2ª al 50 %», «3 por 2». */
 export function describirDescuentos(d: Descuentos | null): string[] {
   if (!d) return [];
   const etiquetas: string[] = [];
   if (d.porcentaje != null) etiquetas.push(`−${formatoNumero.format(d.porcentaje)} %`);
   if (d.segunda != null) etiquetas.push(d.segunda === 0 ? '2×1' : `2ª al ${formatoNumero.format(d.segunda)} %`);
-  if (d.lote) etiquetas.push(`${d.lote.unidades} por ${formatoEurosCorto.format(d.lote.precio / 100)}`);
+  if (d.lote) etiquetas.push(`${d.lote.lleva} por ${d.lote.paga}`);
   return etiquetas;
+}
+
+/**
+ * «N por el precio de M» si es válido (N > M ≥ 1). Acepta el formato anterior ({ unidades, precio }),
+ * que se escribía como «Precio de 3 € por 2 unidades» queriendo decir «3 por 2».
+ */
+function loteValido(v: unknown): Descuentos['lote'] {
+  if (typeof v !== 'object' || v === null) return null;
+  const l = v as Record<string, unknown>;
+  let lleva = l['lleva'];
+  let paga = l['paga'];
+  if (lleva === undefined && Number.isInteger(l['precio']) && (l['precio'] as number) % 100 === 0) {
+    lleva = (l['precio'] as number) / 100;
+    paga = l['unidades'];
+  }
+  return Number.isInteger(lleva) && Number.isInteger(paga) && (paga as number) >= 1 && (lleva as number) > (paga as number)
+    ? { lleva: lleva as number, paga: paga as number }
+    : null;
 }
 
 /** Los descuentos válidos (de una copia, del almacén o del formulario); null si no hay ninguno. */
@@ -116,15 +132,10 @@ export function descuentosValidos(v: unknown): Descuentos | null {
   const d = v as Record<string, unknown>;
   const porcentaje = (x: unknown, min: number, max: number) =>
     typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max ? x : null;
-  const lote = d['lote'] as Record<string, unknown> | null | undefined;
   const r: Descuentos = {
     porcentaje: porcentaje(d['porcentaje'], 0.01, 100),
     segunda: porcentaje(d['segunda'], 0, 99.99),
-    lote:
-      lote && Number.isInteger(lote['unidades']) && (lote['unidades'] as number) >= 2 &&
-      Number.isInteger(lote['precio']) && (lote['precio'] as number) > 0
-        ? { unidades: lote['unidades'] as number, precio: lote['precio'] as number }
-        : null,
+    lote: loteValido(d['lote']),
   };
   return r.porcentaje == null && r.segunda == null && !r.lote ? null : r;
 }
@@ -266,12 +277,15 @@ export function validarDatos(valor: unknown): DatosCompras {
       'productos',
       i,
     );
+    const descuentos = descuentosValidos(p['descuentos']);
+    const cantidad = (p['cantidad'] as number | null | undefined) ?? null;
     return {
       id: p['id'] as string,
       nombre: p['nombre'] as string,
       comercioId: comercioPara(texto(p['comercioId'])),
       ...categoriaValida(texto(p['categoriaId']), texto(p['subcategoriaId'])),
-      cantidad: (p['cantidad'] as number | null | undefined) ?? null,
+      // Con «2ª unidad» o «N por…», la cantidad es la que exige el descuento.
+      cantidad: descuentos?.lote || descuentos?.segunda != null ? unidadesDescuento(descuentos) : cantidad,
       // Precio obligatorio: los productos de antes sin precio quedan a 0.
       precio: (p['precio'] as number | null | undefined) ?? 0,
       peso: (p['peso'] as number | null | undefined) ?? null,
@@ -282,7 +296,7 @@ export function validarDatos(valor: unknown): DatosCompras {
         : 'l',
       fechaIncorporacion: p['fechaIncorporacion'] as string,
       fechaCaducidad: (p['fechaCaducidad'] as string | null | undefined) ?? null,
-      descuentos: descuentosValidos(p['descuentos']),
+      descuentos,
       creadoEn: texto(p['creadoEn']) || new Date().toISOString(),
     };
   });
