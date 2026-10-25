@@ -66,16 +66,16 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
   - **Categoría** y **subcategoría** (opcionales; la subcategoría, de la categoría elegida). Cada una tiene un
     botón «+» para crear una nueva ahí mismo (Intro la crea y la deja elegida; si ya existe con ese nombre, la elige).
-  - **Descuentos** (sección plegada por defecto, entre separadores; su cabecera muestra «Descuento: ahorro ·
-    Precio: nuevo precio»). Se pueden combinar y cada uno tiene su casilla: «Descuento del xx %» (al marcarla,
-    10 %), «Segunda unidad al xx %» (50 %) y «Precio de N por M unidades» (3 por 2: te llevas 3 y pagas 2).
-    Escribir un valor marca la casilla y vaciarlo la desmarca. Con «2ª unidad» o «N por M», la cantidad pasa a ser
-    la que exige el descuento (2 o N; si están los dos, la del lote) y el precio es el de una unidad. «Nuevo
-    precio» es lo que cuesta el producto con los descuentos: primero el lote, las que sobran por parejas con la
-    2ª unidad y al final el porcentaje. En todos los listados se ve el nuevo precio (el de antes tachado y las
-    etiquetas «−10 %», «2ª al 50 %», «3 por 2»); los precios por unidad, kilo o litro, la ordenación y los
-    importes de las listas usan el nuevo precio. Los «Precio de X € por N unidades» del formato anterior se
-    convierten en «X por N».
+  - **Descuentos** (sección plegada por defecto, entre separadores; su cabecera muestra siempre «Descuento:
+    ahorro · Precio: precio final»). Se pueden combinar y cada uno tiene su casilla para activarlo o
+    desactivarlo sin perder el valor: «Descuento del xx %», «Segunda unidad al xx %» (trae 50) y «Precio de N
+    por M unidades» (trae 3 por 2: te llevas 3 y pagas 2). Escribir un valor marca la casilla y vaciarlo la
+    desmarca. Con «2ª unidad» o «N por M», la cantidad pasa a ser la que exige el descuento (2 o N; si están los
+    dos, la del lote) y el precio es el de una unidad. El precio final se calcula aplicando primero el lote,
+    luego la 2ª unidad (por parejas, sobre las que sobran) y al final el porcentaje. En todos los listados se ve
+    el precio final (el de antes tachado y las etiquetas «−10 %», «2ª al 50 %», «3 por 2»); los precios por
+    unidad, kilo o litro, la ordenación y los importes de las listas lo usan. Los «Precio de X € por N unidades»
+    del formato anterior se convierten en «X por N».
   - El formulario va en líneas: nombre; precio (y el comercio, al editar); cantidad, peso y volumen;
     categoría y subcategoría; fechas.
     El peso y el volumen son un solo campo con su unidad dentro. Los campos numéricos no llevan flechas.
