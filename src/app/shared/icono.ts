@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 
-export type NombreIcono = 'editar' | 'repetir' | 'borrar' | 'atras' | 'desplegar' | 'filtro' | 'menu' | 'panel' | 'panel-mostrar' | 'nuevo' | 'mas' | 'confirmar' | 'calendario' | 'lista' | 'cesta' | 'tienda' | 'producto' | 'buscar' | 'menos' | 'etiqueta' | 'ordenar';
+export type NombreIcono = 'editar' | 'repetir' | 'borrar' | 'atras' | 'desplegar' | 'filtro' | 'menu' | 'panel' | 'panel-mostrar' | 'nuevo' | 'mas' | 'confirmar' | 'calendario' | 'lista' | 'cesta' | 'tienda' | 'producto' | 'buscar' | 'menos' | 'etiqueta' | 'ordenar' | 'duplicar';
 
 /** Iconos de trazo; toman el color del texto (currentColor). */
 @Component({
@@ -13,6 +13,9 @@ export type NombreIcono = 'editar' | 'repetir' | 'borrar' | 'atras' | 'desplegar
         }
         @case ('ordenar') {
           <path d="M7 4v16M3 16l4 4 4-4M14 6h7M14 12h5M14 18h3" />
+        }
+        @case ('duplicar') {
+          <path d="M8 8h12v12H8zM16 8V4H4v12h4" />
         }
         @case ('cesta') {
           <path d="M8 10l3-5M16 10l-3-5M3 10h18l-2 10H5L3 10zM9.5 13.5v3M14.5 13.5v3" />

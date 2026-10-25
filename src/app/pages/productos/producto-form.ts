@@ -164,6 +164,8 @@ export class ProductoForm implements OnInit {
   readonly producto = input<Producto | null>(null);
   /** Valores al crear: el comercio en que se crea (si no, se elige en el formulario), el nombre… */
   readonly inicial = input<Partial<DatosProducto>>({});
+  /** Crear una copia de `inicial` (el producto original): se puede cambiar de comercio. */
+  readonly duplicar = input(false);
   readonly cerrar = output<void>();
   readonly guardado = output<Producto>();
 
@@ -219,7 +221,7 @@ export class ProductoForm implements OnInit {
   }
 
   /** Al crear sin comercio indicado (desde una lista), el comercio se elige en el formulario. */
-  protected readonly elegirComercio = computed(() => !this.producto() && !this.inicial().comercioId);
+  protected readonly elegirComercio = computed(() => !this.producto() && (this.duplicar() || !this.inicial().comercioId));
 
   /** Crea el comercio (o elige el que ya se llama así) y lo deja elegido. */
   protected crearComercio(nombre: string): void {
@@ -245,6 +247,7 @@ export class ProductoForm implements OnInit {
   /** «Nuevo producto en Mercadona» al crear. */
   protected titulo(): string {
     if (this.producto()) return 'Editar producto';
+    if (this.duplicar()) return 'Duplicar producto';
     const c = this.inicial().comercioId ? this.store.comercio(this.inicial().comercioId!) : null;
     return c ? `Nuevo producto en ${c.nombre}` : 'Nuevo producto';
   }

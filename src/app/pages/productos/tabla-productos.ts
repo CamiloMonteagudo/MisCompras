@@ -1,21 +1,20 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
-import { ListaCompra, Producto } from '../../core/modelos';
+import { Producto } from '../../core/modelos';
 import { describirFormato, diasHasta, estadoCaducidad, preciosReferencia } from '../../core/utilidades';
 import { DialogosService } from '../../shared/dialogos.service';
 import { EurosPipe, FechaPipe } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
-import { AnadirALista } from '../listas/anadir-a-lista';
 import { ProductoForm } from './producto-form';
 
 /**
- * Productos en filas (formato, comercio, precio y caducidad) con sus acciones: añadir a una lista,
- * editar y borrar. La usan el catálogo de productos y el detalle de cada comercio.
+ * Productos en filas (formato, comercio, precio y caducidad) con sus acciones: duplicar, editar y
+ * borrar. La usan el catálogo de productos y el detalle de cada comercio.
  */
 @Component({
   selector: 'app-tabla-productos',
-  imports: [RouterLink, Icono, EurosPipe, FechaPipe, ProductoForm, AnadirALista],
+  imports: [RouterLink, Icono, EurosPipe, FechaPipe, ProductoForm],
   template: `
     <div class="fila fila-cabecera fila-producto" [class.sin-comercio]="!mostrarComercio()" aria-hidden="true">
       <span>Producto</span>
@@ -74,8 +73,8 @@ import { ProductoForm } from './producto-form';
           }
         </div>
         <div class="celda-acciones">
-          <button type="button" class="btn-icono accion-anadir" title="Añadir a una lista" (click)="anadiendo.set(p)">
-            <app-icono nombre="cesta" />
+          <button type="button" class="btn-icono accion-anadir" title="Duplicar (p. ej. para otro comercio)" (click)="duplicando.set(p)">
+            <app-icono nombre="duplicar" />
           </button>
           <button type="button" class="btn-icono accion-editar" title="Editar" (click)="editando.set(p)">
             <app-icono nombre="editar" />
@@ -93,8 +92,8 @@ import { ProductoForm } from './producto-form';
       <app-producto-form [producto]="p" (cerrar)="editando.set(null)" (guardado)="alGuardar()" />
     }
 
-    @if (anadiendo(); as p) {
-      <app-anadir-a-lista [producto]="p" (cerrar)="anadiendo.set(null)" (anadido)="alAnadir(p, $event)" />
+    @if (duplicando(); as p) {
+      <app-producto-form [inicial]="p" [duplicar]="true" (cerrar)="duplicando.set(null)" (guardado)="alDuplicar($event)" />
     }
   `,
   host: { class: 'tarjeta filas' },
@@ -107,7 +106,8 @@ export class TablaProductos {
   protected readonly store = inject(DatosStore);
   private readonly dialogos = inject(DialogosService);
   protected readonly editando = signal<Producto | null>(null);
-  protected readonly anadiendo = signal<Producto | null>(null);
+  /** Producto del que se está creando una copia (que puede ser de otro comercio). */
+  protected readonly duplicando = signal<Producto | null>(null);
 
   protected readonly formato = describirFormato;
   protected readonly referencias = preciosReferencia;
@@ -122,9 +122,9 @@ export class TablaProductos {
     this.dialogos.avisar('Cambios guardados.');
   }
 
-  protected alAnadir(p: Producto, l: ListaCompra): void {
-    this.anadiendo.set(null);
-    this.dialogos.avisar(`«${p.nombre}» añadido a «${l.nombre}».`);
+  protected alDuplicar(p: Producto): void {
+    this.duplicando.set(null);
+    this.dialogos.avisar(`Copia de «${p.nombre}» creada en ${this.store.comercio(p.comercioId)?.nombre ?? 'su comercio'}.`);
   }
 
   protected async borrar(p: Producto): Promise<void> {

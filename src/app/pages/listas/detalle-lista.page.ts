@@ -46,12 +46,19 @@ export class DetalleListaPage {
   protected readonly eligiendo = signal(false);
   /** Producto nuevo que se está creando desde la lista: el nombre propuesto ('' si ninguno). */
   protected readonly nuevoProducto = signal<string | null>(null);
+  /** Producto de una fila que se está modificando. */
+  protected readonly editandoProducto = signal<Producto | null>(null);
 
   protected anadir(p: Producto): void {
     const l = this.lista()!;
     const ya = l.elementos.some((e) => e.productoId === p.id);
     this.store.anadirALista(l.id, p.id);
     if (ya) this.dialogos.avisar(`«${p.nombre}»: una unidad más.`);
+  }
+
+  protected alEditarProducto(): void {
+    this.editandoProducto.set(null);
+    this.dialogos.avisar('Cambios guardados.');
   }
 
   /** El producto creado desde la lista se añade a ella. */

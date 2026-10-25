@@ -42,7 +42,7 @@
         </a>
 
         <div class="lateral-listas">
-          <div class="lateral-titulo">Listas pendientes</div>
+          <hr class="lateral-separador" />
           @for (l of store.listasAbiertas(); track l.id) {
             @let r = store.resumenes().get(l.id);
             <a class="lateral-lista" [routerLink]="['/listas', l.id]" routerLinkActive="activo">
@@ -53,7 +53,7 @@
             <div class="lateral-vacio">No hay listas pendientes</div>
           }
 
-          <div class="lateral-titulo lateral-seccion">Lista de comercios</div>
+          <hr class="lateral-separador" />
           @for (c of store.comercios(); track c.id) {
             <a class="lateral-lista" [routerLink]="['/comercios', c.id]" routerLinkActive="activo">
               <span class="texto-cortado">{{ c.nombre }}</span>

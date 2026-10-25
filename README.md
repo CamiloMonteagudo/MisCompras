@@ -73,7 +73,8 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   - La **caducidad** se marca: «Caducado» y «En N días» si caduca en los próximos 7 días.
   - La pantalla **Productos** es el catálogo de todos: se filtra por nombre (sin distinguir mayúsculas ni
     tildes), comercio, categoría o subcategoría y caducidad, y desde ahí se editan (también se pueden pasar a otro comercio), se borran
-    o se añaden a una lista. No crea productos: eso se hace en su comercio.
+    o se **duplican**: la copia lleva todos los datos y se puede guardar en otro comercio (para el mismo
+    producto en varios comercios). No crea productos: eso se hace en su comercio.
   - Al borrar un producto se quita de las listas en que aparece.
   - Datos de versiones anteriores: los productos sin comercio pasan a uno llamado «Sin comercio»; los que
     no tenían precio quedan a 0 € (al editarlos se pide); la unidad (presentación) y las notas se descartan.
@@ -92,14 +93,15 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     que se vende suelto cuenta con su precio). Lo marcado se conserva al cambiar de categoría; al aceptar se añaden los marcados y se quitan los
     desmarcados. Al volver a abrirla empieza por la última categoría elegida.
   - En la lista se ven en una tabla, con su **comercio** como columna, las unidades a comprar (− / +), el importe y la casilla
-    de **comprado**; los comprados pasan al final, tachados.
+    de **comprado**; los comprados pasan al final, tachados. El lápiz de cada fila modifica la ficha del producto.
   - Totales: estimado, comprado y lo que falta.
   - **Hecha** la cierra (queda en el historial, de solo lectura) y **Reabrir** la vuelve a abrir.
     **Repetir** crea una lista nueva con los mismos productos y unidades.
   - La pantalla de listas filtra por estado (pendientes, hechas, todas), por periodo (esta semana, este mes,
     mes anterior, este año, de hoy en adelante) y por producto (las listas que lo contienen).
-- **Menú lateral**: Listas de la compra, Comercios, Productos y Categorías; debajo, las **listas pendientes** (con lo
-  comprado de cada una) y la **lista de comercios** (con su número de productos), que abren cada una.
+- **Menú lateral**: Listas de la compra, Comercios, Productos y Categorías; debajo, separadas por
+  líneas, las listas pendientes (con lo comprado de cada una) y los comercios (con su número de productos),
+  que abren cada una.
 - Los importes se guardan en céntimos (enteros) para evitar errores de redondeo.
 
 ## Estructura

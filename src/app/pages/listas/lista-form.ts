@@ -5,7 +5,7 @@ import { hoyIso } from '../../core/utilidades';
 import { Modal } from '../../shared/modal';
 
 /** Nombre propuesto para una lista nueva: «Compra del 24 de octubre». */
-export const nombrePropuesto = (): string =>
+const nombrePropuesto = (): string =>
   `Compra del ${new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}`;
 
 /**

@@ -117,6 +117,9 @@
           </div>
           <div class="celda-acciones">
             @if (!l.cerrada) {
+              <button type="button" class="btn-icono accion-editar" title="Modificar el producto" (click)="editandoProducto.set(e.producto)">
+                <app-icono nombre="editar" />
+              </button>
               <button type="button" class="btn-icono peligro" title="Quitar de la lista" (click)="quitar(e)">
                 <app-icono nombre="borrar" />
               </button>
@@ -141,6 +144,10 @@
 
   @if (editando(); as modo) {
     <app-lista-form [lista]="l" [modo]="modo" (cerrar)="editando.set(null)" (guardar)="guardarDatos($event)" />
+  }
+
+  @if (editandoProducto(); as p) {
+    <app-producto-form [producto]="p" (cerrar)="editandoProducto.set(null)" (guardado)="alEditarProducto()" />
   }
 
   @if (nuevoProducto() !== null) {
