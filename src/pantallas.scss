@@ -475,19 +475,39 @@ a.fila:hover {
     color: var(--primario);
   }
 
-  .btn-enlace {
-    margin-left: auto;
-    font-size: 12px;
-  }
 }
 
-.casilla.elegir-producto {
+// Cada producto es una fila que se pulsa para añadirlo a la lista.
+.elegir-producto {
+  display: flex;
+  align-items: center;
   gap: 10px;
-  padding: 7px 2px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
   font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--primario-suave);
+  }
 
   .celda-nombre {
     flex: 1;
+  }
+}
+
+.elegir-filtro {
+  flex: 1 1 140px;
+
+  input {
+    padding-block: 4px;
+    font-size: 13px;
   }
 }
 
@@ -746,9 +766,6 @@ a.fila:hover {
     font-size: 13px;
   }
 
-  + .btn-enlace {
-    margin-left: 8px;
-  }
 }
 
 .elegir-precio {

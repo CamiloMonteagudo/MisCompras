@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
@@ -7,6 +7,7 @@ import {
   ORDENES_PRODUCTOS,
   OrdenProductos,
   describirFormato,
+  normalizar,
   ordenarProductos,
   preciosReferencia,
 } from '../../core/utilidades';
@@ -25,9 +26,9 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
 };
 
 /**
- * Asignar productos a una lista: se elige una categoría y una subcategoría y se muestran sus productos,
- * con una casilla cada uno (marcados los que ya están en la lista). Lo marcado se conserva al cambiar
- * de categoría; al aceptar se añaden los marcados y se quitan los desmarcados.
+ * Añadir productos a una lista: se elige una categoría y una subcategoría y se muestran sus productos que
+ * aún no están en la lista (se pueden filtrar por nombre y ordenar). Al pulsar uno se añade a la lista
+ * y se cierra la ventana.
  */
 @Component({
   selector: 'app-elegir-productos',
@@ -64,10 +65,14 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
             </label>
           </div>
 
-          @if (productos(); as lista) {
+          @if (delGrupo(); as grupo) {
             <section class="elegir-grupo">
               <header class="elegir-comercio">
-                <span>{{ lista.length }} producto(s)</span>
+                <label class="buscador elegir-filtro">
+                  <app-icono nombre="buscar" />
+                  <input type="search" placeholder="Filtrar por nombre" aria-label="Filtrar por nombre"
+                         [ngModel]="filtro()" (ngModelChange)="filtro.set($event)" />
+                </label>
                 <label class="selector-orden" title="Ordenar de menor a mayor">
                   <app-icono nombre="ordenar" />
                   <select aria-label="Ordenar por" [ngModel]="orden()" (ngModelChange)="orden.set($event)">
@@ -76,18 +81,12 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
                     }
                   </select>
                 </label>
-                <button type="button" class="btn-enlace" (click)="marcarTodos(lista, !todosMarcados(lista))">
-                  {{ todosMarcados(lista) ? 'Ninguno' : 'Todos' }}
-                </button>
               </header>
-              @for (p of lista; track p.id) {
-                <label class="casilla elegir-producto">
-                  <input type="checkbox" [checked]="elegidos().has(p.id)" (change)="alternar(p.id)" />
+              @for (p of visibles(); track p.id) {
+                <button type="button" class="elegir-producto" title="Añadir a la lista" (click)="anadir(p)">
                   <span class="celda-nombre">
                     <span>{{ p.nombre }}</span>
-                    <span class="texto-suave detalle">
-                      {{ detalle(p) }}
-                    </span>
+                    <span class="texto-suave detalle">{{ detalle(p) }}</span>
                   </span>
                   <span class="elegir-precio num">
                     <span class="importe">{{ p.precio | euros }}</span>
@@ -95,7 +94,15 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
                       <span class="texto-suave detalle" [class.negrita]="orden() !== 'nombre'">{{ ref }}</span>
                     }
                   </span>
-                </label>
+                </button>
+              } @empty {
+                <p class="texto-suave elegir-pista">
+                  @if (grupo.length === seleccionados()) {
+                    Todos los productos de aquí ya están en la lista.
+                  } @else {
+                    Ningún producto que falte en la lista contiene «{{ filtro() }}».
+                  }
+                </p>
               }
             </section>
           } @else {
@@ -111,9 +118,12 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
         }
       </div>
       <footer class="modal-pie">
-        <span class="texto-suave pie-cuenta">{{ elegidos().size }} en la lista</span>
-        <button type="button" class="btn" (click)="cerrar.emit()">Cancelar</button>
-        <button type="button" class="btn btn-primario" (click)="aceptar()">Aceptar</button>
+        <span class="texto-suave pie-cuenta">
+          @if (delGrupo(); as grupo) {
+            De {{ grupo.length }} producto(s) {{ seleccionados() }} seleccionados
+          }
+        </span>
+        <button type="button" class="btn" (click)="cerrar.emit()">Cerrar</button>
       </footer>
     </app-modal>
   `,
@@ -121,11 +131,11 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
 export class ElegirProductos implements OnInit {
   readonly lista = input.required<ListaCompra>();
   readonly cerrar = output<void>();
-  readonly aceptado = output<void>();
 
   protected readonly store = inject(DatosStore);
   protected readonly ninguna = NINGUNA;
-  protected readonly elegidos = signal(new Set<string>());
+  /** Texto para filtrar los productos por su nombre. */
+  protected readonly filtro = signal('');
   protected readonly categoria = signal('');
   protected readonly subcategoria = signal('');
   protected readonly ordenes = ORDENES_PRODUCTOS;
@@ -139,8 +149,22 @@ export class ElegirProductos implements OnInit {
     () => this.store.productos().filter((p) => p.categoriaId === this.categoria() && !p.subcategoriaId).length,
   );
 
-  /** Los productos de la subcategoría elegida (null mientras falte elegir). */
-  protected readonly productos = computed(() => {
+  /** Productos que ya están en la lista (al día: se añaden desde aquí). */
+  private readonly enLista = computed(
+    () => new Set(this.store.lista(this.lista().id)?.elementos.map((e) => e.productoId) ?? []),
+  );
+
+  /** Cuántos productos de la subcategoría elegida están ya en la lista. */
+  protected readonly seleccionados = computed(() => this.delGrupo()?.filter((p) => this.enLista().has(p.id)).length ?? 0);
+
+  /** Los que se muestran: los que faltan en la lista y cumplen el filtro. */
+  protected readonly visibles = computed(() => {
+    const t = normalizar(this.filtro());
+    return (this.delGrupo() ?? []).filter((p) => !this.enLista().has(p.id) && (!t || normalizar(p.nombre).includes(t)));
+  });
+
+  /** Todos los productos de la subcategoría elegida, ordenados (null mientras falte elegir). */
+  protected readonly delGrupo = computed(() => {
     const c = this.categoria();
     const s = this.subcategoria();
     if (c === NINGUNA) return ordenarProductos(this.store.productos().filter((p) => !p.categoriaId), this.orden());
@@ -151,8 +175,14 @@ export class ElegirProductos implements OnInit {
     return ordenarProductos(productos, this.orden());
   });
 
+  constructor() {
+    // Se recuerda la elección para la próxima vez que se abra la ventana.
+    effect(() => {
+      ultima = { categoria: this.categoria(), subcategoria: this.subcategoria(), orden: this.orden() };
+    });
+  }
+
   ngOnInit(): void {
-    this.elegidos.set(new Set(this.lista().elementos.map((e) => e.productoId)));
     // Se retoma la última elección si sigue existiendo.
     if (ultima.categoria === NINGUNA || this.store.categoria(ultima.categoria)) {
       this.elegirCategoria(ultima.categoria);
@@ -204,32 +234,9 @@ export class ElegirProductos implements OnInit {
     this.subcategoria.set(opciones.length === 1 ? opciones[0] : '');
   }
 
-  protected alternar(id: string): void {
-    this.elegidos.update((s) => {
-      const n = new Set(s);
-      if (!n.delete(id)) n.add(id);
-      return n;
-    });
-  }
-
-  protected todosMarcados(productos: { id: string }[]): boolean {
-    return productos.every((p) => this.elegidos().has(p.id));
-  }
-
-  protected marcarTodos(productos: { id: string }[], marcar: boolean): void {
-    this.elegidos.update((s) => {
-      const n = new Set(s);
-      for (const p of productos) {
-        if (marcar) n.add(p.id);
-        else n.delete(p.id);
-      }
-      return n;
-    });
-  }
-
-  protected aceptar(): void {
-    ultima = { categoria: this.categoria(), subcategoria: this.subcategoria(), orden: this.orden() };
-    this.store.asignarProductos(this.lista().id, this.elegidos());
-    this.aceptado.emit();
+  /** Añade el producto a la lista y cierra la ventana. */
+  protected anadir(p: Producto): void {
+    this.store.anadirALista(this.lista().id, p.id);
+    this.cerrar.emit();
   }
 }

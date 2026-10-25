@@ -87,11 +87,11 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     el comercio al momento).
   - Escribiendo su nombre (↑ ↓ e Intro con el teclado); añadir uno que ya está suma una unidad.
   - Con **Elegir productos**: se elige una categoría y una subcategoría (con su número de productos; también
-    «Sin categoría» y «Sin subcategoría») y aparecen sus productos con una casilla cada uno («Todos/Ninguno»).
-    Los productos se pueden **ordenar** por nombre, precio por unidad, por kilo o por litro, siempre de menor a
-    mayor (al lado del precio se ve el de referencia; los que no tienen esa medida van al final; por unidad, el
-    que se vende suelto cuenta con su precio). Lo marcado se conserva al cambiar de categoría; al aceptar se añaden los marcados y se quitan los
-    desmarcados. Al volver a abrirla empieza por la última categoría elegida.
+    «Sin categoría» y «Sin subcategoría») y aparecen sus productos que **aún no están en la lista**, que se
+    pueden filtrar por nombre y **ordenar** por nombre, precio por unidad, por kilo o por litro (de menor a
+    mayor; al lado del precio se ve el de referencia y los que no tienen esa medida van al final). Al pulsar
+    un producto se añade a la lista y se cierra la ventana. Abajo: «De N producto(s) M seleccionados» (los de
+    esa subcategoría que ya están en la lista). Al volver a abrirla empieza por la última categoría y orden.
   - En la lista se ven en una tabla, con su **comercio** como columna, las unidades a comprar (− / +), el importe y la casilla
     de **comprado**; los comprados pasan al final, tachados. El lápiz de cada fila modifica la ficha del producto.
   - Totales: estimado, comprado y lo que falta.

@@ -334,24 +334,6 @@ export class DatosStore {
     this.cambiarLista(id, (l) => ({ ...l, cerrada }));
   }
 
-  /**
-   * Deja en la lista exactamente estos productos: añade los nuevos (1 unidad) y quita los que ya no
-   * están; los que siguen conservan sus unidades y si están comprados.
-   */
-  asignarProductos(listaId: string, productoIds: Set<string>): void {
-    this.cambiarLista(listaId, (l) => {
-      const actuales = new Set(l.elementos.map((e) => e.productoId));
-      const nuevos = [...productoIds].filter((id) => !actuales.has(id));
-      return {
-        ...l,
-        elementos: [
-          ...l.elementos.filter((e) => productoIds.has(e.productoId)),
-          ...nuevos.map((productoId) => ({ id: nuevoId(), productoId, unidades: 1, comprado: false })),
-        ],
-      };
-    });
-  }
-
   /** Añade el producto a la lista; si ya estaba, suma las unidades. */
   anadirALista(listaId: string, productoId: string, unidades = 1): void {
     this.cambiarLista(listaId, (l) => {

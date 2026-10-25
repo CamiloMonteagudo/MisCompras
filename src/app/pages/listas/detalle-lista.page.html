@@ -156,7 +156,7 @@
   }
 
   @if (eligiendo()) {
-    <app-elegir-productos [lista]="l" (cerrar)="eligiendo.set(false)" (aceptado)="eligiendo.set(false)" />
+    <app-elegir-productos [lista]="l" (cerrar)="eligiendo.set(false)" />
   }
 } @else {
   <div class="estado-centro">
