@@ -53,7 +53,7 @@ const formatoNumero = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 
 /** «8 ud · 200 g» (solo lo que tiene el producto). */
 export function describirFormato(p: Producto): string {
   const partes: string[] = [];
-  if (p.cantidad > 1) partes.push(`${p.cantidad} ud`);
+  if (p.cantidad) partes.push(`${p.cantidad} ud`);
   if (p.peso) partes.push(`${formatoNumero.format(p.peso)} ${p.unidadPeso}`);
   if (p.volumen) partes.push(`${formatoNumero.format(p.volumen)} ${p.unidadVolumen}`);
   return partes.join(' · ');
@@ -71,7 +71,7 @@ export function preciosReferencia(
 ): { unidad: number | null; kilo: number | null; litro: number | null } {
   if (!p.precio) return { unidad: null, kilo: null, litro: null };
   return {
-    unidad: p.cantidad > 1 ? p.precio / p.cantidad : null,
+    unidad: p.cantidad ? p.precio / p.cantidad : null,
     kilo: p.peso ? p.precio / (p.peso * KILOS[p.unidadPeso]) : null,
     litro: p.volumen ? p.precio / (p.volumen * LITROS[p.unidadVolumen]) : null,
   };
@@ -88,15 +88,15 @@ export const ORDENES_PRODUCTOS: { valor: OrdenProductos; texto: string }[] = [
 ];
 
 /**
- * Los productos ordenados por nombre o por el precio de referencia elegido, de menor a mayor. Por
- * unidad, el que trae una sola cuenta con su precio. Los que no tienen esa medida van al final (por nombre).
+ * Los productos ordenados por nombre o por el precio de referencia elegido, de menor a mayor. Los que
+ * no tienen esa medida (cantidad, peso o volumen) van al final (por nombre).
  */
 export function ordenarProductos<T extends Producto>(productos: readonly T[], orden: OrdenProductos): T[] {
   const porNombre = (a: T, b: T) => ordenEs(a.nombre, b.nombre);
   if (orden === 'nombre') return [...productos].sort(porNombre);
   const valor = (p: T): number | null => {
     const r = preciosReferencia(p);
-    return orden === 'unidad' ? (r.unidad ?? (p.precio || null)) : r[orden];
+    return r[orden];
   };
   return [...productos].sort((a, b) => {
     const va = valor(a);
@@ -183,7 +183,8 @@ export function validarDatos(valor: unknown): DatosCompras {
 
   const productos: Producto[] = lista(d['productos'], 'productos').map((p, i) => {
     exigir(
-      esTexto(p['id']) && esTexto(p['nombre']) && esEntero(p['cantidad']) && (p['cantidad'] as number) >= 1 &&
+      esTexto(p['id']) && esTexto(p['nombre']) &&
+        (p['cantidad'] == null || (esEntero(p['cantidad']) && (p['cantidad'] as number) >= 1)) &&
         (p['precio'] == null || esEntero(p['precio'])) &&
         (p['peso'] == null || esNumero(p['peso'])) &&
         (p['volumen'] == null || esNumero(p['volumen'])) &&
@@ -197,7 +198,7 @@ export function validarDatos(valor: unknown): DatosCompras {
       nombre: p['nombre'] as string,
       comercioId: comercioPara(texto(p['comercioId'])),
       ...categoriaValida(texto(p['categoriaId']), texto(p['subcategoriaId'])),
-      cantidad: p['cantidad'] as number,
+      cantidad: (p['cantidad'] as number | null | undefined) ?? null,
       // Precio obligatorio: los productos de antes sin precio quedan a 0.
       precio: (p['precio'] as number | null | undefined) ?? 0,
       peso: (p['peso'] as number | null | undefined) ?? null,

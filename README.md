@@ -61,7 +61,8 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   que se quitan de las listas (se avisa antes).
 - **Productos**: cada ficha es un producto tal como se compra en su comercio (uno solo, obligatorio):
   nombre, precio (obligatorio), cantidad (unidades que trae), peso (kg o g; por defecto kg), volumen (l, cl o
-  ml; por defecto l), fecha de incorporación y fecha de caducidad. El mismo artículo en otro formato es otra
+  ml; por defecto l), fecha de incorporación y fecha de caducidad. Cantidad, peso y volumen son opcionales,
+  pero hace falta al menos uno (es con lo que se calcula el precio por unidad, kilo o litro). El mismo artículo en otro formato es otra
   ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
   - **Categoría** y **subcategoría** (opcionales; la subcategoría, de la categoría elegida). Cada una tiene un
     botón «+» para crear una nueva ahí mismo (Intro la crea y la deja elegida; si ya existe con ese nombre, la elige).

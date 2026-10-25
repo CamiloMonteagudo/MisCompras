@@ -42,8 +42,11 @@ export interface Producto {
   categoriaId: string | null;
   /** Subcategoría (opcional; solo si hay categoría, y de esa categoría). */
   subcategoriaId: string | null;
-  /** Unidades que forman el producto (p. ej. 8 croquetas en el paquete). Entero ≥ 1. */
-  cantidad: number;
+  /**
+   * Unidades que forman el producto (p. ej. 8 croquetas en el paquete). Entero ≥ 1, o null si no se indica.
+   * Cantidad, peso y volumen son opcionales, pero hace falta al menos uno (para el precio de referencia).
+   */
+  cantidad: number | null;
   /** Precio del producto completo, en céntimos (obligatorio). */
   precio: number;
   /** Peso neto (null si no aplica), en `unidadPeso`. */

@@ -226,7 +226,7 @@ export class ElegirProductos implements OnInit {
     const r = preciosReferencia(p);
     switch (this.orden()) {
       case 'unidad':
-        return `${formatearEuros(r.unidad ?? p.precio)}/ud`;
+        return r.unidad != null ? `${formatearEuros(r.unidad)}/ud` : 'sin cantidad';
       case 'kilo':
         return r.kilo != null ? `${formatearEuros(r.kilo)}/kg` : 'sin peso';
       case 'litro':

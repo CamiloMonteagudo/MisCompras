@@ -9,6 +9,10 @@ import { CampoMedida } from '../../shared/campo-medida';
 import { Modal } from '../../shared/modal';
 import { SelectorConAlta } from '../../shared/selector-con-alta';
 
+/** Hace falta al menos la cantidad, el peso o el volumen (para el precio de referencia). */
+const algunaMedida = (g: AbstractControl): ValidationErrors | null =>
+  ['cantidad', 'peso', 'volumen'].some((c) => Number(g.get(c)?.value) > 0) ? null : { sinMedida: true };
+
 /** Número opcional y mayor que 0. */
 const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
   c.value == null || c.value === '' || c.value > 0 ? null : { positivo: true };
@@ -66,14 +70,13 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
           <!-- Cantidad, peso y volumen, cada uno con su precio de referencia debajo. -->
           <div class="fila-medidas">
             <label class="campo">
-              <span>Cantidad</span>
-              <input type="number" min="1" step="1" inputmode="numeric" class="sin-flechas" formControlName="cantidad" />
+              <span>Cantidad <em>(opcional)</em></span>
+              <input type="number" min="1" step="1" inputmode="numeric" class="sin-flechas" formControlName="cantidad"
+                     placeholder="Unidades" />
               @if (enviado() && form.controls.cantidad.invalid) {
                 <small class="error">Un entero, 1 o más.</small>
               } @else if (referencias().unidad != null) {
                 <small class="ayuda">{{ referencias().unidad | euros }}/ud</small>
-              } @else {
-                <small class="ayuda">Unidades que trae.</small>
               }
             </label>
             <div class="campo">
@@ -97,6 +100,11 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
               }
             </div>
           </div>
+          @if (enviado() && form.hasError('sinMedida')) {
+            <small class="error error-medidas">Indica al menos la cantidad, el peso o el volumen.</small>
+          } @else {
+            <small class="ayuda error-medidas">Al menos uno de los tres, para comparar precios (por unidad, kilo o litro).</small>
+          }
 
           <div class="fila-campos">
             <div class="campo">
@@ -141,6 +149,11 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
       grid-template-columns: 1fr;
     }
 
+    .error-medidas {
+      display: block;
+      margin: -8px 0 14px;
+    }
+
     .fila-medidas {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -181,7 +194,7 @@ export class ProductoForm implements OnInit {
     comercioId: [null as string | null, Validators.required],
     categoriaId: [null as string | null],
     subcategoriaId: [{ value: null as string | null, disabled: true }],
-    cantidad: [1 as number | null, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]],
+    cantidad: [null as number | null, [Validators.min(1), Validators.pattern(/^\d+$/)]],
     precio: [null as number | null, [Validators.required, Validators.min(0.01)]],
     peso: [null as number | null, positivoOpcional],
     unidadPeso: ['kg' as Producto['unidadPeso']],
@@ -189,7 +202,7 @@ export class ProductoForm implements OnInit {
     unidadVolumen: ['l' as Producto['unidadVolumen']],
     fechaIncorporacion: [hoyIso(), Validators.required],
     fechaCaducidad: [null as string | null],
-  });
+  }, { validators: algunaMedida });
 
   /** Categoría elegida y sus subcategorías (la subcategoría solo se puede elegir con categoría). */
   protected readonly categoriaId = toSignal(this.form.controls.categoriaId.valueChanges, { initialValue: null });
@@ -278,7 +291,7 @@ export class ProductoForm implements OnInit {
       comercioId: v.comercioId ?? '',
       categoriaId: v.categoriaId ?? null,
       subcategoriaId: (v.categoriaId && v.subcategoriaId) || null,
-      cantidad: Number(v.cantidad) || 1,
+      cantidad: numero(v.cantidad),
       precio: precio == null ? 0 : aCentimos(precio),
       peso: numero(v.peso),
       unidadPeso: v.unidadPeso ?? 'kg',
