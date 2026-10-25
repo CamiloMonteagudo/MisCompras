@@ -47,3 +47,6 @@ Thumbs.db
 
 # Notas personales (pueden contener datos privados): nunca se suben.
 notas.txt
+
+# Ajustes locales de Claude Code (personales).
+.claude/settings.local.json
