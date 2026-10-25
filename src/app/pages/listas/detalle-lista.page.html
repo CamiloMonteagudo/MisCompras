@@ -39,7 +39,7 @@
     </div>
   </header>
 
-  @if (resumen(); as r) {
+  @if (totales(); as r) {
     <div class="totales">
       <div class="dato">
         <span class="dato-etiqueta">Total estimado</span>
@@ -57,12 +57,22 @@
         <span class="dato-etiqueta">Productos</span>
         <span class="dato-valor">{{ r.comprados }} / {{ r.elementos }}</span>
       </div>
+      <label class="filtro-comercio">
+        <app-icono nombre="tienda" />
+        <select aria-label="Comercio" [ngModel]="comercio()" (ngModelChange)="comercio.set($event)">
+          <option value="">Todos los comercios</option>
+          @for (c of store.comercios(); track c.id) {
+            <option [value]="c.id">{{ c.nombre }}</option>
+          }
+        </select>
+      </label>
     </div>
   }
 
   @if (!l.cerrada) {
     <div class="alta-elemento">
-      <app-buscador-producto [enLista]="enLista()" (elegido)="anadir($event)" (crear)="nuevoProducto.set($event)" />
+      <app-buscador-producto [enLista]="enLista()" [comercioId]="comercio()" (elegido)="anadir($event)"
+                             (crear)="nuevoProducto.set($event)" />
       <button type="button" class="btn" (click)="eligiendo.set(true)">
         <app-icono nombre="lista" /> Elegir productos
       </button>
@@ -151,12 +161,13 @@
   }
 
   @if (nuevoProducto() !== null) {
-    <app-producto-form [inicial]="{ nombre: nuevoProducto()! }" (cerrar)="nuevoProducto.set(null)"
+    <app-producto-form [inicial]="{ nombre: nuevoProducto()!, comercioId: comercio() || undefined }" [elegirComercioSiempre]="true"
+                       (cerrar)="nuevoProducto.set(null)"
                        (guardado)="alCrearProducto($event)" />
   }
 
   @if (eligiendo()) {
-    <app-elegir-productos [lista]="l" (cerrar)="eligiendo.set(false)" />
+    <app-elegir-productos [lista]="l" [comercioId]="comercio()" (cerrar)="eligiendo.set(false)" />
   }
 } @else {
   <div class="estado-centro">

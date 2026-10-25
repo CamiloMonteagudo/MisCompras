@@ -37,7 +37,7 @@ const MAXIMO = 8;
             @if (!store.productos().length) {
               Aún no hay productos: créalos dentro de su comercio.
             } @else if (todosEnLista()) {
-              Todos los productos ya están en la lista.
+              Todos los productos {{ comercioId() ? 'de este comercio ' : '' }}ya están en la lista.
             } @else {
               Ningún producto que falte en la lista contiene «{{ texto().trim() }}».
             }
@@ -56,6 +56,8 @@ const MAXIMO = 8;
   host: { class: 'buscador-producto' },
 })
 export class BuscadorProducto {
+  /** Solo los productos de este comercio ('' = todos). */
+  readonly comercioId = input('');
   /** Productos que ya están en la lista: no se proponen. */
   readonly enLista = input<Set<string>>(new Set());
   readonly elegido = output<Producto>();
@@ -70,12 +72,15 @@ export class BuscadorProducto {
 
   /** Coincidencias: primero las que empiezan por lo escrito. Sin texto, los primeros productos. */
   /** No queda ningún producto por añadir. */
-  protected readonly todosEnLista = computed(() => this.store.productos().every((p) => this.enLista().has(p.id)));
+  protected readonly todosEnLista = computed(() =>
+    this.store.productos().every((p) => this.enLista().has(p.id) || (!!this.comercioId() && p.comercioId !== this.comercioId())),
+  );
 
   protected readonly sugerencias = computed(() => {
     const t = normalizar(this.texto());
     const ya = this.enLista();
-    const productos = this.store.productos().filter((p) => !ya.has(p.id));
+    const comercio = this.comercioId();
+    const productos = this.store.productos().filter((p) => !ya.has(p.id) && (!comercio || p.comercioId === comercio));
     if (!t) return productos.slice(0, MAXIMO);
     const empiezan: Producto[] = [];
     const contienen: Producto[] = [];
@@ -134,5 +139,7 @@ export class BuscadorProducto {
     const campo = this.campo().nativeElement;
     campo.value = '';
     campo.focus();
+    // El foco vuelve a abrir el desplegable: se cierra hasta que se escriba otra vez.
+    this.abierto.set(false);
   }
 }

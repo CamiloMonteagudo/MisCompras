@@ -803,3 +803,39 @@ a.fila:hover {
     }
   }
 }
+
+// Lista de la compra: filtro por comercio, a la derecha de los totales.
+.filtro-comercio {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  align-self: center;
+  color: var(--texto-suave);
+
+  select {
+    width: auto;
+    min-width: 180px;
+    color: var(--texto);
+  }
+
+  .icono svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (max-width: 699px) {
+  .filtro-comercio {
+    flex-basis: 100%;
+    margin-left: 0;
+
+    select {
+      flex: 1;
+    }
+  }
+}
+
+.elegir-comercio-filtro {
+  margin: 0 0 10px;
+}

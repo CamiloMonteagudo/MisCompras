@@ -71,7 +71,8 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   - Con el precio se calculan los **precios de referencia** para comparar, debajo de su campo: por unidad
     (si trae varias), por kilo y por litro.
   - La **caducidad** se marca: «Caducado» y «En N días» si caduca en los próximos 7 días.
-  - La pantalla **Productos** es el catálogo de todos: se filtra por nombre (sin distinguir mayúsculas ni
+  - La pantalla **Productos** es el catálogo de todos; tiene «Nuevo producto» (con el comercio del filtro
+    propuesto, que se puede cambiar o crear con «+»): se filtra por nombre (sin distinguir mayúsculas ni
     tildes), comercio, categoría o subcategoría y caducidad, y desde ahí se editan (también se pueden pasar a otro comercio), se borran
     o se **duplican**: la copia lleva todos los datos y se puede guardar en otro comercio (para el mismo
     producto en varios comercios). No crea productos: eso se hace en su comercio.
@@ -82,6 +83,8 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   nombre) y borran ahí. Al borrar una categoría sus productos quedan sin categoría; al borrar una subcategoría,
   se quedan solo con la categoría. Pulsar el número de productos abre el catálogo filtrado.
 - **Listas de la compra**: nombre, fecha prevista y notas. Se les asignan productos:
+  - **Filtro por comercio** (a la derecha de los totales): la tabla y los totales muestran solo lo de ese
+    comercio, y el buscador, «Elegir productos» y «Nuevo producto» lo asumen por defecto.
   - **Nuevo producto** (o, en el buscador, «Crear el producto «…»» cuando lo escrito no existe): crea el
     producto y lo añade a la lista. Como no se está en un comercio, se elige en la ficha (con «+» para crear
     el comercio al momento).

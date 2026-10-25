@@ -1,7 +1,8 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
+import { Producto } from '../../core/modelos';
 import {
   DIAS_AVISO_CADUCIDAD,
   estadoCaducidad,
@@ -9,6 +10,8 @@ import {
 } from '../../core/utilidades';
 import { BotonMenu } from '../../shared/boton-menu';
 import { Icono } from '../../shared/icono';
+import { DialogosService } from '../../shared/dialogos.service';
+import { ProductoForm } from './producto-form';
 import { TablaProductos } from './tabla-productos';
 
 type FiltroCaducidad = 'todas' | 'caducados' | 'proximos' | 'sin-fecha';
@@ -17,12 +20,12 @@ type FiltroCaducidad = 'todas' | 'caducados' | 'proximos' | 'sin-fecha';
 const SIN_CATEGORIA = 'sin';
 
 /**
- * Catálogo de todos los productos: buscar y filtrar por comercio y caducidad. Los productos se crean
- * dentro de su comercio (pantalla del comercio).
+ * Catálogo de todos los productos: buscar y filtrar por comercio, categoría y caducidad, y crear
+ * productos (con el comercio del filtro propuesto).
  */
 @Component({
   selector: 'app-productos-page',
-  imports: [FormsModule, RouterLink, BotonMenu, Icono, TablaProductos],
+  imports: [FormsModule, BotonMenu, Icono, TablaProductos, ProductoForm],
   templateUrl: './productos.page.html',
 })
 export class ProductosPage {
@@ -38,6 +41,8 @@ export class ProductosPage {
 
   protected readonly busqueda = signal('');
   protected readonly caducidad = signal<FiltroCaducidad>('todas');
+  protected readonly creando = signal(false);
+  private readonly dialogos = inject(DialogosService);
 
   protected readonly filtrados = computed(() => {
     const texto = normalizar(this.busqueda());
@@ -66,6 +71,11 @@ export class ProductosPage {
 
   protected elegirCategoria(id: string): void {
     void this.router.navigate([], { queryParams: { categoria: id || null }, queryParamsHandling: 'merge' });
+  }
+
+  protected alCrear(p: Producto): void {
+    this.creando.set(false);
+    this.dialogos.avisar(`Producto «${p.nombre}» creado.`);
   }
 
   protected quitarFiltros(): void {

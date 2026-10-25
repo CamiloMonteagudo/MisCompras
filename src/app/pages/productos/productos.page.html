@@ -4,8 +4,11 @@
       <app-boton-menu />
       <h1>Productos</h1>
     </div>
-    <p class="subtitulo">Todos los productos de todos los comercios. Para añadir uno, entra en su <a routerLink="/comercios">comercio</a>.</p>
+    <p class="subtitulo">Todos los productos de todos los comercios.</p>
   </div>
+  <button type="button" class="btn btn-primario" (click)="creando.set(true)">
+    <app-icono nombre="nuevo" /> Nuevo producto
+  </button>
 </header>
 
 @if (store.productos().length) {
@@ -53,11 +56,14 @@
     <div class="vacio-icono"><app-icono nombre="producto" /></div>
     <h2>Aún no hay productos</h2>
     <p>
-      Los productos se crean dentro de su comercio: entra en un comercio y pulsa «Nuevo producto».
-      @if (!store.comercios().length) {
-        Primero crea el comercio.
-      }
+      Crea las fichas de los productos que compras, cada una en su comercio (si aún no existe, lo puedes crear
+      desde la propia ficha).
     </p>
-    <a class="btn btn-primario" routerLink="/comercios">Ir a Comercios</a>
+    <button type="button" class="btn btn-primario" (click)="creando.set(true)">Crear el primer producto</button>
   </div>
+}
+
+@if (creando()) {
+  <app-producto-form [inicial]="{ comercioId: comercio() || undefined }" [elegirComercioSiempre]="true"
+                     (cerrar)="creando.set(false)" (guardado)="alCrear($event)" />
 }

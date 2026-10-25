@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatosStore, ElementoDetallado } from '../../core/datos.store';
 import { DatosLista, Producto } from '../../core/modelos';
@@ -15,7 +16,7 @@ import { ListaForm } from './lista-form';
 /** Una lista de la compra: sus productos (con su comercio), para prepararla y hacerla. */
 @Component({
   selector: 'app-detalle-lista-page',
-  imports: [RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, BuscadorProducto, ElegirProductos, ListaForm, ProductoForm],
+  imports: [FormsModule, RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, BuscadorProducto, ElegirProductos, ListaForm, ProductoForm],
   templateUrl: './detalle-lista.page.html',
 })
 export class DetalleListaPage {
@@ -34,9 +35,30 @@ export class DetalleListaPage {
   });
   protected readonly enLista = computed(() => new Set(this.elementos().map((e) => e.productoId)));
 
+  /** Comercio por el que se filtra ('' = todos): la tabla, los totales y las altas lo asumen. */
+  protected readonly comercio = signal('');
+  /** Los elementos del comercio elegido (todos si no hay filtro). */
+  protected readonly delComercio = computed(() => {
+    const c = this.comercio();
+    return c ? this.elementos().filter((e) => e.producto.comercioId === c) : this.elementos();
+  });
+  /** Totales de lo que se ve (céntimos). */
+  protected readonly totales = computed(() => {
+    const t = { total: 0, comprado: 0, elementos: 0, comprados: 0 };
+    for (const e of this.delComercio()) {
+      t.elementos++;
+      t.total += e.subtotal;
+      if (e.comprado) {
+        t.comprados++;
+        t.comprado += e.subtotal;
+      }
+    }
+    return t;
+  });
+
   /** Los pendientes primero y los comprados al final (cada grupo en el orden en que se añadieron). */
   protected readonly ordenados = computed(() =>
-    [...this.elementos()].sort((a, b) => Number(a.comprado) - Number(b.comprado)),
+    [...this.delComercio()].sort((a, b) => Number(a.comprado) - Number(b.comprado)),
   );
 
   protected readonly formato = describirFormato;

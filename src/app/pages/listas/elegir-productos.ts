@@ -36,7 +36,10 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
   template: `
     <app-modal titulo="Productos de la lista" (cerrar)="cerrar.emit()">
       <div class="modal-contenido">
-        @if (store.productos().length) {
+        @if (comercioId()) {
+          <p class="ayuda elegir-comercio-filtro">Solo productos de {{ store.comercio(comercioId())?.nombre }}.</p>
+        }
+        @if (base().length) {
           <div class="fila-campos">
             <label class="campo">
               <span>Categoría</span>
@@ -112,8 +115,12 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
           }
         } @else {
           <p class="texto-suave">
-            Aún no hay productos. Créalos dentro de su comercio, en
-            <a routerLink="/comercios" (click)="cerrar.emit()">Comercios</a>.
+            @if (comercioId()) {
+              Este comercio aún no tiene productos.
+            } @else {
+              Aún no hay productos. Créalos dentro de su comercio, en
+              <a routerLink="/comercios" (click)="cerrar.emit()">Comercios</a>.
+            }
           </p>
         }
       </div>
@@ -130,6 +137,8 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
 })
 export class ElegirProductos implements OnInit {
   readonly lista = input.required<ListaCompra>();
+  /** Solo los productos de este comercio ('' = todos). */
+  readonly comercioId = input('');
   readonly cerrar = output<void>();
 
   protected readonly store = inject(DatosStore);
@@ -143,10 +152,23 @@ export class ElegirProductos implements OnInit {
   protected readonly orden = signal<OrdenProductos>(ultima.orden);
 
   protected readonly subcategorias = computed(() => this.store.categoria(this.categoria())?.subcategorias ?? []);
-  protected readonly sinCategoria = computed(() => this.store.productos().filter((p) => !p.categoriaId).length);
+  /** Los productos entre los que se elige: todos o los del comercio. */
+  protected readonly base = computed(() => {
+    const c = this.comercioId();
+    return c ? this.store.productos().filter((p) => p.comercioId === c) : this.store.productos();
+  });
+  /** Número de productos (de la base) de cada categoría y subcategoría. */
+  private readonly conteo = computed(() => {
+    const n = new Map<string, number>();
+    for (const p of this.base()) {
+      for (const id of [p.categoriaId, p.subcategoriaId]) if (id) n.set(id, (n.get(id) ?? 0) + 1);
+    }
+    return n;
+  });
+  protected readonly sinCategoria = computed(() => this.base().filter((p) => !p.categoriaId).length);
   /** Productos de la categoría elegida que no tienen subcategoría. */
   protected readonly sinSubcategoria = computed(
-    () => this.store.productos().filter((p) => p.categoriaId === this.categoria() && !p.subcategoriaId).length,
+    () => this.base().filter((p) => p.categoriaId === this.categoria() && !p.subcategoriaId).length,
   );
 
   /** Productos que ya están en la lista (al día: se añaden desde aquí). */
@@ -167,10 +189,9 @@ export class ElegirProductos implements OnInit {
   protected readonly delGrupo = computed(() => {
     const c = this.categoria();
     const s = this.subcategoria();
-    if (c === NINGUNA) return ordenarProductos(this.store.productos().filter((p) => !p.categoriaId), this.orden());
+    if (c === NINGUNA) return ordenarProductos(this.base().filter((p) => !p.categoriaId), this.orden());
     if (!c || !s) return null;
-    const productos = this.store
-      .productos()
+    const productos = this.base()
       .filter((p) => p.categoriaId === c && (s === NINGUNA ? !p.subcategoriaId : p.subcategoriaId === s));
     return ordenarProductos(productos, this.orden());
   });
@@ -218,7 +239,7 @@ export class ElegirProductos implements OnInit {
   }
 
   protected cuantos(id: string): number {
-    return this.store.productosPorCategoria().get(id) ?? 0;
+    return this.conteo().get(id) ?? 0;
   }
 
   /**
