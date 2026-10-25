@@ -637,10 +637,17 @@ a.fila:hover {
       display: none;
     }
 
+    // Un poco a la izquierda (bajo la casilla) y con el recuadro justo para 2 cifras.
     .selector-unidades {
       grid-area: unidades;
       justify-content: flex-start;
-      padding-left: 32px;
+      margin-left: -6px;
+
+      input {
+        width: 36px;
+        height: 30px;
+        padding-inline: 2px;
+      }
     }
 
     .celda-acciones {
