@@ -107,7 +107,10 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     un producto se añade a la lista y se cierra la ventana. Abajo: «De N producto(s) M seleccionados» (los de
     esa subcategoría que ya están en la lista). Al volver a abrirla empieza por la última categoría y orden.
   - En la lista se ven en una tabla, con su **comercio** como columna, las unidades a comprar (− / +), el importe y la casilla
-    de **comprado**, y una columna **Cantidad** (las unidades que trae cada producto); los comprados pasan al final, tachados. El lápiz de cada fila modifica la ficha del producto.
+    de **comprado**, una columna **Cantidad** (las unidades que trae cada producto) y otra **Descuento** (lo que se ahorra en la
+    línea y su porcentaje). En **Importe**, arriba el importe con descuento y debajo, tachado, el de sin
+    descuento; al pasar el ratón (o mantener pulsado en una pantalla táctil) un tooltip muestra el precio por
+    unidad, kilo y litro; los comprados pasan al final, tachados. El lápiz de cada fila modifica la ficha del producto.
   - Totales: estimado, comprado y lo que falta.
   - **Hecha** la cierra (queda en el historial, de solo lectura) y **Reabrir** la vuelve a abrir.
     **Repetir** crea una lista nueva con los mismos productos y unidades.

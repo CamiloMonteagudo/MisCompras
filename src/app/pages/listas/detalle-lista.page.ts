@@ -3,12 +3,12 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatosStore, ElementoDetallado } from '../../core/datos.store';
 import { DatosLista, Producto } from '../../core/modelos';
-import { describirFormato } from '../../core/utilidades';
+import { describirFormato, precioSinDescuento, preciosReferencia } from '../../core/utilidades';
 import { BotonMenu } from '../../shared/boton-menu';
 import { DialogosService } from '../../shared/dialogos.service';
-import { EurosPipe, FechaPipe } from '../../shared/formato.pipes';
+import { EurosPipe, FechaPipe, formatearEuros } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
-import { Precio } from '../../shared/precio';
+import { Tooltip } from '../../shared/tooltip';
 import { ProductoForm } from '../productos/producto-form';
 import { BuscadorProducto } from './buscador-producto';
 import { ElegirProductos } from './elegir-productos';
@@ -17,7 +17,7 @@ import { ListaForm } from './lista-form';
 /** Una lista de la compra: sus productos (con su comercio), para prepararla y hacerla. */
 @Component({
   selector: 'app-detalle-lista-page',
-  imports: [Precio, FormsModule, RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, BuscadorProducto, ElegirProductos, ListaForm, ProductoForm],
+  imports: [Tooltip, FormsModule, RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, BuscadorProducto, ElegirProductos, ListaForm, ProductoForm],
   templateUrl: './detalle-lista.page.html',
 })
 export class DetalleListaPage {
@@ -61,6 +61,25 @@ export class DetalleListaPage {
   protected readonly ordenados = computed(() =>
     [...this.delComercio()].sort((a, b) => Number(a.comprado) - Number(b.comprado)),
   );
+
+  /** Lo que se ahorra en la línea (céntimos y %) y lo que costaría sin descuentos. */
+  protected ahorro(e: ElementoDetallado): { importe: number; porcentaje: number; sinDescuento: number } {
+    const sinDescuento = precioSinDescuento(e.producto) * e.unidades;
+    const importe = sinDescuento - e.subtotal;
+    return { importe, sinDescuento, porcentaje: sinDescuento ? Math.round((100 * importe) / sinDescuento) : 0 };
+  }
+
+  /** Tooltip del importe: precio por unidad, kilo y litro (los que apliquen), con los descuentos. */
+  protected tooltipPrecios(e: ElementoDetallado): string {
+    const r = preciosReferencia(e.producto);
+    return [
+      r.unidad != null ? `${formatearEuros(r.unidad)} por unidad` : '',
+      r.kilo != null ? `${formatearEuros(r.kilo)} por kilo` : '',
+      r.litro != null ? `${formatearEuros(r.litro)} por litro` : '',
+    ]
+      .filter((t) => t)
+      .join('\n');
+  }
 
   /** Peso y volumen (la cantidad va en su columna). */
   protected medidas(p: Producto): string {

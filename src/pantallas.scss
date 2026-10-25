@@ -343,6 +343,11 @@ a.fila:hover {
       grid-area: nombre;
     }
 
+    .celda-descuento {
+      grid-area: descuento;
+      font-size: 12px;
+    }
+
     .celda-cantidad {
       grid-area: cantidad;
       font-size: 12px;
@@ -522,7 +527,7 @@ a.fila:hover {
 }
 
 .fila-elemento {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 70px 130px 100px 76px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 70px 130px 90px 90px 76px;
   padding-left: 12px;
 
   &.fila-cabecera .num:nth-child(3) {
@@ -614,11 +619,11 @@ a.fila:hover {
   }
 
   .fila-elemento {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'nombre precio'
-      'comercio cantidad'
-      'unidades acciones';
+      'nombre nombre precio'
+      'comercio cantidad descuento'
+      'unidades unidades acciones';
 
     .casilla-elemento {
       grid-area: nombre;
@@ -879,4 +884,36 @@ a.fila:hover {
 .celda-cantidad {
   font-size: 13px;
   color: var(--texto-suave);
+}
+
+// Lista de la compra: columna «Descuento».
+.celda-descuento {
+  display: grid;
+  justify-items: end;
+}
+
+.descuento-importe,
+.descuento-porcentaje {
+  color: var(--negativo);
+}
+
+.con-tooltip {
+  cursor: help;
+}
+
+// Tooltip propio (directiva appTooltip): ratón o pulsación larga.
+.tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #1f2733;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-line;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgb(16 24 40 / 25%);
+  animation: aparecer 0.12s ease-out;
 }

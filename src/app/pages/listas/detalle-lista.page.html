@@ -89,6 +89,7 @@
         <span>Comercio</span>
         <span class="num">Cantidad</span>
         <span class="num">Unidades</span>
+        <span class="num">Descuento</span>
         <span class="num">Importe</span>
         <span></span>
       </div>
@@ -123,10 +124,19 @@
               </button>
             }
           </div>
-          <div class="celda-precio num">
-            <span class="importe">{{ e.subtotal | euros }}</span>
-            @if (e.unidades > 1 || e.producto.descuentos) {
-              <app-precio class="detalle texto-suave" [producto]="e.producto" sufijo=" c/u" />
+          @let a = ahorro(e);
+          <div class="celda-descuento num">
+            @if (a.importe) {
+              <span class="importe descuento-importe">−{{ a.importe | euros }}</span>
+              <span class="detalle descuento-porcentaje">−{{ a.porcentaje }} %</span>
+            } @else {
+              <span class="texto-suave">—</span>
+            }
+          </div>
+          <div class="celda-precio num" [appTooltip]="tooltipPrecios(e)">
+            <span class="importe" [class.precio-rebajado]="a.importe">{{ e.subtotal | euros }}</span>
+            @if (a.importe) {
+              <s class="detalle texto-suave">{{ a.sinDescuento | euros }}</s>
             }
           </div>
           <div class="celda-acciones">
