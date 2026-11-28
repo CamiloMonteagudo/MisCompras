@@ -126,8 +126,15 @@ function codigoError(error: unknown): string {
 
 function mensajeAutenticacion(error: unknown): string {
   const codigo = codigoError(error);
+  const texto = error instanceof Error ? error.message : '';
   if (codigo.startsWith('auth/api-key-not-valid')) {
     return 'La configuración de Firebase no es válida. Revisa los datos del proyecto.';
+  }
+
+  // El navegador pierde el estado de la ventana de Google (cookies de terceros, incógnito o
+  // ventanas emergentes abiertas como pestañas independientes).
+  if (texto.includes('missing initial state') || codigo === 'auth/web-storage-unsupported') {
+    return 'No se pudo completar el acceso en este navegador. Inténtalo en una ventana normal (no incógnito) y permite las cookies de terceros.';
   }
 
   switch (codigo) {
