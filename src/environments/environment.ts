@@ -14,12 +14,12 @@
 export const environment = {
   production: false,
   firebase: {
-  apiKey: "AIzaSyBEgrS7C0RPjvV2EL8fTsPqpgS4X8aj11A",
-  authDomain: "miscompras-5f162.firebaseapp.com",
-  projectId: "miscompras-5f162",
-  storageBucket: "miscompras-5f162.firebasestorage.app",
-  messagingSenderId: "274490301708",
-  appId: "1:274490301708:web:c0853613b7a86a1a1dbd29"
+    apiKey: 'AIzaSyBEgrS7C0RPjvV2EL8fTsPqpgS4X8aj11A',
+    authDomain: 'miscompras-5f162.firebaseapp.com',
+    projectId: 'miscompras-5f162',
+    storageBucket: 'miscompras-5f162.firebasestorage.app',
+    messagingSenderId: '274490301708',
+    appId: '1:274490301708:web:c0853613b7a86a1a1dbd29',
   },
 };
 
