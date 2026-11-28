@@ -1,5 +1,25 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { ALMACEN, exportarArchivo, importarArchivo } from './almacen';
+import { Firestore, doc, onSnapshot, setDoc } from '@angular/fire/firestore';
+import {
+  serverTimestamp,
+  type DocumentData,
+  type DocumentSnapshot,
+  type Unsubscribe,
+} from 'firebase/firestore';
+import {
+  ALMACEN,
+  CLAVE_DATOS,
+  borrarDatosLocales,
+  borrarDuenoLocal,
+  claveDatosCuenta,
+  exportarArchivo,
+  guardarDatosLocales,
+  guardarDuenoLocal,
+  importarArchivo,
+  leerDatosLocales,
+  leerDuenoLocal,
+} from './almacen';
+import { AutenticacionService, Usuario } from './autenticacion.service';
 import {
   Categoria,
   Comercio,
@@ -31,18 +51,26 @@ export interface ResumenLista {
   comprados: number;
 }
 
+/** Estado de la copia en la nube (o del modo local, sin cuenta). */
+export type EstadoSincronizacion = 'local' | 'conectando' | 'sincronizado' | 'guardando' | 'sin-conexion' | 'error';
+
 /**
  * Estado único de la aplicación: comercios, productos y listas de la compra. Cada cambio se aplica
- * al momento y se guarda en el almacén (de momento, el navegador).
+ * al momento. Sin cuenta se guarda en el navegador; con cuenta, en Firestore y en una copia local
+ * por usuario (para que funcione sin conexión y no se mezclen cuentas).
  */
 @Injectable({ providedIn: 'root' })
 export class DatosStore {
   private readonly almacen = inject(ALMACEN);
+  private readonly autenticacion = inject(AutenticacionService);
+  private readonly firestore = inject(Firestore, { optional: true });
   private readonly datos = signal<DatosCompras>(datosIniciales());
 
   readonly estado = signal<'cargando' | 'listo' | 'error'>('cargando');
   readonly errorCarga = signal<string | null>(null);
   readonly errorGuardado = signal<string | null>(null);
+  readonly sincronizacion = signal<EstadoSincronizacion>('local');
+  readonly ultimaSincronizacion = signal<Date | null>(null);
 
   readonly comercios = computed(() => [...this.datos().comercios].sort((a, b) => ordenEs(a.nombre, b.nombre)));
   readonly productos = computed(() => [...this.datos().productos].sort((a, b) => ordenEs(a.nombre, b.nombre)));
@@ -91,34 +119,355 @@ export class DatosStore {
 
   readonly resumenes = computed(() => new Map(this.listas().map((l) => [l.id, this.resumir(l)])));
 
-  /** Guardados en cola, en orden. */
+  /** Escrituras locales en cola, en orden. */
   private guardando: Promise<void> = Promise.resolve();
   /** Los datos tal como se leyeron del almacén: no hace falta volver a guardarlos. */
   private leidos: DatosCompras | null = null;
 
+  /** Cambia cada vez que se pasa de local a una cuenta (o al revés): invalida respuestas antiguas. */
+  private generacion = 0;
+  private uidActual: string | null = null;
+  private contextoIniciado = false;
+  private hayCambiosPendientes = false;
+  private teniaCacheCuenta = false;
+  private migrando = false;
+  private cancelarNube: Unsubscribe | null = null;
+  private temporizadorGuardado?: ReturnType<typeof setTimeout>;
+  private temporizadorCarga?: ReturnType<typeof setTimeout>;
+
   constructor() {
-    void this.cargar();
-    this.almacen.alCambiarFuera(() => void this.cargar());
+    // La sesión de Firebase se resuelve al arrancar (puede tardar unos milisegundos).
+    effect(() => {
+      const usuario = this.autenticacion.usuario();
+      if (usuario === undefined) return;
+      void this.cambiarContexto(usuario);
+    });
+
+    // En modo local, otra pestaña puede cambiar los datos.
+    this.almacen.alCambiarFuera(() => {
+      if (this.uidActual === null) void this.cargarLocal(this.generacion);
+    });
+
     effect(() => {
       const datos = this.datos();
       if (datos === this.leidos || this.estado() !== 'listo') return;
-      this.guardando = this.guardando
-        .then(() => this.almacen.guardar(datos))
-        .then(() => this.errorGuardado.set(null))
-        .catch((e) => this.errorGuardado.set(mensajeError(e)));
+      this.programarGuardado(datos);
     });
   }
 
-  private async cargar(): Promise<void> {
+  /** Vuelve a cargar los datos (por ejemplo, tras un error de conexión). */
+  async reintentar(): Promise<void> {
+    const usuario = this.autenticacion.usuario();
+    if (usuario === undefined) return;
+    await this.cambiarContexto(usuario, true);
+  }
+
+  /** Borra los datos locales ilegibles y empieza de cero (solo en modo local). */
+  empezarDeCeroLocal(): void {
+    if (this.uidActual !== null) return;
+    borrarDatosLocales(CLAVE_DATOS);
+    borrarDuenoLocal();
+    const datos = datosIniciales();
+    this.leidos = datos;
+    this.datos.set(datos);
+    this.errorCarga.set(null);
+    this.estado.set('listo');
+  }
+
+  private async cambiarContexto(usuario: Usuario | null, forzar = false): Promise<void> {
+    const uid = usuario?.uid ?? null;
+    if (!forzar && this.contextoIniciado && uid === this.uidActual) return;
+
+    // Si hay un cambio esperando el retardo de guardado, se envía antes de cambiar de contexto.
+    this.volcarPendiente();
+
+    const generacion = ++this.generacion;
+    this.contextoIniciado = true;
+    this.uidActual = uid;
+    this.cerrarNube();
+    clearTimeout(this.temporizadorGuardado);
+    clearTimeout(this.temporizadorCarga);
+    this.hayCambiosPendientes = false;
+    this.teniaCacheCuenta = false;
+    this.migrando = false;
+    this.leidos = null;
+    this.errorCarga.set(null);
+    this.errorGuardado.set(null);
+    this.ultimaSincronizacion.set(null);
+    this.estado.set('cargando');
+
+    if (uid === null) {
+      this.sincronizacion.set('local');
+      await this.cargarLocal(generacion);
+      return;
+    }
+
+    this.sincronizacion.set('conectando');
+    await this.cargarCuenta(uid, generacion);
+  }
+
+  private async cargarLocal(generacion: number): Promise<void> {
     try {
       const guardados = await this.almacen.cargar();
-      this.leidos = guardados ? validarDatos(guardados) : datosIniciales();
-      this.datos.set(this.leidos);
+      if (generacion !== this.generacion) return;
+      const datos = guardados ? validarDatos(guardados) : datosIniciales();
+      this.leidos = datos;
+      this.datos.set(datos);
       this.estado.set('listo');
     } catch (e) {
+      if (generacion !== this.generacion) return;
       this.errorCarga.set(mensajeError(e));
       this.estado.set('error');
     }
+  }
+
+  private async cargarCuenta(uid: string, generacion: number): Promise<void> {
+    if (!this.firestore) {
+      this.errorCarga.set('La sincronización no está configurada.');
+      this.estado.set('error');
+      return;
+    }
+
+    // 1. Copia local de esta cuenta: se muestra al momento mientras llega Firestore.
+    try {
+      const guardados = leerDatosLocales(claveDatosCuenta(uid));
+      if (guardados) {
+        const datos = validarDatos(guardados);
+        if (generacion !== this.generacion) return;
+        this.teniaCacheCuenta = true;
+        this.leidos = datos;
+        this.datos.set(datos);
+        this.estado.set('listo');
+      }
+    } catch {
+      // Caché local ilegible: se ignora y manda Firestore.
+    }
+    if (generacion !== this.generacion) return;
+
+    if (!this.teniaCacheCuenta) this.programarAvisoCarga(generacion);
+
+    // 2. Firestore es la fuente de verdad. onSnapshot también avisa de los cambios de otros dispositivos.
+    const referencia = doc(this.firestore, 'usuarios', uid, 'datos', 'app');
+    this.cancelarNube = onSnapshot(
+      referencia,
+      { includeMetadataChanges: true },
+      (instantanea) => void this.aplicarInstantanea(uid, generacion, instantanea),
+      (e) => this.errorDeNube(uid, generacion, e),
+    );
+  }
+
+  private programarAvisoCarga(generacion: number): void {
+    clearTimeout(this.temporizadorCarga);
+    this.temporizadorCarga = setTimeout(() => {
+      if (generacion !== this.generacion || this.estado() !== 'cargando') return;
+      this.estado.set('error');
+      this.errorCarga.set(
+        'No se pudieron cargar los datos de tu cuenta. Comprueba la conexión a Internet y vuelve a intentarlo.',
+      );
+    }, 12_000);
+  }
+
+  private async aplicarInstantanea(
+    uid: string,
+    generacion: number,
+    instantanea: DocumentSnapshot<DocumentData>,
+  ): Promise<void> {
+    if (generacion !== this.generacion || uid !== this.uidActual) return;
+
+    const desdeCache = instantanea.metadata.fromCache;
+    const pendientes = instantanea.metadata.hasPendingWrites;
+
+    if (desdeCache) {
+      this.sincronizacion.set('sin-conexion');
+    } else if (pendientes) {
+      this.sincronizacion.set('guardando');
+    } else {
+      this.sincronizacion.set('sincronizado');
+      this.ultimaSincronizacion.set(new Date());
+    }
+
+    if (instantanea.exists()) {
+      clearTimeout(this.temporizadorCarga);
+      // Mientras el usuario escribe (antes de enviar el cambio) no se pisan sus datos.
+      if (this.hayCambiosPendientes) return;
+
+      const datos = this.leerDocumento(instantanea);
+      if (!datos) return;
+
+      if (!iguales(datos, this.datos())) {
+        this.leidos = datos;
+        this.datos.set(datos);
+      } else {
+        this.leidos = datos;
+      }
+      this.guardarCache(uid, datos);
+      this.estado.set('listo');
+      this.errorCarga.set(null);
+      this.reclamarDatosLocales(uid);
+      return;
+    }
+
+    // El documento no existe. Desde la caché no se puede distinguir «no existe» de «aún no ha
+    // llegado la respuesta del servidor»: se espera sin escribir nada (y si tarda, se avisa).
+    if (desdeCache) return;
+
+    // Confirmado por el servidor: es la primera vez de esta cuenta. Se suben los datos locales.
+    clearTimeout(this.temporizadorCarga);
+    if (this.migrando) return;
+    this.migrando = true;
+    try {
+      const migrarLocal = !this.teniaCacheCuenta;
+      const datos = migrarLocal ? this.datosLocalesParaMigrar(uid) : this.datos();
+      this.leidos = datos;
+      this.datos.set(datos);
+      this.guardarCache(uid, datos);
+      this.estado.set('listo');
+      this.errorCarga.set(null);
+      await this.escribirEnNube(uid, datos);
+      // Los datos locales pasan a la cuenta: no se reutilizan para otra cuenta en este navegador.
+      if (migrarLocal) {
+        borrarDatosLocales(CLAVE_DATOS);
+        borrarDuenoLocal();
+      }
+      if (generacion === this.generacion) {
+        this.sincronizacion.set('sincronizado');
+        this.ultimaSincronizacion.set(new Date());
+      }
+    } catch (e) {
+      if (generacion === this.generacion) {
+        this.errorGuardado.set(mensajeError(e));
+        this.sincronizacion.set('error');
+      }
+    } finally {
+      this.migrando = false;
+    }
+  }
+
+  private leerDocumento(instantanea: DocumentSnapshot<DocumentData>): DatosCompras | null {
+    try {
+      return validarDatos((instantanea.data() as { datos?: unknown } | undefined)?.datos);
+    } catch (e) {
+      this.errorGuardado.set(`Los datos de la cuenta no son válidos: ${mensajeError(e)}`);
+      return null;
+    }
+  }
+
+  /** Datos del modo local que se suben la primera vez que se entra con una cuenta. */
+  private datosLocalesParaMigrar(uid: string): DatosCompras {
+    try {
+      const dueno = leerDuenoLocal();
+      if (dueno && dueno !== uid) return datosIniciales();
+      const guardados = leerDatosLocales(CLAVE_DATOS);
+      return guardados ? validarDatos(guardados) : datosIniciales();
+    } catch {
+      return datosIniciales();
+    }
+  }
+
+  /** Los datos locales sin dueño pasan a ser de la primera cuenta que entra en este navegador. */
+  private reclamarDatosLocales(uid: string): void {
+    try {
+      if (leerDuenoLocal()) return;
+      if (leerDatosLocales(CLAVE_DATOS) !== null) guardarDuenoLocal(uid);
+    } catch {
+      // Sin almacenamiento local disponible no hay nada que reclamar.
+    }
+  }
+
+  private async escribirEnNube(uid: string, datos: DatosCompras): Promise<void> {
+    if (!this.firestore) throw new Error('La sincronización no está configurada.');
+    const referencia = doc(this.firestore, 'usuarios', uid, 'datos', 'app');
+    await setDoc(referencia, { datos, actualizadoEn: serverTimestamp() });
+  }
+
+  private errorDeNube(uid: string, generacion: number, error: unknown): void {
+    if (generacion !== this.generacion || uid !== this.uidActual) return;
+    clearTimeout(this.temporizadorCarga);
+    const mensaje = mensajeError(error);
+    if (this.estado() === 'cargando') {
+      this.errorCarga.set(`No se pudieron cargar los datos de tu cuenta: ${mensaje}`);
+      this.estado.set('error');
+    } else {
+      this.errorGuardado.set(`No se pudo sincronizar: ${mensaje}`);
+      this.sincronizacion.set('error');
+    }
+  }
+
+  private programarGuardado(datos: DatosCompras): void {
+    this.hayCambiosPendientes = true;
+
+    if (this.uidActual === null) {
+      // Modo local: el almacenamiento del navegador es inmediato.
+      this.leidos = datos;
+      this.guardando = this.guardando
+        .then(() => this.almacen.guardar(datos))
+        .then(() => {
+          this.errorGuardado.set(null);
+          this.hayCambiosPendientes = false;
+        })
+        .catch((e) => {
+          this.errorGuardado.set(mensajeError(e));
+          this.hayCambiosPendientes = false;
+        });
+      return;
+    }
+
+    // La copia local se actualiza al momento; Firestore recibe los cambios agrupados.
+    this.guardarCache(this.uidActual, datos);
+
+    // Con cuenta: se agrupan los cambios seguidos para no escribir en Firestore en cada pulsación.
+    clearTimeout(this.temporizadorGuardado);
+    this.sincronizacion.set('guardando');
+    this.temporizadorGuardado = setTimeout(() => {
+      this.hayCambiosPendientes = false;
+      const uid = this.uidActual;
+      if (!uid || !this.firestore) return;
+
+      this.leidos = datos;
+      this.guardarCache(uid, datos);
+      void this.escribirEnNube(uid, datos)
+        .then(() => {
+          if (uid !== this.uidActual) return;
+          this.errorGuardado.set(null);
+          this.sincronizacion.set('sincronizado');
+          this.ultimaSincronizacion.set(new Date());
+        })
+        .catch((e) => {
+          if (uid !== this.uidActual) return;
+          this.errorGuardado.set(mensajeError(e));
+          this.sincronizacion.set('error');
+        });
+    }, 700);
+  }
+
+  /** Envía ya el cambio que esperaba el retardo (al cerrar sesión o cambiar de cuenta). */
+  private volcarPendiente(): void {
+    if (!this.hayCambiosPendientes) return;
+    clearTimeout(this.temporizadorGuardado);
+    this.hayCambiosPendientes = false;
+    const datos = this.datos();
+
+    if (this.uidActual === null) {
+      void this.almacen.guardar(datos).catch((e) => this.errorGuardado.set(mensajeError(e)));
+      return;
+    }
+
+    if (!this.firestore) return;
+    this.guardarCache(this.uidActual, datos);
+    void this.escribirEnNube(this.uidActual, datos).catch((e) => this.errorGuardado.set(mensajeError(e)));
+  }
+
+  private guardarCache(uid: string, datos: DatosCompras): void {
+    try {
+      guardarDatosLocales(claveDatosCuenta(uid), datos);
+    } catch {
+      // localStorage lleno o no disponible: Firestore sigue siendo la fuente de verdad.
+    }
+  }
+
+  private cerrarNube(): void {
+    this.cancelarNube?.();
+    this.cancelarNube = null;
   }
 
   private cambiar(f: (d: DatosCompras) => DatosCompras): void {
@@ -407,6 +756,23 @@ export class DatosStore {
   reemplazarDatos(datos: DatosCompras): void {
     this.datos.set(datos);
   }
+}
+
+/** Compara dos conjuntos de datos sin depender del orden de las claves de los objetos. */
+function iguales(a: DatosCompras, b: DatosCompras): boolean {
+  return estable(a) === estable(b);
+}
+
+function estable(valor: unknown): string {
+  if (Array.isArray(valor)) return `[${valor.map(estable).join(',')}]`;
+  if (valor !== null && typeof valor === 'object') {
+    const objeto = valor as Record<string, unknown>;
+    return `{${Object.keys(objeto)
+      .sort()
+      .map((clave) => `${JSON.stringify(clave)}:${estable(objeto[clave])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(valor);
 }
 
 const limpiarComercio = (d: DatosComercio): DatosComercio => ({

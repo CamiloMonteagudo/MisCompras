@@ -215,6 +215,146 @@ textarea {
   border-top: 1px solid var(--lateral-activo);
 }
 
+// Cuenta y sincronización (pie del menú lateral).
+.cuenta {
+  padding: 4px 4px 10px;
+}
+
+.cuenta-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 2px 6px 6px;
+}
+
+.cuenta-foto,
+.cuenta-inicial {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.cuenta-inicial {
+  display: grid;
+  place-items: center;
+  background: var(--primario);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cuenta-datos {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.cuenta-nombre,
+.cuenta-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cuenta-nombre {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cuenta-email {
+  color: #8f9bad;
+  font-size: 11px;
+}
+
+.cuenta-estado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px 6px;
+  color: #8f9bad;
+  font-size: 11px;
+}
+
+.cuenta-punto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.sincro-sincronizado {
+  color: #6fd39a;
+}
+
+.sincro-conectando,
+.sincro-guardando,
+.sincro-sin-conexion {
+  color: #e3b341;
+}
+
+.sincro-error {
+  color: #ff9b9b;
+}
+
+.cuenta-salir {
+  padding: 5px 8px;
+  color: #9aa6b8;
+  font-size: 12px;
+}
+
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #d7dce3;
+  border-radius: 6px;
+  background: #fff;
+  color: #2c3648;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #f3f5f8;
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: default;
+  }
+
+  .google {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+  }
+}
+
+.cuenta-nota {
+  margin: 7px 6px 0;
+  color: #8f9bad;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.cuenta-error {
+  margin: 7px 6px 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgb(198 47 47 / 18%);
+  color: #ffb4b4;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
 // Los márgenes se reducen con el ancho de la ventana: 32 px a los lados en ventanas anchas,
 // menos al estrecharla y ninguno en anchos de móvil (ver más abajo).
 .contenido {

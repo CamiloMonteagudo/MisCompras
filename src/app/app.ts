@@ -1,12 +1,22 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { DatosStore } from './core/datos.store';
+import { AutenticacionService } from './core/autenticacion.service';
+import { DatosStore, EstadoSincronizacion } from './core/datos.store';
 import { ActualizacionService } from './shared/actualizacion.service';
 import { DialogosService } from './shared/dialogos.service';
 import { DisposicionService } from './shared/disposicion.service';
 import { Icono } from './shared/icono';
 import { Logo } from './shared/logo';
 import { Modal } from './shared/modal';
+
+const TEXTOS_SINCRONIZACION: Record<EstadoSincronizacion, string> = {
+  local: 'Solo en este dispositivo',
+  conectando: 'Conectando…',
+  guardando: 'Guardando…',
+  sincronizado: 'Sincronizado',
+  'sin-conexion': 'Sin conexión; se guardará al reconectar',
+  error: 'Error de sincronización',
+};
 
 @Component({
   selector: 'app-root',
@@ -19,6 +29,7 @@ import { Modal } from './shared/modal';
 })
 export class App {
   protected readonly store = inject(DatosStore);
+  protected readonly autenticacion = inject(AutenticacionService);
   protected readonly dialogos = inject(DialogosService);
   protected readonly disposicion = inject(DisposicionService);
   protected readonly actualizacion = inject(ActualizacionService);
@@ -28,6 +39,38 @@ export class App {
     if (this.disposicion.estrecho() && (evento.target as HTMLElement).closest('a, button')) {
       this.disposicion.cerrarCajon();
     }
+  }
+
+  protected textoSincronizacion(): string {
+    return TEXTOS_SINCRONIZACION[this.store.sincronizacion()];
+  }
+
+  protected async entrarConGoogle(): Promise<void> {
+    await this.autenticacion.iniciarConGoogle();
+  }
+
+  protected async empezarDeCero(): Promise<void> {
+    const ok = await this.dialogos.confirmar({
+      titulo: 'Empezar de cero',
+      mensaje:
+        'Se borrarán los datos guardados en este navegador y no se podrán recuperar. ' +
+        'Si tienes una copia de seguridad, cancela e impórtala.',
+      aceptar: 'Borrar y empezar',
+      peligro: true,
+    });
+    if (ok) this.store.empezarDeCeroLocal();
+  }
+
+  protected async cerrarSesion(): Promise<void> {
+    const ok = await this.dialogos.confirmar({
+      titulo: 'Cerrar sesión',
+      mensaje:
+        'Tus datos seguirán guardados en tu cuenta de Google. Al cerrar sesión, la aplicación volverá al modo local de este navegador.',
+      aceptar: 'Cerrar sesión',
+    });
+    if (!ok) return;
+    await this.autenticacion.cerrarSesion();
+    if (this.autenticacion.error()) this.dialogos.avisar(this.autenticacion.error()!, 'error');
   }
 
   protected exportar(): void {
