@@ -43,6 +43,7 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 .vercel
+.firebase
 .env*
 
 # Notas personales (pueden contener datos privados): nunca se suben.
