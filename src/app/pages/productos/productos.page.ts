@@ -1,13 +1,9 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
 import { Producto } from '../../core/modelos';
-import {
-  DIAS_AVISO_CADUCIDAD,
-  estadoCaducidad,
-  normalizar,
-} from '../../core/utilidades';
+import { DIAS_AVISO_CADUCIDAD, estadoCaducidad, normalizar } from '../../core/utilidades';
 import { BotonMenu } from '../../shared/boton-menu';
 import { Icono } from '../../shared/icono';
 import { DialogosService } from '../../shared/dialogos.service';
@@ -28,7 +24,7 @@ const SIN_CATEGORIA = 'sin';
   imports: [FormsModule, BotonMenu, Icono, TablaProductos, ProductoForm],
   templateUrl: './productos.page.html',
 })
-export class ProductosPage {
+export class ProductosPage implements OnInit {
   /** Comercio por el que filtrar (parámetro `?comercio=` de la ruta). */
   readonly comercio = input<string>();
   /** Categoría o subcategoría por la que filtrar (parámetro `?categoria=`). */
@@ -42,7 +38,14 @@ export class ProductosPage {
   protected readonly busqueda = signal('');
   protected readonly caducidad = signal<FiltroCaducidad>('todas');
   protected readonly creando = signal(false);
+  /** En el móvil los filtros están plegados hasta que se pulsan. */
+  protected readonly filtrosAbiertos = signal(false);
   private readonly dialogos = inject(DialogosService);
+
+  ngOnInit(): void {
+    // Si se llega con filtros en la dirección, se muestran para que no queden ocultos.
+    if (this.comercio() || this.categoria()) this.filtrosAbiertos.set(true);
+  }
 
   protected readonly filtrados = computed(() => {
     const texto = normalizar(this.busqueda());
@@ -52,7 +55,11 @@ export class ProductosPage {
     return this.store.productos().filter((p) => {
       if (texto && !normalizar(p.nombre).includes(texto)) return false;
       if (comercio && p.comercioId !== comercio) return false;
-      if (categoria === SIN_CATEGORIA ? p.categoriaId : categoria && p.categoriaId !== categoria && p.subcategoriaId !== categoria) {
+      if (
+        categoria === SIN_CATEGORIA
+          ? p.categoriaId
+          : categoria && p.categoriaId !== categoria && p.subcategoriaId !== categoria
+      ) {
         return false;
       }
       const estado = estadoCaducidad(p);
@@ -63,14 +70,34 @@ export class ProductosPage {
     });
   });
 
-  protected readonly hayFiltro = computed(() => !!this.busqueda() || !!this.comercio() || !!this.categoria() || this.caducidad() !== 'todas');
+  protected readonly hayFiltro = computed(
+    () =>
+      !!this.busqueda() || !!this.comercio() || !!this.categoria() || this.caducidad() !== 'todas',
+  );
+
+  /** Número de filtros puestos (se muestra en el botón «Filtros» del móvil). */
+  protected readonly numFiltros = computed(
+    () =>
+      [
+        !!this.busqueda(),
+        !!this.comercio(),
+        !!this.categoria(),
+        this.caducidad() !== 'todas',
+      ].filter(Boolean).length,
+  );
 
   protected elegirComercio(id: string): void {
-    void this.router.navigate([], { queryParams: { comercio: id || null }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], {
+      queryParams: { comercio: id || null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   protected elegirCategoria(id: string): void {
-    void this.router.navigate([], { queryParams: { categoria: id || null }, queryParamsHandling: 'merge' });
+    void this.router.navigate([], {
+      queryParams: { categoria: id || null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   protected alCrear(p: Producto): void {

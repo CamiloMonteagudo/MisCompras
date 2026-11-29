@@ -6,25 +6,58 @@
     </div>
     <p class="subtitulo">Todos los productos de todos los comercios.</p>
   </div>
-  <button type="button" class="btn btn-primario" (click)="creando.set(true)">
-    <app-icono nombre="nuevo" /> Nuevo producto
+  <button
+    type="button"
+    class="btn btn-primario"
+    title="Nuevo producto"
+    aria-label="Nuevo producto"
+    (click)="creando.set(true)"
+  >
+    <app-icono nombre="nuevo" /><span class="etiqueta-boton">Nuevo producto</span>
   </button>
 </header>
 
 @if (store.productos().length) {
-  <div class="barra-filtros">
+  <button
+    type="button"
+    class="boton-filtros"
+    [attr.aria-expanded]="filtrosAbiertos()"
+    aria-controls="filtros-productos"
+    (click)="filtrosAbiertos.set(!filtrosAbiertos())"
+  >
+    <app-icono nombre="filtro" />
+    Filtros
+    @if (numFiltros(); as n) {
+      <span class="contador-filtros">{{ n }}</span>
+    }
+  </button>
+
+  <div id="filtros-productos" class="barra-filtros plegable" [class.abierta]="filtrosAbiertos()">
     <label class="buscador">
       <app-icono nombre="buscar" />
-      <input type="search" placeholder="Buscar producto" aria-label="Buscar producto"
-             [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" />
+      <input
+        type="search"
+        placeholder="Buscar producto"
+        aria-label="Buscar producto"
+        [ngModel]="busqueda()"
+        (ngModelChange)="busqueda.set($event)"
+      />
     </label>
-    <select aria-label="Comercio" [ngModel]="comercio() ?? ''" (ngModelChange)="elegirComercio($event)">
+    <select
+      aria-label="Comercio"
+      [ngModel]="comercio() ?? ''"
+      (ngModelChange)="elegirComercio($event)"
+    >
       <option value="">Todos los comercios</option>
       @for (c of store.comercios(); track c.id) {
         <option [value]="c.id">{{ c.nombre }}</option>
       }
     </select>
-    <select aria-label="Categoría" [ngModel]="categoria() ?? ''" (ngModelChange)="elegirCategoria($event)">
+    <select
+      aria-label="Categoría"
+      [ngModel]="categoria() ?? ''"
+      (ngModelChange)="elegirCategoria($event)"
+    >
       <option value="">Todas las categorías</option>
       @for (c of store.categorias(); track c.id) {
         <option [value]="c.id">{{ c.nombre }}</option>
@@ -56,14 +89,20 @@
     <div class="vacio-icono"><app-icono nombre="producto" /></div>
     <h2>Aún no hay productos</h2>
     <p>
-      Crea las fichas de los productos que compras, cada una en su comercio (si aún no existe, lo puedes crear
-      desde la propia ficha).
+      Crea las fichas de los productos que compras, cada una en su comercio (si aún no existe, lo
+      puedes crear desde la propia ficha).
     </p>
-    <button type="button" class="btn btn-primario" (click)="creando.set(true)">Crear el primer producto</button>
+    <button type="button" class="btn btn-primario" (click)="creando.set(true)">
+      Crear el primer producto
+    </button>
   </div>
 }
 
 @if (creando()) {
-  <app-producto-form [inicial]="{ comercioId: comercio() || undefined }" [elegirComercioSiempre]="true"
-                     (cerrar)="creando.set(false)" (guardado)="alCrear($event)" />
+  <app-producto-form
+    [inicial]="{ comercioId: comercio() || undefined }"
+    [elegirComercioSiempre]="true"
+    (cerrar)="creando.set(false)"
+    (guardado)="alCrear($event)"
+  />
 }

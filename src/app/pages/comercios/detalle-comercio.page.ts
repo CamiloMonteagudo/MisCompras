@@ -22,7 +22,12 @@ import { ComercioForm } from './comercio-form';
         <div class="cabecera-texto">
           <div class="titulo-con-atras">
             <app-boton-menu />
-            <a class="btn-atras" routerLink="/comercios" title="Volver a los comercios" aria-label="Volver a los comercios">
+            <a
+              class="btn-atras"
+              routerLink="/comercios"
+              title="Volver a los comercios"
+              aria-label="Volver a los comercios"
+            >
               <app-icono nombre="atras" />
             </a>
             <h1>{{ c.nombre }}</h1>
@@ -38,13 +43,29 @@ import { ComercioForm } from './comercio-form';
           }
         </div>
         <div class="cabecera-acciones">
-          <button type="button" class="btn btn-primario" (click)="creando.set(true)">
-            <app-icono nombre="nuevo" /> Nuevo producto
+          <button
+            type="button"
+            class="btn btn-primario"
+            title="Nuevo producto"
+            aria-label="Nuevo producto"
+            (click)="creando.set(true)"
+          >
+            <app-icono nombre="nuevo" /><span class="etiqueta-boton">Nuevo producto</span>
           </button>
-          <button type="button" class="btn-icono accion-editar" title="Editar comercio" (click)="editando.set(true)">
+          <button
+            type="button"
+            class="btn-icono accion-editar"
+            title="Editar comercio"
+            (click)="editando.set(true)"
+          >
             <app-icono nombre="editar" />
           </button>
-          <button type="button" class="btn-icono peligro" title="Borrar comercio" (click)="borrar()">
+          <button
+            type="button"
+            class="btn-icono peligro"
+            title="Borrar comercio"
+            (click)="borrar()"
+          >
             <app-icono nombre="borrar" />
           </button>
         </div>
@@ -55,8 +76,13 @@ import { ComercioForm } from './comercio-form';
           <div class="barra-filtros">
             <label class="buscador">
               <app-icono nombre="buscar" />
-              <input type="search" placeholder="Buscar en {{ c.nombre }}" aria-label="Buscar producto"
-                     [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" />
+              <input
+                type="search"
+                placeholder="Buscar en {{ c.nombre }}"
+                aria-label="Buscar producto"
+                [ngModel]="busqueda()"
+                (ngModelChange)="busqueda.set($event)"
+              />
             </label>
           </div>
         }
@@ -68,16 +94,29 @@ import { ComercioForm } from './comercio-form';
         <div class="vacio">
           <div class="vacio-icono"><app-icono nombre="producto" /></div>
           <h2>{{ c.nombre }} aún no tiene productos</h2>
-          <p>Añade los productos que compras aquí, con su formato y su precio. Después podrás asignarlos a tus listas de la compra.</p>
-          <button type="button" class="btn btn-primario" (click)="creando.set(true)">Añadir el primer producto</button>
+          <p>
+            Añade los productos que compras aquí, con su formato y su precio. Después podrás
+            asignarlos a tus listas de la compra.
+          </p>
+          <button type="button" class="btn btn-primario" (click)="creando.set(true)">
+            Añadir el primer producto
+          </button>
         </div>
       }
 
       @if (creando()) {
-        <app-producto-form [inicial]="{ comercioId: c.id }" (cerrar)="creando.set(false)" (guardado)="alCrear($event)" />
+        <app-producto-form
+          [inicial]="{ comercioId: c.id }"
+          (cerrar)="creando.set(false)"
+          (guardado)="alCrear($event)"
+        />
       }
       @if (editando()) {
-        <app-comercio-form [comercio]="c" (cerrar)="editando.set(false)" (guardado)="editando.set(false)" />
+        <app-comercio-form
+          [comercio]="c"
+          (cerrar)="editando.set(false)"
+          (guardado)="editando.set(false)"
+        />
       }
     } @else {
       <div class="estado-centro">
@@ -112,6 +151,7 @@ export class DetalleComercioPage {
   }
 
   protected async borrar(): Promise<void> {
-    if (await borrarComercio(this.store, this.dialogos, this.comercio()!)) void this.router.navigate(['/comercios']);
+    if (await borrarComercio(this.store, this.dialogos, this.comercio()!))
+      void this.router.navigate(['/comercios']);
   }
 }

@@ -4,19 +4,56 @@
       <app-boton-menu />
       <h1>Listas de la compra</h1>
     </div>
-    <p class="subtitulo">Prepara cada compra con los productos y las unidades; márcalos al comprarlos.</p>
+    <p class="subtitulo">
+      Prepara cada compra con los productos y las unidades; márcalos al comprarlos.
+    </p>
   </div>
-  <button type="button" class="btn btn-primario" (click)="creando.set(true)">
-    <app-icono nombre="nuevo" /> Nueva lista
+  <button
+    type="button"
+    class="btn btn-primario"
+    title="Nueva lista"
+    aria-label="Nueva lista"
+    (click)="creando.set(true)"
+  >
+    <app-icono nombre="nuevo" /><span class="etiqueta-boton">Nueva lista</span>
   </button>
 </header>
 
 @if (store.listas().length) {
-  <div class="barra-filtros">
+  <button
+    type="button"
+    class="boton-filtros"
+    [attr.aria-expanded]="filtrosAbiertos()"
+    aria-controls="filtros-listas"
+    (click)="filtrosAbiertos.set(!filtrosAbiertos())"
+  >
+    <app-icono nombre="filtro" />
+    Filtros
+    @if (numFiltros(); as n) {
+      <span class="contador-filtros">{{ n }}</span>
+    }
+  </button>
+
+  <div id="filtros-listas" class="barra-filtros plegable" [class.abierta]="filtrosAbiertos()">
     <div class="pastillas" role="radiogroup" aria-label="Estado">
-      @for (o of [['pendientes', 'Pendientes'], ['cerradas', 'Hechas'], ['todas', 'Todas']]; track o[0]) {
-        <button type="button" class="pastilla" role="radio" [class.activa]="estado() === o[0]"
-                [attr.aria-checked]="estado() === o[0]" (click)="estado.set($any(o[0]))">{{ o[1] }}</button>
+      @for (
+        o of [
+          ['pendientes', 'Pendientes'],
+          ['cerradas', 'Hechas'],
+          ['todas', 'Todas'],
+        ];
+        track o[0]
+      ) {
+        <button
+          type="button"
+          class="pastilla"
+          role="radio"
+          [class.activa]="estado() === o[0]"
+          [attr.aria-checked]="estado() === o[0]"
+          (click)="estado.set($any(o[0]))"
+        >
+          {{ o[1] }}
+        </button>
       }
     </div>
     <select aria-label="Periodo" [ngModel]="periodo()" (ngModelChange)="periodo.set($event)">
@@ -38,7 +75,11 @@
   <div class="tarjeta filas">
     @for (l of filtradas(); track l.id) {
       @let r = store.resumenes().get(l.id)!;
-      <a class="fila fila-lista enlace-fila" [class.cerrada]="l.cerrada" [routerLink]="['/listas', l.id]">
+      <a
+        class="fila fila-lista enlace-fila"
+        [class.cerrada]="l.cerrada"
+        [routerLink]="['/listas', l.id]"
+      >
         <div class="celda-nombre">
           <span class="negrita texto-cortado">{{ l.nombre }}</span>
           <span class="texto-suave detalle">
@@ -49,10 +90,18 @@
           </span>
         </div>
         <div class="celda-progreso">
-          <span class="progreso" [attr.aria-label]="r.comprados + ' de ' + r.elementos + ' comprados'">
-            <span class="progreso-barra" [style.width.%]="r.elementos ? (100 * r.comprados) / r.elementos : 0"></span>
+          <span
+            class="progreso"
+            [attr.aria-label]="r.comprados + ' de ' + r.elementos + ' comprados'"
+          >
+            <span
+              class="progreso-barra"
+              [style.width.%]="r.elementos ? (100 * r.comprados) / r.elementos : 0"
+            ></span>
           </span>
-          <span class="texto-suave detalle">{{ r.comprados }} de {{ r.elementos }} producto(s)</span>
+          <span class="texto-suave detalle"
+            >{{ r.comprados }} de {{ r.elementos }} producto(s)</span
+          >
         </div>
         <div class="celda-precio num">
           <span class="importe negrita">{{ r.total | euros }}</span>
@@ -66,7 +115,9 @@
     }
   </div>
   @if (filtradas().length > 1) {
-    <p class="pista">{{ filtradas().length }} listas · total estimado {{ totalFiltradas() | euros }}</p>
+    <p class="pista">
+      {{ filtradas().length }} listas · total estimado {{ totalFiltradas() | euros }}
+    </p>
   }
 } @else {
   <div class="vacio">
@@ -76,7 +127,9 @@
       Crea una lista y asígnale productos. Los productos se crean antes, dentro de su comercio, en
       <a routerLink="/comercios">Comercios</a>.
     </p>
-    <button type="button" class="btn btn-primario" (click)="creando.set(true)">Crear la primera lista</button>
+    <button type="button" class="btn btn-primario" (click)="creando.set(true)">
+      Crear la primera lista
+    </button>
   </div>
 }
 

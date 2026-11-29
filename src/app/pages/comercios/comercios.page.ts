@@ -21,8 +21,14 @@ import { ComercioForm } from './comercio-form';
         </div>
         <p class="subtitulo">Entra en un comercio para añadirle los productos que compras en él.</p>
       </div>
-      <button type="button" class="btn btn-primario" (click)="editando.set('nuevo')">
-        <app-icono nombre="nuevo" /> Nuevo comercio
+      <button
+        type="button"
+        class="btn btn-primario"
+        title="Nuevo comercio"
+        aria-label="Nuevo comercio"
+        (click)="editando.set('nuevo')"
+      >
+        <app-icono nombre="nuevo" /><span class="etiqueta-boton">Nuevo comercio</span>
       </button>
     </header>
 
@@ -30,15 +36,26 @@ import { ComercioForm } from './comercio-form';
       <div class="tarjeta filas">
         @for (c of store.comercios(); track c.id) {
           <div class="fila fila-comercio">
-            <a class="celda-nombre enlace-fila" [routerLink]="['/comercios', c.id]" title="Ver y añadir sus productos">
+            <a
+              class="celda-nombre enlace-fila"
+              [routerLink]="['/comercios', c.id]"
+              title="Ver y añadir sus productos"
+            >
               <span class="negrita">{{ c.nombre }}</span>
               @if (c.direccion) {
                 <span class="texto-suave detalle">{{ c.direccion }}</span>
               }
             </a>
-            <a class="texto-suave enlace-suave" [routerLink]="['/comercios', c.id]">{{ productos(c.id) }} producto(s)</a>
+            <a class="texto-suave enlace-suave" [routerLink]="['/comercios', c.id]"
+              >{{ productos(c.id) }} producto(s)</a
+            >
             <div class="celda-acciones">
-              <button type="button" class="btn-icono accion-editar" title="Editar" (click)="editando.set(c)">
+              <button
+                type="button"
+                class="btn-icono accion-editar"
+                title="Editar"
+                (click)="editando.set(c)"
+              >
                 <app-icono nombre="editar" />
               </button>
               <button type="button" class="btn-icono peligro" title="Borrar" (click)="borrar(c)">
@@ -53,16 +70,21 @@ import { ComercioForm } from './comercio-form';
         <div class="vacio-icono"><app-icono nombre="tienda" /></div>
         <h2>Empieza por los comercios</h2>
         <p>
-          Añade los sitios donde compras (supermercados, mercados, tiendas online…). Dentro de cada uno crearás sus
-          productos, y después los asignarás a tus listas de la compra.
+          Añade los sitios donde compras (supermercados, mercados, tiendas online…). Dentro de cada
+          uno crearás sus productos, y después los asignarás a tus listas de la compra.
         </p>
-        <button type="button" class="btn btn-primario" (click)="editando.set('nuevo')">Crear el primer comercio</button>
+        <button type="button" class="btn btn-primario" (click)="editando.set('nuevo')">
+          Crear el primer comercio
+        </button>
       </div>
     }
 
     @if (editando(); as e) {
-      <app-comercio-form [comercio]="e === 'nuevo' ? null : e" (cerrar)="editando.set(null)"
-                         (guardado)="alGuardar($event, e === 'nuevo')" />
+      <app-comercio-form
+        [comercio]="e === 'nuevo' ? null : e"
+        (cerrar)="editando.set(null)"
+        (guardado)="alGuardar($event, e === 'nuevo')"
+      />
     }
   `,
 })

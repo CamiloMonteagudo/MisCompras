@@ -32,11 +32,21 @@ body {
 }
 
 body {
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
   font-size: 14px;
   color: var(--texto);
   background: var(--fondo);
   user-select: none; // aspecto de aplicación (no de página web)
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+button {
+  touch-action: manipulation; // quita el retardo de 300 ms al tocar en el móvil
 }
 
 input,
@@ -77,6 +87,7 @@ textarea {
 
   display: flex;
   height: 100vh;
+  height: 100dvh; // en el móvil, sin la barra del navegador
 }
 
 .lateral {
@@ -87,7 +98,9 @@ textarea {
   padding: 12px 8px;
   background: var(--lateral);
   color: var(--lateral-texto);
-  transition: margin-left 0.2s ease, transform 0.2s ease;
+  transition:
+    margin-left 0.2s ease,
+    transform 0.2s ease;
 }
 
 // Ancha y oculto a petición del usuario: el menú se desplaza fuera y el contenido ocupa todo.
@@ -206,6 +219,7 @@ textarea {
   place-content: center;
   gap: 8px;
   height: 100vh;
+  height: 100dvh;
   text-align: center;
   color: var(--texto-suave);
 }
@@ -369,6 +383,7 @@ textarea {
 @media (max-width: 480px) {
   .contenido {
     padding: 10px 0 24px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
 
   .pagina-cabecera,
@@ -870,6 +885,15 @@ textarea {
   }
 }
 
+// 16 px evita que iOS amplíe la página al enfocar un campo.
+@media (max-width: 699px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 textarea {
   resize: vertical;
 }
@@ -1022,6 +1046,16 @@ input.sin-flechas {
   color: #fff;
   box-shadow: 0 8px 24px rgb(16 24 40 / 25%);
   animation: aparecer 0.15s ease-out;
+}
+
+// En el móvil, el aviso ocupa el ancho y no tapa los botones inferiores.
+@media (max-width: 480px) {
+  .aviso {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    left: 12px;
+    max-width: none;
+  }
 }
 
 /* Aviso de versión nueva: abajo, centrado, por encima del contenido. */

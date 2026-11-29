@@ -21,7 +21,10 @@ function rangoDe(periodo: FiltroPeriodo): [string | null, string | null] {
     case 'semana': {
       // Semana de lunes a domingo.
       const lunes = new Date(a, m, hoy.getDate() - ((hoy.getDay() + 6) % 7));
-      return [fechaIso(lunes), fechaIso(new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + 6))];
+      return [
+        fechaIso(lunes),
+        fechaIso(new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + 6)),
+      ];
     }
     case 'mes':
       return [fechaIso(new Date(a, m, 1)), fechaIso(new Date(a, m + 1, 0))];
@@ -55,13 +58,15 @@ export class ListasPage {
     const estado = this.estado();
     const [desde, hasta] = rangoDe(this.periodo());
     const producto = this.productoId();
-    return this.store.listas().filter(
-      (l) =>
-        (estado === 'todas' || l.cerrada === (estado === 'cerradas')) &&
-        (!desde || l.fecha >= desde) &&
-        (!hasta || l.fecha <= hasta) &&
-        (!producto || l.elementos.some((e) => e.productoId === producto)),
-    );
+    return this.store
+      .listas()
+      .filter(
+        (l) =>
+          (estado === 'todas' || l.cerrada === (estado === 'cerradas')) &&
+          (!desde || l.fecha >= desde) &&
+          (!hasta || l.fecha <= hasta) &&
+          (!producto || l.elementos.some((e) => e.productoId === producto)),
+      );
   });
 
   /** Suma de los totales de las listas que se ven. */
@@ -71,6 +76,17 @@ export class ListasPage {
 
   protected readonly hayFiltro = computed(
     () => this.estado() !== 'pendientes' || this.periodo() !== 'todo' || !!this.productoId(),
+  );
+
+  /** En el móvil los filtros están plegados hasta que se pulsan. */
+  protected readonly filtrosAbiertos = signal(false);
+
+  /** Número de filtros puestos (se muestra en el botón «Filtros» del móvil). */
+  protected readonly numFiltros = computed(
+    () =>
+      (this.estado() !== 'pendientes' ? 1 : 0) +
+      (this.periodo() !== 'todo' ? 1 : 0) +
+      (this.productoId() ? 1 : 0),
   );
 
   protected quitarFiltros(): void {
