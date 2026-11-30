@@ -7,6 +7,7 @@ import { fechaIso } from '../../core/utilidades';
 import { BotonMenu } from '../../shared/boton-menu';
 import { EurosPipe, FechaPipe } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
+import { OpcionSelector, Selector } from '../../shared/selector';
 import { ListaForm } from './lista-form';
 
 type FiltroEstado = 'pendientes' | 'cerradas' | 'todas';
@@ -42,7 +43,7 @@ function rangoDe(periodo: FiltroPeriodo): [string | null, string | null] {
 /** Listas de la compra: filtrarlas por estado, periodo y producto; crear listas nuevas. */
 @Component({
   selector: 'app-listas-page',
-  imports: [FormsModule, RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, ListaForm],
+  imports: [FormsModule, RouterLink, BotonMenu, Icono, Selector, EurosPipe, FechaPipe, ListaForm],
   templateUrl: './listas.page.html',
 })
 export class ListasPage {
@@ -88,6 +89,20 @@ export class ListasPage {
       (this.periodo() !== 'todo' ? 1 : 0) +
       (this.productoId() ? 1 : 0),
   );
+
+  protected readonly opcionesPeriodo: readonly OpcionSelector[] = [
+    { valor: 'todo', texto: 'Cualquier fecha' },
+    { valor: 'semana', texto: 'Esta semana' },
+    { valor: 'mes', texto: 'Este mes' },
+    { valor: 'mes-anterior', texto: 'Mes anterior' },
+    { valor: 'anio', texto: 'Este año' },
+    { valor: 'proximas', texto: 'De hoy en adelante' },
+  ];
+
+  protected readonly opcionesProducto = computed<OpcionSelector[]>(() => [
+    { valor: '', texto: 'Con cualquier producto' },
+    ...this.store.productos().map((p) => ({ valor: p.id, texto: `Con «${p.nombre}»` })),
+  ]);
 
   protected quitarFiltros(): void {
     this.estado.set('todas');

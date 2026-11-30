@@ -15,6 +15,7 @@ import { formatearEuros } from '../../shared/formato.pipes';
 import { Precio } from '../../shared/precio';
 import { Icono } from '../../shared/icono';
 import { Modal } from '../../shared/modal';
+import { OpcionSelector, Selector } from '../../shared/selector';
 
 /** Valor de los selectores para los productos sin categoría o sin subcategoría. */
 const NINGUNA = '__ninguna__';
@@ -33,40 +34,39 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
  */
 @Component({
   selector: 'app-elegir-productos',
-  imports: [Modal, Precio, RouterLink, FormsModule, Icono],
+  imports: [Modal, Precio, RouterLink, FormsModule, Icono, Selector],
   template: `
     <app-modal titulo="Productos de la lista" (cerrar)="cerrar.emit()">
       <div class="modal-contenido">
         @if (comercioId()) {
-          <p class="ayuda elegir-comercio-filtro">Solo productos de {{ store.comercio(comercioId())?.nombre }}.</p>
+          <p class="ayuda elegir-comercio-filtro">
+            Solo productos de {{ store.comercio(comercioId())?.nombre }}.
+          </p>
         }
         @if (base().length) {
           <div class="fila-campos">
-            <label class="campo">
+            <div class="campo">
               <span>Categoría</span>
-              <select (change)="elegirCategoria($any($event.target).value)" autofocus>
-                <option value="" disabled [selected]="!categoria()">— Elige una categoría —</option>
-                @for (c of store.categorias(); track c.id) {
-                  <option [value]="c.id" [disabled]="!cuantos(c.id)" [selected]="categoria() === c.id">{{ c.nombre }} ({{ cuantos(c.id) }})</option>
-                }
-                @if (sinCategoria()) {
-                  <option [value]="ninguna" [selected]="categoria() === ninguna">Sin categoría ({{ sinCategoria() }})</option>
-                }
-              </select>
-            </label>
-            <label class="campo">
+              <app-selector
+                etiqueta="Categoría"
+                vacio="— Elige una categoría —"
+                [autofoco]="true"
+                [opciones]="opcionesCategoria()"
+                [ngModel]="categoria()"
+                (ngModelChange)="elegirCategoria($event ?? '')"
+              />
+            </div>
+            <div class="campo">
               <span>Subcategoría</span>
-              <select [disabled]="!categoria() || categoria() === ninguna"
-                      (change)="subcategoria.set($any($event.target).value)">
-                <option value="" disabled [selected]="!subcategoria()">— Elige una subcategoría —</option>
-                @for (s of subcategorias(); track s.id) {
-                  <option [value]="s.id" [disabled]="!cuantos(s.id)" [selected]="subcategoria() === s.id">{{ s.nombre }} ({{ cuantos(s.id) }})</option>
-                }
-                @if (sinSubcategoria()) {
-                  <option [value]="ninguna" [selected]="subcategoria() === ninguna">Sin subcategoría ({{ sinSubcategoria() }})</option>
-                }
-              </select>
-            </label>
+              <app-selector
+                etiqueta="Subcategoría"
+                vacio="— Elige una subcategoría —"
+                [opciones]="opcionesSubcategoria()"
+                [deshabilitado]="!categoria() || categoria() === ninguna"
+                [ngModel]="subcategoria()"
+                (ngModelChange)="subcategoria.set($event ?? '')"
+              />
+            </div>
           </div>
 
           @if (delGrupo(); as grupo) {
@@ -74,20 +74,31 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
               <header class="elegir-comercio">
                 <label class="buscador elegir-filtro">
                   <app-icono nombre="buscar" />
-                  <input type="search" placeholder="Filtrar por nombre" aria-label="Filtrar por nombre"
-                         [ngModel]="filtro()" (ngModelChange)="filtro.set($event)" />
+                  <input
+                    type="search"
+                    placeholder="Filtrar por nombre"
+                    aria-label="Filtrar por nombre"
+                    [ngModel]="filtro()"
+                    (ngModelChange)="filtro.set($event)"
+                  />
                 </label>
-                <label class="selector-orden" title="Ordenar de menor a mayor">
+                <div class="selector-orden" title="Ordenar de menor a mayor">
                   <app-icono nombre="ordenar" />
-                  <select aria-label="Ordenar por" [ngModel]="orden()" (ngModelChange)="orden.set($event)">
-                    @for (o of ordenes; track o.valor) {
-                      <option [value]="o.valor">{{ o.texto }}</option>
-                    }
-                  </select>
-                </label>
+                  <app-selector
+                    etiqueta="Ordenar por"
+                    [opciones]="opcionesOrden()"
+                    [ngModel]="orden()"
+                    (ngModelChange)="orden.set($any($event))"
+                  />
+                </div>
               </header>
               @for (p of visibles(); track p.id) {
-                <button type="button" class="elegir-producto" title="Añadir a la lista" (click)="anadir(p)">
+                <button
+                  type="button"
+                  class="elegir-producto"
+                  title="Añadir a la lista"
+                  (click)="anadir(p)"
+                >
                   <span class="celda-nombre">
                     <span>{{ p.nombre }}</span>
                     <span class="texto-suave detalle">{{ detalle(p) }}</span>
@@ -95,7 +106,9 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
                   <span class="elegir-precio num">
                     <app-precio [producto]="p" />
                     @if (referencia(p); as ref) {
-                      <span class="texto-suave detalle" [class.negrita]="orden() !== 'nombre'">{{ ref }}</span>
+                      <span class="texto-suave detalle" [class.negrita]="orden() !== 'nombre'">{{
+                        ref
+                      }}</span>
                     }
                   </span>
                 </button>
@@ -111,7 +124,11 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
             </section>
           } @else {
             <p class="texto-suave elegir-pista">
-              {{ categoria() ? 'Elige una subcategoría para ver sus productos.' : 'Elige una categoría y una subcategoría para ver sus productos.' }}
+              {{
+                categoria()
+                  ? 'Elige una subcategoría para ver sus productos.'
+                  : 'Elige una categoría y una subcategoría para ver sus productos.'
+              }}
             </p>
           }
         } @else {
@@ -152,7 +169,9 @@ export class ElegirProductos implements OnInit {
   /** Orden de los productos: por nombre o por un precio de referencia, de menor a mayor. */
   protected readonly orden = signal<OrdenProductos>(ultima.orden);
 
-  protected readonly subcategorias = computed(() => this.store.categoria(this.categoria())?.subcategorias ?? []);
+  protected readonly subcategorias = computed(
+    () => this.store.categoria(this.categoria())?.subcategorias ?? [],
+  );
   /** Los productos entre los que se elige: todos o los del comercio. */
   protected readonly base = computed(() => {
     const c = this.comercioId();
@@ -166,10 +185,40 @@ export class ElegirProductos implements OnInit {
     }
     return n;
   });
-  protected readonly sinCategoria = computed(() => this.base().filter((p) => !p.categoriaId).length);
+  protected readonly sinCategoria = computed(
+    () => this.base().filter((p) => !p.categoriaId).length,
+  );
   /** Productos de la categoría elegida que no tienen subcategoría. */
   protected readonly sinSubcategoria = computed(
     () => this.base().filter((p) => p.categoriaId === this.categoria() && !p.subcategoriaId).length,
+  );
+
+  protected readonly opcionesCategoria = computed<OpcionSelector[]>(() => {
+    const opciones: OpcionSelector[] = this.store.categorias().map((c) => ({
+      valor: c.id,
+      texto: `${c.nombre} (${this.cuantos(c.id)})`,
+      deshabilitada: !this.cuantos(c.id),
+    }));
+    if (this.sinCategoria()) {
+      opciones.push({ valor: NINGUNA, texto: `Sin categoría (${this.sinCategoria()})` });
+    }
+    return opciones;
+  });
+
+  protected readonly opcionesSubcategoria = computed<OpcionSelector[]>(() => {
+    const opciones: OpcionSelector[] = this.subcategorias().map((s) => ({
+      valor: s.id,
+      texto: `${s.nombre} (${this.cuantos(s.id)})`,
+      deshabilitada: !this.cuantos(s.id),
+    }));
+    if (this.sinSubcategoria()) {
+      opciones.push({ valor: NINGUNA, texto: `Sin subcategoría (${this.sinSubcategoria()})` });
+    }
+    return opciones;
+  });
+
+  protected readonly opcionesOrden = computed<OpcionSelector[]>(() =>
+    this.ordenes.map((o) => ({ valor: o.valor, texto: o.texto })),
   );
 
   /** Productos que ya están en la lista (al día: se añaden desde aquí). */
@@ -178,29 +227,42 @@ export class ElegirProductos implements OnInit {
   );
 
   /** Cuántos productos de la subcategoría elegida están ya en la lista. */
-  protected readonly seleccionados = computed(() => this.delGrupo()?.filter((p) => this.enLista().has(p.id)).length ?? 0);
+  protected readonly seleccionados = computed(
+    () => this.delGrupo()?.filter((p) => this.enLista().has(p.id)).length ?? 0,
+  );
 
   /** Los que se muestran: los que faltan en la lista y cumplen el filtro. */
   protected readonly visibles = computed(() => {
     const t = normalizar(this.filtro());
-    return (this.delGrupo() ?? []).filter((p) => !this.enLista().has(p.id) && (!t || normalizar(p.nombre).includes(t)));
+    return (this.delGrupo() ?? []).filter(
+      (p) => !this.enLista().has(p.id) && (!t || normalizar(p.nombre).includes(t)),
+    );
   });
 
   /** Todos los productos de la subcategoría elegida, ordenados (null mientras falte elegir). */
   protected readonly delGrupo = computed(() => {
     const c = this.categoria();
     const s = this.subcategoria();
-    if (c === NINGUNA) return ordenarProductos(this.base().filter((p) => !p.categoriaId), this.orden());
+    if (c === NINGUNA)
+      return ordenarProductos(
+        this.base().filter((p) => !p.categoriaId),
+        this.orden(),
+      );
     if (!c || !s) return null;
-    const productos = this.base()
-      .filter((p) => p.categoriaId === c && (s === NINGUNA ? !p.subcategoriaId : p.subcategoriaId === s));
+    const productos = this.base().filter(
+      (p) => p.categoriaId === c && (s === NINGUNA ? !p.subcategoriaId : p.subcategoriaId === s),
+    );
     return ordenarProductos(productos, this.orden());
   });
 
   constructor() {
     // Se recuerda la elección para la próxima vez que se abra la ventana.
     effect(() => {
-      ultima = { categoria: this.categoria(), subcategoria: this.subcategoria(), orden: this.orden() };
+      ultima = {
+        categoria: this.categoria(),
+        subcategoria: this.subcategoria(),
+        orden: this.orden(),
+      };
     });
   }
 
@@ -208,7 +270,10 @@ export class ElegirProductos implements OnInit {
     // Se retoma la última elección si sigue existiendo.
     if (ultima.categoria === NINGUNA || this.store.categoria(ultima.categoria)) {
       this.elegirCategoria(ultima.categoria);
-      if (ultima.subcategoria === NINGUNA || this.store.subcategoria(ultima.categoria, ultima.subcategoria)) {
+      if (
+        ultima.subcategoria === NINGUNA ||
+        this.store.subcategoria(ultima.categoria, ultima.subcategoria)
+      ) {
         this.subcategoria.set(ultima.subcategoria);
       }
     }
@@ -216,7 +281,9 @@ export class ElegirProductos implements OnInit {
 
   /** «8 ud · 0,5 kg · Mercadona» */
   protected detalle(p: Producto): string {
-    return [describirFormato(p), this.store.comercio(p.comercioId)?.nombre ?? ''].filter((t) => t).join(' · ');
+    return [describirFormato(p), this.store.comercio(p.comercioId)?.nombre ?? '']
+      .filter((t) => t)
+      .join(' · ');
   }
 
   /**
@@ -250,7 +317,9 @@ export class ElegirProductos implements OnInit {
   protected elegirCategoria(id: string): void {
     this.categoria.set(id);
     const opciones = [
-      ...this.subcategorias().filter((s) => this.cuantos(s.id)).map((s) => s.id),
+      ...this.subcategorias()
+        .filter((s) => this.cuantos(s.id))
+        .map((s) => s.id),
       ...(this.sinSubcategoria() ? [NINGUNA] : []),
     ];
     this.subcategoria.set(opciones.length === 1 ? opciones[0] : '');

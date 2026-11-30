@@ -1,5 +1,6 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { OpcionSelector, Selector } from './selector';
 
 /**
  * Campo de una medida (peso, volumen…): la cantidad y su unidad dentro de un mismo borde, como un
@@ -7,16 +8,25 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
  */
 @Component({
   selector: 'app-campo-medida',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Selector],
   template: `
     <span class="campo-medida" [class.invalido]="invalido()">
-      <input type="number" min="0" step="any" inputmode="decimal" class="sin-flechas"
-             [formControl]="valor()" [attr.aria-label]="etiqueta()" />
-      <select [formControl]="unidad()" [attr.aria-label]="'Unidad de ' + etiqueta().toLowerCase()">
-        @for (u of unidades(); track u) {
-          <option [value]="u">{{ u }}</option>
-        }
-      </select>
+      <input
+        type="number"
+        min="0"
+        step="any"
+        inputmode="decimal"
+        class="sin-flechas"
+        [formControl]="valor()"
+        [attr.aria-label]="etiqueta()"
+      />
+      <app-selector
+        class="unidad"
+        [sinBorde]="true"
+        [formControl]="unidad()"
+        [etiqueta]="'Unidad de ' + etiqueta().toLowerCase()"
+        [opciones]="opcionesUnidad()"
+      />
     </span>
   `,
   styles: `
@@ -40,29 +50,21 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
         border-color: var(--negativo);
       }
 
-      input,
-      select {
+      input {
+        flex: 1;
+        min-width: 0;
         border: 0;
-        border-radius: 0;
+        border-radius: 6px 0 0 6px;
         background: none;
         box-shadow: none;
       }
 
-      input {
-        flex: 1;
-        min-width: 0;
-        border-radius: 6px 0 0 6px;
-      }
-
-      select {
+      .unidad {
         flex-shrink: 0;
         width: auto;
-        padding-inline: 6px 4px;
         border-left: 1px solid var(--borde);
         border-radius: 0 6px 6px 0;
         background: #f8f9fb;
-        color: var(--texto-suave);
-        cursor: pointer;
       }
     }
   `,
@@ -74,4 +76,7 @@ export class CampoMedida {
   /** Nombre de la medida, para la accesibilidad («Peso», «Volumen»). */
   readonly etiqueta = input.required<string>();
   readonly invalido = input(false);
+  protected readonly opcionesUnidad = computed<OpcionSelector[]>(() =>
+    this.unidades().map((u) => ({ valor: u, texto: u })),
+  );
 }

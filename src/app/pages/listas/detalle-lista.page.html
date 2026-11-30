@@ -3,7 +3,12 @@
     <div class="cabecera-texto">
       <div class="titulo-con-atras">
         <app-boton-menu />
-        <a class="btn-atras" routerLink="/" title="Volver a las listas" aria-label="Volver a las listas">
+        <a
+          class="btn-atras"
+          routerLink="/"
+          title="Volver a las listas"
+          aria-label="Volver a las listas"
+        >
           <app-icono nombre="atras" />
         </a>
         <h1>{{ l.nombre }}</h1>
@@ -22,15 +27,29 @@
       @if (l.cerrada) {
         <button type="button" class="btn" (click)="cerrar(false)">Reabrir</button>
       } @else {
-        <button type="button" class="btn btn-primario" [disabled]="!l.elementos.length" (click)="cerrar(true)">
+        <button
+          type="button"
+          class="btn btn-primario"
+          [disabled]="!l.elementos.length"
+          (click)="cerrar(true)"
+        >
           <app-icono nombre="confirmar" /> Hecha
         </button>
       }
-      <button type="button" class="btn-icono accion-repetir" title="Repetir lista (una nueva con los mismos productos)"
-              (click)="editando.set('duplicar')">
+      <button
+        type="button"
+        class="btn-icono accion-repetir"
+        title="Repetir lista (una nueva con los mismos productos)"
+        (click)="editando.set('duplicar')"
+      >
         <app-icono nombre="repetir" />
       </button>
-      <button type="button" class="btn-icono accion-editar" title="Editar nombre, fecha y notas" (click)="editando.set('editar')">
+      <button
+        type="button"
+        class="btn-icono accion-editar"
+        title="Editar nombre, fecha y notas"
+        (click)="editando.set('editar')"
+      >
         <app-icono nombre="editar" />
       </button>
       <button type="button" class="btn-icono peligro" title="Borrar lista" (click)="borrar()">
@@ -57,26 +76,35 @@
         <span class="dato-etiqueta">Productos</span>
         <span class="dato-valor">{{ r.comprados }} / {{ r.elementos }}</span>
       </div>
-      <label class="filtro-comercio">
+      <div class="filtro-comercio">
         <app-icono nombre="tienda" />
-        <select aria-label="Comercio" [ngModel]="comercio()" (ngModelChange)="comercio.set($event)">
-          <option value="">Todos los comercios</option>
-          @for (c of store.comercios(); track c.id) {
-            <option [value]="c.id">{{ c.nombre }}</option>
-          }
-        </select>
-      </label>
+        <app-selector
+          etiqueta="Comercio"
+          [opciones]="opcionesComercio()"
+          [ngModel]="comercio()"
+          (ngModelChange)="comercio.set($event ?? '')"
+        />
+      </div>
     </div>
   }
 
   @if (!l.cerrada) {
     <div class="alta-elemento">
-      <app-buscador-producto [enLista]="enLista()" [comercioId]="comercio()" (elegido)="anadir($event)"
-                             (crear)="nuevoProducto.set($event)" />
+      <app-buscador-producto
+        [enLista]="enLista()"
+        [comercioId]="comercio()"
+        (elegido)="anadir($event)"
+        (crear)="nuevoProducto.set($event)"
+      />
       <button type="button" class="btn" (click)="eligiendo.set(true)">
         <app-icono nombre="lista" /> Elegir productos
       </button>
-      <button type="button" class="btn" title="Crear un producto y añadirlo a la lista" (click)="nuevoProducto.set('')">
+      <button
+        type="button"
+        class="btn"
+        title="Crear un producto y añadirlo a la lista"
+        (click)="nuevoProducto.set('')"
+      >
         <app-icono nombre="nuevo" /> Nuevo producto
       </button>
     </div>
@@ -95,8 +123,16 @@
       </div>
       @for (e of ordenados(); track e.id) {
         <div class="fila fila-elemento" [class.comprado]="e.comprado">
-          <label class="casilla-elemento" [title]="e.comprado ? 'Desmarcar' : 'Marcar como comprado'">
-            <input type="checkbox" [checked]="e.comprado" [disabled]="l.cerrada" (change)="marcar(e)" />
+          <label
+            class="casilla-elemento"
+            [title]="e.comprado ? 'Desmarcar' : 'Marcar como comprado'"
+          >
+            <input
+              type="checkbox"
+              [checked]="e.comprado"
+              [disabled]="l.cerrada"
+              (change)="marcar(e)"
+            />
             <span class="celda-nombre">
               <span class="nombre-elemento">{{ e.producto.nombre }}</span>
               <span class="texto-suave detalle solo-escritorio">{{ medidas(e.producto) }}</span>
@@ -114,12 +150,26 @@
           </div>
           <div class="selector-unidades" [class.solo-lectura]="l.cerrada">
             @if (!l.cerrada) {
-              <button type="button" class="btn-icono" title="Una menos" [disabled]="e.unidades <= 1" (click)="unidades(e, -1)">
+              <button
+                type="button"
+                class="btn-icono"
+                title="Una menos"
+                [disabled]="e.unidades <= 1"
+                (click)="unidades(e, -1)"
+              >
                 <app-icono nombre="menos" />
               </button>
             }
-            <input type="number" min="1" step="1" aria-label="Unidades" class="sin-flechas" [value]="e.unidades"
-                   [readOnly]="l.cerrada" (change)="escribirUnidades(e, $any($event.target).value)" />
+            <input
+              type="number"
+              min="1"
+              step="1"
+              aria-label="Unidades"
+              class="sin-flechas"
+              [value]="e.unidades"
+              [readOnly]="l.cerrada"
+              (change)="escribirUnidades(e, $any($event.target).value)"
+            />
             @if (!l.cerrada) {
               <button type="button" class="btn-icono" title="Una más" (click)="unidades(e, 1)">
                 <app-icono nombre="nuevo" />
@@ -136,7 +186,9 @@
             }
           </div>
           <div class="celda-precio num" [appTooltip]="tooltipPrecios(e)">
-            <span class="importe" [class.precio-rebajado]="a.importe">{{ e.subtotal | euros }}</span>
+            <span class="importe" [class.precio-rebajado]="a.importe">{{
+              e.subtotal | euros
+            }}</span>
             @if (a.importe) {
               <span class="detalle">
                 <s class="texto-suave">{{ a.sinDescuento | euros }}</s>
@@ -146,10 +198,20 @@
           </div>
           <div class="celda-acciones">
             @if (!l.cerrada) {
-              <button type="button" class="btn-icono accion-editar" title="Modificar el producto" (click)="editandoProducto.set(e.producto)">
+              <button
+                type="button"
+                class="btn-icono accion-editar"
+                title="Modificar el producto"
+                (click)="editandoProducto.set(e.producto)"
+              >
                 <app-icono nombre="editar" />
               </button>
-              <button type="button" class="btn-icono peligro" title="Quitar de la lista" (click)="quitar(e)">
+              <button
+                type="button"
+                class="btn-icono peligro"
+                title="Quitar de la lista"
+                (click)="quitar(e)"
+              >
                 <app-icono nombre="borrar" />
               </button>
             }
@@ -162,8 +224,13 @@
       <div class="vacio-icono"><app-icono nombre="cesta" /></div>
       <h2>La lista está vacía</h2>
       @if (store.productos().length) {
-        <p>Asígnale productos: escribe arriba el nombre de uno o pulsa «Elegir productos» para verlos todos.</p>
-        <button type="button" class="btn btn-primario" (click)="eligiendo.set(true)">Elegir productos</button>
+        <p>
+          Asígnale productos: escribe arriba el nombre de uno o pulsa «Elegir productos» para verlos
+          todos.
+        </p>
+        <button type="button" class="btn btn-primario" (click)="eligiendo.set(true)">
+          Elegir productos
+        </button>
       } @else {
         <p>Aún no hay productos. Créalos dentro de su comercio y después asígnalos a esta lista.</p>
         <a class="btn btn-primario" routerLink="/comercios">Ir a Comercios</a>
@@ -172,17 +239,29 @@
   }
 
   @if (editando(); as modo) {
-    <app-lista-form [lista]="l" [modo]="modo" (cerrar)="editando.set(null)" (guardar)="guardarDatos($event)" />
+    <app-lista-form
+      [lista]="l"
+      [modo]="modo"
+      (cerrar)="editando.set(null)"
+      (guardar)="guardarDatos($event)"
+    />
   }
 
   @if (editandoProducto(); as p) {
-    <app-producto-form [producto]="p" (cerrar)="editandoProducto.set(null)" (guardado)="alEditarProducto()" />
+    <app-producto-form
+      [producto]="p"
+      (cerrar)="editandoProducto.set(null)"
+      (guardado)="alEditarProducto()"
+    />
   }
 
   @if (nuevoProducto() !== null) {
-    <app-producto-form [inicial]="{ nombre: nuevoProducto()!, comercioId: comercio() || undefined }" [elegirComercioSiempre]="true"
-                       (cerrar)="nuevoProducto.set(null)"
-                       (guardado)="alCrearProducto($event)" />
+    <app-producto-form
+      [inicial]="{ nombre: nuevoProducto()!, comercioId: comercio() || undefined }"
+      [elegirComercioSiempre]="true"
+      (cerrar)="nuevoProducto.set(null)"
+      (guardado)="alCrearProducto($event)"
+    />
   }
 
   @if (eligiendo()) {

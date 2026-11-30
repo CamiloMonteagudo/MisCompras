@@ -18,19 +18,32 @@
 </header>
 
 @if (store.productos().length) {
-  <button
-    type="button"
-    class="boton-filtros"
-    [attr.aria-expanded]="filtrosAbiertos()"
-    aria-controls="filtros-productos"
-    (click)="filtrosAbiertos.set(!filtrosAbiertos())"
-  >
-    <app-icono nombre="filtro" />
-    Filtros
-    @if (numFiltros(); as n) {
-      <span class="contador-filtros">{{ n }}</span>
+  <div class="linea-filtros">
+    <button
+      type="button"
+      class="boton-filtros"
+      [attr.aria-expanded]="filtrosAbiertos()"
+      aria-controls="filtros-productos"
+      (click)="filtrosAbiertos.set(!filtrosAbiertos())"
+    >
+      <app-icono nombre="filtro" />
+      Filtros
+      @if (numFiltros(); as n) {
+        <span class="contador-filtros">{{ n }}</span>
+      }
+    </button>
+    @if (hayFiltro()) {
+      <button
+        type="button"
+        class="boton-filtros boton-quitar-filtros"
+        title="Quitar todos los filtros"
+        (click)="quitarFiltros()"
+      >
+        <app-icono nombre="cerrar" />
+        Quitar filtros
+      </button>
     }
-  </button>
+  </div>
 
   <div id="filtros-productos" class="barra-filtros plegable" [class.abierta]="filtrosAbiertos()">
     <label class="buscador">
@@ -43,36 +56,24 @@
         (ngModelChange)="busqueda.set($event)"
       />
     </label>
-    <select
-      aria-label="Comercio"
+    <app-selector
+      etiqueta="Comercio"
+      [opciones]="opcionesComercio()"
       [ngModel]="comercio() ?? ''"
-      (ngModelChange)="elegirComercio($event)"
-    >
-      <option value="">Todos los comercios</option>
-      @for (c of store.comercios(); track c.id) {
-        <option [value]="c.id">{{ c.nombre }}</option>
-      }
-    </select>
-    <select
-      aria-label="Categoría"
+      (ngModelChange)="elegirComercio($event ?? '')"
+    />
+    <app-selector
+      etiqueta="Categoría"
+      [opciones]="opcionesCategoria()"
       [ngModel]="categoria() ?? ''"
-      (ngModelChange)="elegirCategoria($event)"
-    >
-      <option value="">Todas las categorías</option>
-      @for (c of store.categorias(); track c.id) {
-        <option [value]="c.id">{{ c.nombre }}</option>
-        @for (s of c.subcategorias; track s.id) {
-          <option [value]="s.id">&nbsp;&nbsp;&nbsp;{{ c.nombre }} › {{ s.nombre }}</option>
-        }
-      }
-      <option [value]="sinCategoria">Sin categoría</option>
-    </select>
-    <select aria-label="Caducidad" [ngModel]="caducidad()" (ngModelChange)="caducidad.set($event)">
-      <option value="todas">Cualquier caducidad</option>
-      <option value="proximos">Caducan en {{ diasAviso }} días</option>
-      <option value="caducados">Caducados</option>
-      <option value="sin-fecha">Sin fecha de caducidad</option>
-    </select>
+      (ngModelChange)="elegirCategoria($event ?? '')"
+    />
+    <app-selector
+      etiqueta="Caducidad"
+      [opciones]="opcionesCaducidad()"
+      [ngModel]="caducidad()"
+      (ngModelChange)="caducidad.set($any($event))"
+    />
   </div>
 
   <app-tabla-productos [productos]="filtrados()">

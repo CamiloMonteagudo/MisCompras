@@ -1,6 +1,7 @@
-import { Component, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, input, output, signal, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Icono } from './icono';
+import { OpcionSelector, Selector } from './selector';
 
 /**
  * Lista desplegable con un botón «+» para crear una opción nueva sin salir del formulario: el
@@ -9,29 +10,45 @@ import { Icono } from './icono';
  */
 @Component({
   selector: 'app-selector-con-alta',
-  imports: [ReactiveFormsModule, Icono],
+  imports: [ReactiveFormsModule, Icono, Selector],
   template: `
     @if (creando()) {
       <span class="alta">
-        <input #nombre maxlength="40" [placeholder]="'Nueva ' + etiqueta().toLowerCase()"
-               [attr.aria-label]="'Nombre de la nueva ' + etiqueta().toLowerCase()"
-               (keydown.enter)="$event.preventDefault(); aceptar(nombre.value)"
-               (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); creando.set(false)" />
-        <button type="button" class="btn-icono accion-anadir" title="Crear" (click)="aceptar(nombre.value)">
+        <input
+          #nombre
+          maxlength="40"
+          [placeholder]="'Nueva ' + etiqueta().toLowerCase()"
+          [attr.aria-label]="'Nombre de la nueva ' + etiqueta().toLowerCase()"
+          (keydown.enter)="$event.preventDefault(); aceptar(nombre.value)"
+          (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); creando.set(false)"
+        />
+        <button
+          type="button"
+          class="btn-icono accion-anadir"
+          title="Crear"
+          (click)="aceptar(nombre.value)"
+        >
           <app-icono nombre="confirmar" />
         </button>
-        <button type="button" class="btn-icono" title="Cancelar" (click)="creando.set(false)">✕</button>
+        <button type="button" class="btn-icono" title="Cancelar" (click)="creando.set(false)">
+          ✕
+        </button>
       </span>
     } @else {
       <span class="alta">
-        <select [formControl]="control()" [attr.aria-label]="etiqueta()">
-          <option [ngValue]="null">{{ vacio() }}</option>
-          @for (o of opciones(); track o.id) {
-            <option [ngValue]="o.id">{{ o.nombre }}</option>
-          }
-        </select>
-        <button type="button" class="btn-icono accion-anadir" [title]="'Nueva ' + etiqueta().toLowerCase()"
-                [disabled]="control().disabled" (click)="abrir()">
+        <app-selector
+          [formControl]="control()"
+          [etiqueta]="etiqueta()"
+          [vacio]="vacio()"
+          [opciones]="opcionesSelector()"
+        />
+        <button
+          type="button"
+          class="btn-icono accion-anadir"
+          [title]="'Nueva ' + etiqueta().toLowerCase()"
+          [disabled]="control().disabled"
+          (click)="abrir()"
+        >
           <app-icono nombre="nuevo" />
         </button>
       </span>
@@ -48,7 +65,7 @@ import { Icono } from './icono';
       gap: 2px;
 
       input,
-      select {
+      app-selector {
         flex: 1;
         min-width: 0;
       }
@@ -78,6 +95,9 @@ export class SelectorConAlta {
   readonly crear = output<string>();
 
   protected readonly creando = signal(false);
+  protected readonly opcionesSelector = computed<OpcionSelector[]>(() =>
+    this.opciones().map((o) => ({ valor: o.id, texto: o.nombre })),
+  );
   private readonly nombre = viewChild<ElementRef<HTMLInputElement>>('nombre');
 
   protected abrir(): void {

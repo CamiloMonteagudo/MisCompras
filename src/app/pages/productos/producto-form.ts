@@ -1,9 +1,21 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { merge } from 'rxjs';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { DatosStore } from '../../core/datos.store';
-import { DatosProducto, Descuentos, Producto, UNIDADES_PESO, UNIDADES_VOLUMEN } from '../../core/modelos';
+import {
+  DatosProducto,
+  Descuentos,
+  Producto,
+  UNIDADES_PESO,
+  UNIDADES_VOLUMEN,
+} from '../../core/modelos';
 import {
   aCentimos,
   aEuros,
@@ -19,11 +31,14 @@ import { EurosPipe } from '../../shared/formato.pipes';
 import { CampoMedida } from '../../shared/campo-medida';
 import { Icono } from '../../shared/icono';
 import { Modal } from '../../shared/modal';
+import { OpcionSelector, Selector } from '../../shared/selector';
 import { SelectorConAlta } from '../../shared/selector-con-alta';
 
 /** Hace falta al menos la cantidad, el peso o el volumen (para el precio de referencia). */
 const algunaMedida = (g: AbstractControl): ValidationErrors | null =>
-  ['cantidad', 'peso', 'volumen'].some((c) => Number(g.get(c)?.value) > 0) ? null : { sinMedida: true };
+  ['cantidad', 'peso', 'volumen'].some((c) => Number(g.get(c)?.value) > 0)
+    ? null
+    : { sinMedida: true };
 
 /** Descuentos activos: valores en rango y, en el lote, más unidades que se llevan que se pagan. */
 const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
@@ -37,9 +52,18 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
   }
   const lleva = v('dtoLoteLleva');
   const paga = v('dtoLotePaga');
-  if (v('dtoLoteActivo') && (g.get('dtoLoteLleva')?.invalid || g.get('dtoLotePaga')?.invalid || vacio(lleva) ||
-      vacio(paga) || Number(lleva) <= Number(paga))) {
-    return { descuentos: 'En «Precio de… por…», las unidades que te llevas deben ser más que las que pagas (p. ej. 3 por 2).' };
+  if (
+    v('dtoLoteActivo') &&
+    (g.get('dtoLoteLleva')?.invalid ||
+      g.get('dtoLotePaga')?.invalid ||
+      vacio(lleva) ||
+      vacio(paga) ||
+      Number(lleva) <= Number(paga))
+  ) {
+    return {
+      descuentos:
+        'En «Precio de… por…», las unidades que te llevas deben ser más que las que pagas (p. ej. 3 por 2).',
+    };
   }
   return null;
 };
@@ -58,14 +82,19 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
  */
 @Component({
   selector: 'app-producto-form',
-  imports: [Modal, ReactiveFormsModule, EurosPipe, CampoMedida, SelectorConAlta, Icono],
+  imports: [Modal, ReactiveFormsModule, EurosPipe, CampoMedida, Selector, SelectorConAlta, Icono],
   template: `
     <app-modal [titulo]="titulo()" (cerrar)="cerrar.emit()">
       <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="modal-contenido">
           <label class="campo">
             <span>Nombre</span>
-            <input formControlName="nombre" maxlength="80" autofocus placeholder="Ej.: Croquetas de jamón" />
+            <input
+              formControlName="nombre"
+              maxlength="80"
+              autofocus
+              placeholder="Ej.: Croquetas de jamón"
+            />
             @if (enviado() && form.controls.nombre.invalid) {
               <small class="error">El nombre es obligatorio.</small>
             }
@@ -74,26 +103,37 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
           <div class="fila-campos" [class.una-columna]="!producto() && !elegirComercio()">
             <label class="campo">
               <span>Precio (€)</span>
-              <input type="number" min="0" step="0.01" inputmode="decimal" formControlName="precio"
-                     placeholder="Precio del producto completo" />
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                formControlName="precio"
+                placeholder="Precio del producto completo"
+              />
               @if (enviado() && form.controls.precio.invalid) {
                 <small class="error">Indica el precio (mayor que 0).</small>
               }
             </label>
             @if (producto()) {
-              <label class="campo">
+              <div class="campo">
                 <span>Comercio</span>
-                <select formControlName="comercioId">
-                  @for (c of store.comercios(); track c.id) {
-                    <option [ngValue]="c.id">{{ c.nombre }}</option>
-                  }
-                </select>
-              </label>
+                <app-selector
+                  etiqueta="Comercio"
+                  [opciones]="opcionesComercio()"
+                  [formControl]="form.controls.comercioId"
+                />
+              </div>
             } @else if (elegirComercio()) {
               <div class="campo">
                 <span>Comercio</span>
-                <app-selector-con-alta etiqueta="Comercio" vacio="— Elige un comercio —" [control]="form.controls.comercioId"
-                                       [opciones]="store.comercios()" (crear)="crearComercio($event)" />
+                <app-selector-con-alta
+                  etiqueta="Comercio"
+                  vacio="— Elige un comercio —"
+                  [control]="form.controls.comercioId"
+                  [opciones]="store.comercios()"
+                  (crear)="crearComercio($event)"
+                />
                 @if (enviado() && form.controls.comercioId.invalid) {
                   <small class="error">Elige el comercio (o créalo con +).</small>
                 }
@@ -105,20 +145,38 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
           <div class="fila-medidas">
             <label class="campo">
               <span>Cantidad <em>(opcional)</em></span>
-              <input type="number" min="1" step="1" inputmode="numeric" class="sin-flechas" formControlName="cantidad"
-                     placeholder="Unidades" />
+              <input
+                type="number"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                class="sin-flechas"
+                formControlName="cantidad"
+                placeholder="Unidades"
+              />
               @if (enviado() && form.controls.cantidad.invalid) {
                 <small class="error">Un entero, 1 o más.</small>
               } @else if (form.controls.cantidad.disabled) {
-                <small class="ayuda">La del descuento{{ referencias().unidad != null ? ' · ' + (referencias().unidad! | euros) + '/ud' : '' }}</small>
+                <small class="ayuda"
+                  >La del descuento{{
+                    referencias().unidad != null
+                      ? ' · ' + (referencias().unidad! | euros) + '/ud'
+                      : ''
+                  }}</small
+                >
               } @else if (referencias().unidad != null) {
                 <small class="ayuda">{{ referencias().unidad | euros }}/ud</small>
               }
             </label>
             <div class="campo">
               <span>Peso <em>(opcional)</em></span>
-              <app-campo-medida etiqueta="Peso" [valor]="form.controls.peso" [unidad]="form.controls.unidadPeso"
-                                [unidades]="unidadesPeso" [invalido]="enviado() && form.controls.peso.invalid" />
+              <app-campo-medida
+                etiqueta="Peso"
+                [valor]="form.controls.peso"
+                [unidad]="form.controls.unidadPeso"
+                [unidades]="unidadesPeso"
+                [invalido]="enviado() && form.controls.peso.invalid"
+              />
               @if (enviado() && form.controls.peso.invalid) {
                 <small class="error">Mayor que 0.</small>
               } @else if (referencias().kilo != null) {
@@ -127,8 +185,13 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
             </div>
             <div class="campo">
               <span>Volumen <em>(opcional)</em></span>
-              <app-campo-medida etiqueta="Volumen" [valor]="form.controls.volumen" [unidad]="form.controls.unidadVolumen"
-                                [unidades]="unidadesVolumen" [invalido]="enviado() && form.controls.volumen.invalid" />
+              <app-campo-medida
+                etiqueta="Volumen"
+                [valor]="form.controls.volumen"
+                [unidad]="form.controls.unidadVolumen"
+                [unidades]="unidadesVolumen"
+                [invalido]="enviado() && form.controls.volumen.invalid"
+              />
               @if (enviado() && form.controls.volumen.invalid) {
                 <small class="error">Mayor que 0.</small>
               } @else if (referencias().litro != null) {
@@ -137,48 +200,97 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
             </div>
           </div>
           @if (enviado() && form.hasError('sinMedida')) {
-            <small class="error error-medidas">Indica al menos la cantidad, el peso o el volumen.</small>
+            <small class="error error-medidas"
+              >Indica al menos la cantidad, el peso o el volumen.</small
+            >
           } @else {
-            <small class="ayuda error-medidas">Al menos uno de los tres, para comparar precios (por unidad, kilo o litro).</small>
+            <small class="ayuda error-medidas"
+              >Al menos uno de los tres, para comparar precios (por unidad, kilo o litro).</small
+            >
           }
 
           <!-- Descuentos: plegados por defecto; se pueden combinar los tres. -->
-          <details class="seccion-descuentos" [open]="descuentosAbiertos()"
-                   (toggle)="descuentosAbiertos.set($any($event.target).open)">
+          <details
+            class="seccion-descuentos"
+            [open]="descuentosAbiertos()"
+            (toggle)="descuentosAbiertos.set($any($event.target).open)"
+          >
             <summary>
               <app-icono nombre="desplegar" class="plegar" [class.abierto]="descuentosAbiertos()" />
               <span>Descuentos</span>
               <span class="resumen-descuento">
-                Descuento: <strong [class.ahorro]="resumenDescuento().ahorro">{{ resumenDescuento().ahorro | euros }}</strong>
+                Descuento:
+                <strong [class.ahorro]="resumenDescuento().ahorro">{{
+                  resumenDescuento().ahorro | euros
+                }}</strong>
                 · Precio: <strong>{{ resumenDescuento().precio | euros }}</strong>
               </span>
             </summary>
             <div class="descuentos">
               <div class="descuento">
-                <input type="checkbox" formControlName="dtoPorcentajeActivo"
-                       aria-label="Aplicar descuento del porcentaje" />
+                <input
+                  type="checkbox"
+                  formControlName="dtoPorcentajeActivo"
+                  aria-label="Aplicar descuento del porcentaje"
+                />
                 <span>Descuento del</span>
-                <input type="number" min="0" max="100" step="any" inputmode="decimal" class="sin-flechas"
-                       formControlName="dtoPorcentaje" aria-label="Porcentaje de descuento" />
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  inputmode="decimal"
+                  class="sin-flechas"
+                  formControlName="dtoPorcentaje"
+                  aria-label="Porcentaje de descuento"
+                />
                 <span>%</span>
               </div>
               <div class="descuento">
-                <input type="checkbox" formControlName="dtoSegundaActivo"
-                       aria-label="Aplicar descuento de la segunda unidad" />
+                <input
+                  type="checkbox"
+                  formControlName="dtoSegundaActivo"
+                  aria-label="Aplicar descuento de la segunda unidad"
+                />
                 <span>Segunda unidad al</span>
-                <input type="number" min="0" max="100" step="any" inputmode="decimal" class="sin-flechas"
-                       formControlName="dtoSegunda" aria-label="Porcentaje del precio de la segunda unidad" />
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  inputmode="decimal"
+                  class="sin-flechas"
+                  formControlName="dtoSegunda"
+                  aria-label="Porcentaje del precio de la segunda unidad"
+                />
                 <span>%</span>
               </div>
               <div class="descuento">
-                <input type="checkbox" formControlName="dtoLoteActivo"
-                       aria-label="Aplicar descuento por lote" />
+                <input
+                  type="checkbox"
+                  formControlName="dtoLoteActivo"
+                  aria-label="Aplicar descuento por lote"
+                />
                 <span>Precio de</span>
-                <input type="number" min="2" step="1" inputmode="numeric" class="sin-flechas"
-                       formControlName="dtoLoteLleva" aria-label="Unidades que se llevan" />
+                <input
+                  type="number"
+                  min="2"
+                  step="1"
+                  inputmode="numeric"
+                  class="sin-flechas"
+                  formControlName="dtoLoteLleva"
+                  aria-label="Unidades que se llevan"
+                />
                 <span>por</span>
-                <input type="number" min="1" step="1" inputmode="numeric" class="sin-flechas"
-                       formControlName="dtoLotePaga" aria-label="Unidades que se pagan" />
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputmode="numeric"
+                  class="sin-flechas"
+                  formControlName="dtoLotePaga"
+                  aria-label="Unidades que se pagan"
+                />
                 <span>unidades</span>
               </div>
               @if (form.hasError('descuentos')) {
@@ -190,14 +302,23 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
           <div class="fila-campos">
             <div class="campo">
               <span>Categoría <em>(opcional)</em></span>
-              <app-selector-con-alta etiqueta="Categoría" vacio="— Sin categoría —" [control]="form.controls.categoriaId"
-                                     [opciones]="store.categorias()" (crear)="crearCategoria($event)" />
+              <app-selector-con-alta
+                etiqueta="Categoría"
+                vacio="— Sin categoría —"
+                [control]="form.controls.categoriaId"
+                [opciones]="store.categorias()"
+                (crear)="crearCategoria($event)"
+              />
             </div>
             <div class="campo">
               <span>Subcategoría <em>(opcional)</em></span>
-              <app-selector-con-alta etiqueta="Subcategoría" vacio="— Sin subcategoría —"
-                                     [control]="form.controls.subcategoriaId" [opciones]="subcategorias()"
-                                     (crear)="crearSubcategoria($event)" />
+              <app-selector-con-alta
+                etiqueta="Subcategoría"
+                vacio="— Sin subcategoría —"
+                [control]="form.controls.subcategoriaId"
+                [opciones]="subcategorias()"
+                (crear)="crearSubcategoria($event)"
+              />
               @if (!categoriaId()) {
                 <small class="ayuda">Elige antes la categoría.</small>
               }
@@ -220,7 +341,9 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
         </div>
         <footer class="modal-pie">
           <button type="button" class="btn" (click)="cerrar.emit()">Cancelar</button>
-          <button type="submit" class="btn btn-primario">{{ producto() ? 'Guardar cambios' : 'Crear producto' }}</button>
+          <button type="submit" class="btn btn-primario">
+            {{ producto() ? 'Guardar cambios' : 'Crear producto' }}
+          </button>
         </footer>
       </form>
     </app-modal>
@@ -342,27 +465,30 @@ export class ProductoForm implements OnInit {
   protected readonly unidadesVolumen = UNIDADES_VOLUMEN;
   protected readonly enviado = signal(false);
 
-  protected readonly form = inject(FormBuilder).group({
-    nombre: ['', [Validators.required, Validators.pattern(/\S/)]],
-    comercioId: [null as string | null, Validators.required],
-    categoriaId: [null as string | null],
-    subcategoriaId: [{ value: null as string | null, disabled: true }],
-    cantidad: [null as number | null, [Validators.min(1), Validators.pattern(/^\d+$/)]],
-    precio: [null as number | null, [Validators.required, Validators.min(0.01)]],
-    peso: [null as number | null, positivoOpcional],
-    unidadPeso: ['kg' as Producto['unidadPeso']],
-    volumen: [null as number | null, positivoOpcional],
-    unidadVolumen: ['l' as Producto['unidadVolumen']],
-    fechaIncorporacion: [hoyIso(), Validators.required],
-    fechaCaducidad: [null as string | null],
-    dtoPorcentajeActivo: [false],
-    dtoPorcentaje: [null as number | null, [Validators.min(0.01), Validators.max(100)]],
-    dtoSegundaActivo: [false],
-    dtoSegunda: [null as number | null, [Validators.min(0), Validators.max(99.99)]],
-    dtoLoteActivo: [false],
-    dtoLoteLleva: [null as number | null, [Validators.min(2), Validators.pattern(/^\d+$/)]],
-    dtoLotePaga: [null as number | null, [Validators.min(1), Validators.pattern(/^\d+$/)]],
-  }, { validators: [algunaMedida, descuentosCorrectos] });
+  protected readonly form = inject(FormBuilder).group(
+    {
+      nombre: ['', [Validators.required, Validators.pattern(/\S/)]],
+      comercioId: [null as string | null, Validators.required],
+      categoriaId: [null as string | null],
+      subcategoriaId: [{ value: null as string | null, disabled: true }],
+      cantidad: [null as number | null, [Validators.min(1), Validators.pattern(/^\d+$/)]],
+      precio: [null as number | null, [Validators.required, Validators.min(0.01)]],
+      peso: [null as number | null, positivoOpcional],
+      unidadPeso: ['kg' as Producto['unidadPeso']],
+      volumen: [null as number | null, positivoOpcional],
+      unidadVolumen: ['l' as Producto['unidadVolumen']],
+      fechaIncorporacion: [hoyIso(), Validators.required],
+      fechaCaducidad: [null as string | null],
+      dtoPorcentajeActivo: [false],
+      dtoPorcentaje: [null as number | null, [Validators.min(0.01), Validators.max(100)]],
+      dtoSegundaActivo: [false],
+      dtoSegunda: [null as number | null, [Validators.min(0), Validators.max(99.99)]],
+      dtoLoteActivo: [false],
+      dtoLoteLleva: [null as number | null, [Validators.min(2), Validators.pattern(/^\d+$/)]],
+      dtoLotePaga: [null as number | null, [Validators.min(1), Validators.pattern(/^\d+$/)]],
+    },
+    { validators: [algunaMedida, descuentosCorrectos] },
+  );
 
   /** Sección de descuentos desplegada (por defecto, plegada). */
   protected readonly descuentosAbiertos = signal(false);
@@ -370,14 +496,26 @@ export class ProductoForm implements OnInit {
   private cantidadManual: number | null = null;
 
   /** Categoría elegida y sus subcategorías (la subcategoría solo se puede elegir con categoría). */
-  protected readonly categoriaId = toSignal(this.form.controls.categoriaId.valueChanges, { initialValue: null });
-  protected readonly subcategorias = computed(() => this.store.categoria(this.categoriaId())?.subcategorias ?? []);
+  protected readonly categoriaId = toSignal(this.form.controls.categoriaId.valueChanges, {
+    initialValue: null,
+  });
+  protected readonly subcategorias = computed(
+    () => this.store.categoria(this.categoriaId())?.subcategorias ?? [],
+  );
+  protected readonly opcionesComercio = computed<OpcionSelector[]>(() =>
+    this.store.comercios().map((c) => ({ valor: c.id, texto: c.nombre })),
+  );
 
   constructor() {
     // «2ª unidad» y «N por…» fijan la cantidad del producto (las unidades del descuento).
     const c = this.form.controls;
-    merge(c.dtoSegundaActivo.valueChanges, c.dtoSegunda.valueChanges, c.dtoLoteActivo.valueChanges,
-      c.dtoLoteLleva.valueChanges, c.dtoLotePaga.valueChanges)
+    merge(
+      c.dtoSegundaActivo.valueChanges,
+      c.dtoSegunda.valueChanges,
+      c.dtoLoteActivo.valueChanges,
+      c.dtoLoteLleva.valueChanges,
+      c.dtoLotePaga.valueChanges,
+    )
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.ajustarCantidad());
     // Escribir un valor activa su casilla; vaciarlo la desactiva.
@@ -400,7 +538,9 @@ export class ProductoForm implements OnInit {
     });
   }
 
-  private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+  private readonly valores = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
 
   /** Precios por unidad, kilo y litro según lo escrito (null los que no se pueden calcular). */
   protected readonly referencias = computed(() => {
@@ -470,12 +610,16 @@ export class ProductoForm implements OnInit {
 
   /** Al crear sin comercio indicado (desde una lista), el comercio se elige en el formulario. */
   protected readonly elegirComercio = computed(
-    () => !this.producto() && (this.duplicar() || this.elegirComercioSiempre() || !this.inicial().comercioId),
+    () =>
+      !this.producto() &&
+      (this.duplicar() || this.elegirComercioSiempre() || !this.inicial().comercioId),
   );
 
   /** Crea el comercio (o elige el que ya se llama así) y lo deja elegido. */
   protected crearComercio(nombre: string): void {
-    const existente = this.store.comercios().find((c) => normalizar(c.nombre) === normalizar(nombre));
+    const existente = this.store
+      .comercios()
+      .find((c) => normalizar(c.nombre) === normalizar(nombre));
     const c = existente ?? this.store.crearComercio({ nombre, direccion: '', notas: '' });
     this.form.controls.comercioId.setValue(c.id);
   }
@@ -490,7 +634,9 @@ export class ProductoForm implements OnInit {
   protected crearSubcategoria(nombre: string): void {
     const categoriaId = this.form.controls.categoriaId.value;
     if (!categoriaId) return;
-    const s = this.store.buscarSubcategoria(categoriaId, nombre) ?? this.store.crearSubcategoria(categoriaId, nombre);
+    const s =
+      this.store.buscarSubcategoria(categoriaId, nombre) ??
+      this.store.crearSubcategoria(categoriaId, nombre);
     this.form.controls.subcategoriaId.setValue(s.id);
   }
 

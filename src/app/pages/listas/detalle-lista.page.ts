@@ -8,6 +8,7 @@ import { BotonMenu } from '../../shared/boton-menu';
 import { DialogosService } from '../../shared/dialogos.service';
 import { EurosPipe, FechaPipe, formatearEuros } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
+import { OpcionSelector, Selector } from '../../shared/selector';
 import { Tooltip } from '../../shared/tooltip';
 import { ProductoForm } from '../productos/producto-form';
 import { BuscadorProducto } from './buscador-producto';
@@ -17,7 +18,20 @@ import { ListaForm } from './lista-form';
 /** Una lista de la compra: sus productos (con su comercio), para prepararla y hacerla. */
 @Component({
   selector: 'app-detalle-lista-page',
-  imports: [Tooltip, FormsModule, RouterLink, BotonMenu, Icono, EurosPipe, FechaPipe, BuscadorProducto, ElegirProductos, ListaForm, ProductoForm],
+  imports: [
+    Tooltip,
+    FormsModule,
+    RouterLink,
+    BotonMenu,
+    Icono,
+    Selector,
+    EurosPipe,
+    FechaPipe,
+    BuscadorProducto,
+    ElegirProductos,
+    ListaForm,
+    ProductoForm,
+  ],
   templateUrl: './detalle-lista.page.html',
 })
 export class DetalleListaPage {
@@ -38,6 +52,10 @@ export class DetalleListaPage {
 
   /** Comercio por el que se filtra ('' = todos): la tabla, los totales y las altas lo asumen. */
   protected readonly comercio = signal('');
+  protected readonly opcionesComercio = computed<OpcionSelector[]>(() => [
+    { valor: '', texto: 'Todos los comercios' },
+    ...this.store.comercios().map((c) => ({ valor: c.id, texto: c.nombre })),
+  ]);
   /** Los elementos del comercio elegido (todos si no hay filtro). */
   protected readonly delComercio = computed(() => {
     const c = this.comercio();
@@ -63,10 +81,18 @@ export class DetalleListaPage {
   );
 
   /** Lo que se ahorra en la línea (céntimos y %) y lo que costaría sin descuentos. */
-  protected ahorro(e: ElementoDetallado): { importe: number; porcentaje: number; sinDescuento: number } {
+  protected ahorro(e: ElementoDetallado): {
+    importe: number;
+    porcentaje: number;
+    sinDescuento: number;
+  } {
     const sinDescuento = precioSinDescuento(e.producto) * e.unidades;
     const importe = sinDescuento - e.subtotal;
-    return { importe, sinDescuento, porcentaje: sinDescuento ? Math.round((100 * importe) / sinDescuento) : 0 };
+    return {
+      importe,
+      sinDescuento,
+      porcentaje: sinDescuento ? Math.round((100 * importe) / sinDescuento) : 0,
+    };
   }
 
   /** Tooltip del importe: precio por unidad, kilo y litro (los que apliquen), con los descuentos. */
@@ -160,7 +186,9 @@ export class DetalleListaPage {
       if (!ok) return;
     }
     this.store.cerrarLista(l.id, cerrada);
-    this.dialogos.avisar(cerrada ? 'Lista marcada como hecha.' : 'La lista vuelve a estar pendiente.');
+    this.dialogos.avisar(
+      cerrada ? 'Lista marcada como hecha.' : 'La lista vuelve a estar pendiente.',
+    );
   }
 
   protected async borrar(): Promise<void> {

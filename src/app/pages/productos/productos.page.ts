@@ -6,6 +6,7 @@ import { Producto } from '../../core/modelos';
 import { DIAS_AVISO_CADUCIDAD, estadoCaducidad, normalizar } from '../../core/utilidades';
 import { BotonMenu } from '../../shared/boton-menu';
 import { Icono } from '../../shared/icono';
+import { OpcionSelector, Selector } from '../../shared/selector';
 import { DialogosService } from '../../shared/dialogos.service';
 import { ProductoForm } from './producto-form';
 import { TablaProductos } from './tabla-productos';
@@ -21,7 +22,7 @@ const SIN_CATEGORIA = 'sin';
  */
 @Component({
   selector: 'app-productos-page',
-  imports: [FormsModule, BotonMenu, Icono, TablaProductos, ProductoForm],
+  imports: [FormsModule, BotonMenu, Icono, Selector, TablaProductos, ProductoForm],
   templateUrl: './productos.page.html',
 })
 export class ProductosPage implements OnInit {
@@ -74,6 +75,30 @@ export class ProductosPage implements OnInit {
     () =>
       !!this.busqueda() || !!this.comercio() || !!this.categoria() || this.caducidad() !== 'todas',
   );
+
+  protected readonly opcionesComercio = computed<OpcionSelector[]>(() => [
+    { valor: '', texto: 'Todos los comercios' },
+    ...this.store.comercios().map((c) => ({ valor: c.id, texto: c.nombre })),
+  ]);
+
+  protected readonly opcionesCategoria = computed<OpcionSelector[]>(() => {
+    const opciones: OpcionSelector[] = [{ valor: '', texto: 'Todas las categorías' }];
+    for (const c of this.store.categorias()) {
+      opciones.push({ valor: c.id, texto: c.nombre });
+      for (const s of c.subcategorias) {
+        opciones.push({ valor: s.id, texto: `${c.nombre} › ${s.nombre}`, sangria: true });
+      }
+    }
+    opciones.push({ valor: SIN_CATEGORIA, texto: 'Sin categoría' });
+    return opciones;
+  });
+
+  protected readonly opcionesCaducidad = computed<OpcionSelector[]>(() => [
+    { valor: 'todas', texto: 'Cualquier caducidad' },
+    { valor: 'proximos', texto: `Caducan en ${this.diasAviso} días` },
+    { valor: 'caducados', texto: 'Caducados' },
+    { valor: 'sin-fecha', texto: 'Sin fecha de caducidad' },
+  ]);
 
   /** Número de filtros puestos (se muestra en el botón «Filtros» del móvil). */
   protected readonly numFiltros = computed(

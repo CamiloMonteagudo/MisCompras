@@ -20,19 +20,32 @@
 </header>
 
 @if (store.listas().length) {
-  <button
-    type="button"
-    class="boton-filtros"
-    [attr.aria-expanded]="filtrosAbiertos()"
-    aria-controls="filtros-listas"
-    (click)="filtrosAbiertos.set(!filtrosAbiertos())"
-  >
-    <app-icono nombre="filtro" />
-    Filtros
-    @if (numFiltros(); as n) {
-      <span class="contador-filtros">{{ n }}</span>
+  <div class="linea-filtros">
+    <button
+      type="button"
+      class="boton-filtros"
+      [attr.aria-expanded]="filtrosAbiertos()"
+      aria-controls="filtros-listas"
+      (click)="filtrosAbiertos.set(!filtrosAbiertos())"
+    >
+      <app-icono nombre="filtro" />
+      Filtros
+      @if (numFiltros(); as n) {
+        <span class="contador-filtros">{{ n }}</span>
+      }
+    </button>
+    @if (hayFiltro()) {
+      <button
+        type="button"
+        class="boton-filtros boton-quitar-filtros"
+        title="Quitar todos los filtros"
+        (click)="quitarFiltros()"
+      >
+        <app-icono nombre="cerrar" />
+        Quitar filtros
+      </button>
     }
-  </button>
+  </div>
 
   <div id="filtros-listas" class="barra-filtros plegable" [class.abierta]="filtrosAbiertos()">
     <div class="pastillas" role="radiogroup" aria-label="Estado">
@@ -56,20 +69,18 @@
         </button>
       }
     </div>
-    <select aria-label="Periodo" [ngModel]="periodo()" (ngModelChange)="periodo.set($event)">
-      <option value="todo">Cualquier fecha</option>
-      <option value="semana">Esta semana</option>
-      <option value="mes">Este mes</option>
-      <option value="mes-anterior">Mes anterior</option>
-      <option value="anio">Este año</option>
-      <option value="proximas">De hoy en adelante</option>
-    </select>
-    <select aria-label="Producto" [ngModel]="productoId()" (ngModelChange)="productoId.set($event)">
-      <option value="">Con cualquier producto</option>
-      @for (p of store.productos(); track p.id) {
-        <option [value]="p.id">Con «{{ p.nombre }}»</option>
-      }
-    </select>
+    <app-selector
+      etiqueta="Periodo"
+      [opciones]="opcionesPeriodo"
+      [ngModel]="periodo()"
+      (ngModelChange)="periodo.set($any($event))"
+    />
+    <app-selector
+      etiqueta="Producto"
+      [opciones]="opcionesProducto()"
+      [ngModel]="productoId()"
+      (ngModelChange)="productoId.set($event ?? '')"
+    />
   </div>
 
   <div class="tarjeta filas">

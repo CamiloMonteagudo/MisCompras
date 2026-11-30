@@ -84,9 +84,9 @@
   gap: 8px;
   margin-bottom: 12px;
 
-  select {
-    width: auto;
-    max-width: 100%;
+  app-selector {
+    flex: 0 1 190px;
+    min-width: 150px;
   }
 }
 
@@ -764,6 +764,10 @@ a.fila:hover {
   margin-left: auto;
   color: var(--texto-suave);
 
+  app-selector {
+    min-width: 160px;
+  }
+
   .icono svg {
     width: 18px;
     height: 18px;
@@ -778,10 +782,8 @@ a.fila:hover {
 .elegir-comercio .selector-orden {
   font-weight: 400;
 
-  select {
-    padding-block: 3px;
-    color: var(--texto);
-    font-size: 13px;
+  app-selector {
+    min-width: 180px;
   }
 }
 
@@ -830,10 +832,9 @@ a.fila:hover {
   align-self: center;
   color: var(--texto-suave);
 
-  select {
+  app-selector {
     width: auto;
     min-width: 180px;
-    color: var(--texto);
   }
 
   .icono svg {
@@ -847,7 +848,7 @@ a.fila:hover {
     flex-basis: 100%;
     margin-left: 0;
 
-    select {
+    app-selector {
       flex: 1;
     }
   }
@@ -965,6 +966,11 @@ a.fila:hover {
   display: none;
 }
 
+// Fila con «Filtros» y, a la derecha, «Quitar filtros» (solo en el móvil).
+.linea-filtros {
+  display: none;
+}
+
 .contador-filtros {
   display: inline-grid;
   place-items: center;
@@ -1072,18 +1078,27 @@ a.fila:hover {
     }
   }
 
+  .linea-filtros {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    margin-bottom: 10px;
+  }
+
   .boton-filtros {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     min-height: 40px;
-    margin: 0 10px 10px;
+    margin: 0;
     padding: 0 14px;
     border: 1px solid var(--borde);
     border-radius: 999px;
     background: var(--superficie);
     color: var(--texto);
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
 
     .icono svg {
@@ -1095,6 +1110,18 @@ a.fila:hover {
       border-color: var(--primario);
       background: var(--primario-suave);
       color: var(--primario-oscuro);
+    }
+  }
+
+  .boton-quitar-filtros {
+    margin-left: auto;
+    padding-inline: 12px;
+    color: var(--texto-suave);
+    font-weight: 500;
+
+    .icono svg {
+      width: 15px;
+      height: 15px;
     }
   }
 
@@ -1117,8 +1144,12 @@ a.fila:hover {
       align-self: flex-start;
     }
 
-    // Selects nativos del sistema operativo, a todo el ancho y sin zoom automático en iOS.
-    select,
+    app-selector {
+      flex: none;
+      width: 100%;
+    }
+
+    // Campos a todo el ancho y sin zoom automático en iOS.
     input {
       width: 100%;
       min-height: 42px;
