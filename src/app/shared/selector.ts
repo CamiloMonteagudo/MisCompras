@@ -157,18 +157,17 @@ let contador = 0;
       width: max-content;
       max-width: min(420px, calc(100vw - 16px));
       max-height: min(300px, 55dvh);
-      padding: 3px;
+      padding: 2px 0;
       overflow-y: auto;
       overscroll-behavior: contain;
       border: 1px solid #c6ccd5;
-      border-radius: 6px;
+      border-radius: 4px;
       background: #fff;
       box-shadow: 0 8px 24px rgb(16 24 40 / 22%);
     }
 
     .selector-opcion {
-      padding: 8px 10px;
-      border-radius: 3px;
+      padding: 8px 12px;
       font-size: 15px;
       line-height: 1.3;
       white-space: nowrap;
@@ -178,7 +177,7 @@ let contador = 0;
       user-select: none;
 
       &.sangria {
-        padding-left: 26px;
+        padding-left: 28px;
       }
 
       &.activa {
@@ -333,8 +332,8 @@ export class Selector implements ControlValueAccessor {
       this.posicion.set({
         izquierda: Math.max(margen, caja.left),
         derecha: Math.max(margen, window.innerWidth - caja.right),
-        arriba: caja.bottom + 3,
-        abajo: window.innerHeight - caja.top + 3,
+        arriba: caja.bottom + 2,
+        abajo: window.innerHeight - caja.top + 2,
         ancho: Math.min(caja.width, window.innerWidth - 2 * margen),
       });
     }
