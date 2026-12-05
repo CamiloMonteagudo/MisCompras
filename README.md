@@ -152,8 +152,13 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   ml; por defecto l), fecha de incorporación y fecha de caducidad. Cantidad, peso y volumen son opcionales,
   pero hace falta al menos uno (es con lo que se calcula el precio por unidad, kilo o litro). El mismo artículo en otro formato es otra
   ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
-  - **Categoría** y **subcategoría** (opcionales; la subcategoría, de la categoría elegida). Cada una tiene un
-    botón «+» para crear una nueva ahí mismo (Intro la crea y la deja elegida; si ya existe con ese nombre, la elige).
+  - **Categoría** y **subcategoría** (opcionales; la subcategoría, de la categoría elegida). Su lista es
+    un panel flotante propio (no el desplegable del sistema): no mueve la página, se abre hacia abajo o hacia
+    arriba según el sitio (en espejo: la fila en blanco, «sin categoría», siempre junto al campo) y se desplaza
+    dentro. La última opción, en verde, es «Nueva categoría…» / «Nueva subcategoría…»: abre en el mismo panel un
+    campo para el nombre, con aceptar (o Intro) y cancelar (o Esc). Sin categoría, la subcategoría queda en gris
+    y no se abre. Al aceptar, si ya existe con ese nombre (sin
+    distinguir mayúsculas ni tildes) la elige; si no, la crea y la deja elegida.
   - **Descuentos** (sección plegada por defecto, entre separadores; su cabecera muestra siempre «Descuento:
     ahorro · Precio: precio final»). Se pueden combinar y cada uno tiene su casilla para activarlo o
     desactivarlo sin perder el valor: «Descuento del xx %», «Segunda unidad al xx %» (trae 50) y «Precio de N
@@ -171,7 +176,7 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     (si trae varias), por kilo y por litro.
   - La **caducidad** se marca: «Caducado» y «En N días» si caduca en los próximos 7 días.
   - La pantalla **Productos** es el catálogo de todos; tiene «Nuevo producto» (con el comercio del filtro
-    propuesto, que se puede cambiar o crear con «+»): se filtra por nombre (sin distinguir mayúsculas ni
+    propuesto, que se puede cambiar o crear con «Nuevo comercio…»): se filtra por nombre (sin distinguir mayúsculas ni
     tildes), comercio, categoría o subcategoría y caducidad, y desde ahí se editan (también se pueden pasar a otro comercio), se borran
     o se **duplican**: la copia lleva todos los datos y se puede guardar en otro comercio (para el mismo
     producto en varios comercios). No crea productos: eso se hace en su comercio.
@@ -185,8 +190,8 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   - **Filtro por comercio** (a la derecha de los totales): la tabla y los totales muestran solo lo de ese
     comercio, y el buscador, «Elegir productos» y «Nuevo producto» lo asumen por defecto.
   - **Nuevo producto** (o, en el buscador, «Crear el producto «…»» cuando lo escrito no existe): crea el
-    producto y lo añade a la lista. Como no se está en un comercio, se elige en la ficha (con «+» para crear
-    el comercio al momento).
+    producto y lo añade a la lista. Como no se está en un comercio, se elige en la ficha (con «Nuevo comercio…»
+    para crearlo al momento).
   - Escribiendo su nombre (↑ ↓ e Intro con el teclado); añadir uno que ya está suma una unidad.
   - Con **Elegir productos**: se elige una categoría y una subcategoría (con su número de productos; también
     «Sin categoría» y «Sin subcategoría») y aparecen sus productos que **aún no están en la lista**, que se

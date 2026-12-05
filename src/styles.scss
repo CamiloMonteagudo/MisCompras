@@ -927,7 +927,8 @@ input.sin-flechas {
 
 .fila-campos {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  // minmax(0, …): las dos columnas siempre a media fila; un texto largo no ensancha la suya.
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start; // una ayuda bajo un campo no debe estirar el de al lado
   gap: 12px;
 }
@@ -947,6 +948,9 @@ input.sin-flechas {
 // ---------------------------------------------------------------------------
 
 .modal {
+  // Margen interior de las ventanas: menor cuanto más estrecha es la pantalla (12–20 px).
+  --margen-modal: clamp(12px, 4vw, 20px);
+
   width: min(520px, calc(100vw - 32px));
   max-height: calc(100dvh - 24px);
   overflow: hidden;
@@ -1012,11 +1016,11 @@ input.sin-flechas {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px 8px;
+  padding: 16px var(--margen-modal) 8px;
 }
 
 .modal-contenido {
-  padding: 8px 20px 6px;
+  padding: 8px var(--margen-modal) 6px;
 
   &.mensaje {
     padding-bottom: 16px;
@@ -1029,7 +1033,7 @@ input.sin-flechas {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 20px;
+  padding: 12px var(--margen-modal);
   border-top: 1px solid var(--borde);
   background: #fafbfc;
 }

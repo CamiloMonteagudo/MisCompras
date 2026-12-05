@@ -31,7 +31,6 @@ import { EurosPipe } from '../../shared/formato.pipes';
 import { CampoMedida } from '../../shared/campo-medida';
 import { Icono } from '../../shared/icono';
 import { Modal } from '../../shared/modal';
-import { OpcionSelector, Selector } from '../../shared/selector';
 import { SelectorConAlta } from '../../shared/selector-con-alta';
 
 /** Hace falta al menos la cantidad, el peso o el volumen (para el precio de referencia). */
@@ -82,7 +81,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
  */
 @Component({
   selector: 'app-producto-form',
-  imports: [Modal, ReactiveFormsModule, EurosPipe, CampoMedida, Selector, SelectorConAlta, Icono],
+  imports: [Modal, ReactiveFormsModule, EurosPipe, CampoMedida, SelectorConAlta, Icono],
   template: `
     <app-modal [titulo]="titulo()" (cerrar)="cerrar.emit()">
       <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
@@ -115,27 +114,21 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
                 <small class="error">Indica el precio (mayor que 0).</small>
               }
             </label>
-            @if (producto()) {
+            @if (producto() || elegirComercio()) {
               <div class="campo">
                 <span>Comercio</span>
-                <app-selector
-                  etiqueta="Comercio"
-                  [opciones]="opcionesComercio()"
-                  [formControl]="form.controls.comercioId"
-                />
-              </div>
-            } @else if (elegirComercio()) {
-              <div class="campo">
-                <span>Comercio</span>
+                <!-- Obligatorio: sin fila en blanco. -->
                 <app-selector-con-alta
                   etiqueta="Comercio"
-                  vacio="— Elige un comercio —"
+                  [masculino]="true"
+                  vacio="Sin comercio"
+                  [permitirVacio]="false"
                   [control]="form.controls.comercioId"
                   [opciones]="store.comercios()"
                   (crear)="crearComercio($event)"
                 />
                 @if (enviado() && form.controls.comercioId.invalid) {
-                  <small class="error">Elige el comercio (o créalo con +).</small>
+                  <small class="error">Elige el comercio (o créalo con «Nuevo comercio…»).</small>
                 }
               </div>
             }
@@ -319,9 +312,6 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
                 [opciones]="subcategorias()"
                 (crear)="crearSubcategoria($event)"
               />
-              @if (!categoriaId()) {
-                <small class="ayuda">Elige antes la categoría.</small>
-              }
             </div>
           </div>
 
@@ -501,9 +491,6 @@ export class ProductoForm implements OnInit {
   });
   protected readonly subcategorias = computed(
     () => this.store.categoria(this.categoriaId())?.subcategorias ?? [],
-  );
-  protected readonly opcionesComercio = computed<OpcionSelector[]>(() =>
-    this.store.comercios().map((c) => ({ valor: c.id, texto: c.nombre })),
   );
 
   constructor() {
