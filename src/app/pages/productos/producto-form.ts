@@ -30,7 +30,7 @@ import {
 import { EurosPipe } from '../../shared/formato.pipes';
 import { CampoMedida } from '../../shared/campo-medida';
 import { Icono } from '../../shared/icono';
-import { Modal } from '../../shared/modal';
+import { Modal, idFormulario } from '../../shared/modal';
 import { SelectorConAlta } from '../../shared/selector-con-alta';
 
 /** Hace falta al menos la cantidad, el peso o el volumen (para el precio de referencia). */
@@ -67,6 +67,21 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
   return null;
 };
 
+/**
+ * Periodo del descuento: si hay caducidad, debe ser posterior a la incorporación (sin incorporación,
+ * a hoy, que es la que se guardará).
+ */
+const fechasOrdenadas = (g: AbstractControl): ValidationErrors | null => {
+  const desde = g.get('fechaIncorporacion')?.value as string | null;
+  const hasta = g.get('fechaCaducidad')?.value as string | null;
+  if (!hasta || hasta > (desde || hoyIso())) return null;
+  return {
+    fechas: desde
+      ? 'La caducidad debe ser posterior a la incorporación.'
+      : 'La caducidad debe ser posterior a hoy (sin incorporación se toma la fecha de hoy).',
+  };
+};
+
 /** Valores que traen los descuentos (desactivados) en un producto que no los tiene. */
 const DESCUENTO_POR_DEFECTO = { segunda: 50, lote: { lleva: 3, paga: 2 } };
 
@@ -83,8 +98,14 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
   selector: 'app-producto-form',
   imports: [Modal, ReactiveFormsModule, EurosPipe, CampoMedida, SelectorConAlta, Icono],
   template: `
-    <app-modal [titulo]="titulo()" (cerrar)="cerrar.emit()">
-      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <app-modal
+      [titulo]="titulo()"
+      [formulario]="idFormulario"
+      [textoGuardar]="producto() ? 'Guardar cambios' : 'Crear producto'"
+      [cambios]="form.dirty"
+      (cerrar)="cerrar.emit()"
+    >
+      <form [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="modal-contenido">
           <label class="campo">
             <span>Nombre</span>
@@ -196,11 +217,30 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
             <small class="error error-medidas"
               >Indica al menos la cantidad, el peso o el volumen.</small
             >
-          } @else {
-            <small class="ayuda error-medidas"
-              >Al menos uno de los tres, para comparar precios (por unidad, kilo o litro).</small
-            >
           }
+
+          <div class="fila-campos">
+            <div class="campo">
+              <span>Categoría <em>(opcional)</em></span>
+              <app-selector-con-alta
+                etiqueta="Categoría"
+                vacio="— Sin categoría —"
+                [control]="form.controls.categoriaId"
+                [opciones]="store.categorias()"
+                (crear)="crearCategoria($event)"
+              />
+            </div>
+            <div class="campo">
+              <span>Subcategoría <em>(opcional)</em></span>
+              <app-selector-con-alta
+                etiqueta="Subcategoría"
+                vacio="— Sin subcategoría —"
+                [control]="form.controls.subcategoriaId"
+                [opciones]="subcategorias()"
+                (crear)="crearSubcategoria($event)"
+              />
+            </div>
+          </div>
 
           <!-- Descuentos: plegados por defecto; se pueden combinar los tres. -->
           <details
@@ -289,52 +329,28 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
               @if (form.hasError('descuentos')) {
                 <small class="error">{{ form.getError('descuentos') }}</small>
               }
+              <!-- Periodo de los descuentos: sin incorporación se guarda hoy; sin caducidad, no caduca. -->
+              <div class="fila-campos fechas-descuento">
+                <label class="campo">
+                  <span>Incorporación</span>
+                  <input type="date" formControlName="fechaIncorporacion" />
+                </label>
+                <label class="campo">
+                  <span>Caducidad</span>
+                  <input type="date" formControlName="fechaCaducidad" />
+                </label>
+              </div>
+              @if (enviado() && form.hasError('fechas')) {
+                <small class="error">{{ form.getError('fechas') }}</small>
+              } @else {
+                <small class="ayuda"
+                  >El descuento solo se aplica a las compras hechas entre estas dos fechas
+                  (incluidas). Sin incorporación, se toma la fecha de hoy.</small
+                >
+              }
             </div>
           </details>
-
-          <div class="fila-campos">
-            <div class="campo">
-              <span>Categoría <em>(opcional)</em></span>
-              <app-selector-con-alta
-                etiqueta="Categoría"
-                vacio="— Sin categoría —"
-                [control]="form.controls.categoriaId"
-                [opciones]="store.categorias()"
-                (crear)="crearCategoria($event)"
-              />
-            </div>
-            <div class="campo">
-              <span>Subcategoría <em>(opcional)</em></span>
-              <app-selector-con-alta
-                etiqueta="Subcategoría"
-                vacio="— Sin subcategoría —"
-                [control]="form.controls.subcategoriaId"
-                [opciones]="subcategorias()"
-                (crear)="crearSubcategoria($event)"
-              />
-            </div>
-          </div>
-
-          <div class="fila-campos">
-            <label class="campo">
-              <span>Fecha de incorporación</span>
-              <input type="date" formControlName="fechaIncorporacion" />
-              @if (enviado() && form.controls.fechaIncorporacion.invalid) {
-                <small class="error">Indica la fecha.</small>
-              }
-            </label>
-            <label class="campo">
-              <span>Fecha de caducidad <em>(opcional)</em></span>
-              <input type="date" formControlName="fechaCaducidad" />
-            </label>
-          </div>
         </div>
-        <footer class="modal-pie">
-          <button type="button" class="btn" (click)="cerrar.emit()">Cancelar</button>
-          <button type="submit" class="btn btn-primario">
-            {{ producto() ? 'Guardar cambios' : 'Crear producto' }}
-          </button>
-        </footer>
       </form>
     </app-modal>
   `,
@@ -420,11 +436,24 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
       }
     }
 
+    .fechas-descuento {
+      margin-top: 6px;
+
+      .campo {
+        margin-bottom: 0;
+      }
+
+      span {
+        font-size: 13px;
+      }
+    }
+
     .fila-medidas {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       align-items: start;
-      gap: 12px;
+      // Solo separación entre columnas: entre filas ya separa el margen inferior de cada campo.
+      column-gap: 12px;
     }
 
     @media (max-width: 420px) {
@@ -439,6 +468,8 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
   `,
 })
 export class ProductoForm implements OnInit {
+  /** Id del formulario, para que el botón de guardar de la cabecera (fuera del form) lo envíe. */
+  protected readonly idFormulario = idFormulario('producto');
   /** Producto a editar; si no se indica, se crea uno nuevo. */
   readonly producto = input<Producto | null>(null);
   /** Valores al crear: el comercio en que se crea (si no, se elige en el formulario), el nombre… */
@@ -467,7 +498,7 @@ export class ProductoForm implements OnInit {
       unidadPeso: ['kg' as Producto['unidadPeso']],
       volumen: [null as number | null, positivoOpcional],
       unidadVolumen: ['l' as Producto['unidadVolumen']],
-      fechaIncorporacion: [hoyIso(), Validators.required],
+      fechaIncorporacion: [null as string | null],
       fechaCaducidad: [null as string | null],
       dtoPorcentajeActivo: [false],
       dtoPorcentaje: [null as number | null, [Validators.min(0.01), Validators.max(100)]],
@@ -477,7 +508,7 @@ export class ProductoForm implements OnInit {
       dtoLoteLleva: [null as number | null, [Validators.min(2), Validators.pattern(/^\d+$/)]],
       dtoLotePaga: [null as number | null, [Validators.min(1), Validators.pattern(/^\d+$/)]],
     },
-    { validators: [algunaMedida, descuentosCorrectos] },
+    { validators: [algunaMedida, descuentosCorrectos, fechasOrdenadas] },
   );
 
   /** Sección de descuentos desplegada (por defecto, plegada). */
@@ -532,7 +563,7 @@ export class ProductoForm implements OnInit {
   /** Precios por unidad, kilo y litro según lo escrito (null los que no se pueden calcular). */
   protected readonly referencias = computed(() => {
     this.valores();
-    return preciosReferencia(this.datosDe(this.form.getRawValue()));
+    return preciosReferencia(this.datosDe(this.form.getRawValue()), null);
   });
 
   ngOnInit(): void {
@@ -591,7 +622,7 @@ export class ProductoForm implements OnInit {
   protected readonly resumenDescuento = computed(() => {
     this.valores();
     const datos = this.datosDe(this.form.getRawValue());
-    const precio = precioFinal(datos);
+    const precio = precioFinal(datos, null);
     return { precio, ahorro: precioSinDescuento(datos) - precio };
   });
 
@@ -609,12 +640,14 @@ export class ProductoForm implements OnInit {
       .find((c) => normalizar(c.nombre) === normalizar(nombre));
     const c = existente ?? this.store.crearComercio({ nombre, direccion: '', notas: '' });
     this.form.controls.comercioId.setValue(c.id);
+    this.form.controls.comercioId.markAsDirty();
   }
 
   /** Crea la categoría (o elige la que ya se llama así) y la deja elegida. */
   protected crearCategoria(nombre: string): void {
     const c = this.store.buscarCategoria(nombre) ?? this.store.crearCategoria(nombre);
     this.form.controls.categoriaId.setValue(c.id);
+    this.form.controls.categoriaId.markAsDirty();
   }
 
   /** Crea la subcategoría en la categoría elegida (o elige la que ya se llama así). */
@@ -625,6 +658,7 @@ export class ProductoForm implements OnInit {
       this.store.buscarSubcategoria(categoriaId, nombre) ??
       this.store.crearSubcategoria(categoriaId, nombre);
     this.form.controls.subcategoriaId.setValue(s.id);
+    this.form.controls.subcategoriaId.markAsDirty();
   }
 
   /** «Nuevo producto en Mercadona» al crear. */
@@ -639,8 +673,10 @@ export class ProductoForm implements OnInit {
   protected guardar(): void {
     this.enviado.set(true);
     if (this.form.invalid) {
-      // Si el error está en los descuentos, se despliega la sección para verlo.
-      if (this.form.hasError('descuentos')) this.descuentosAbiertos.set(true);
+      // Si el error está en los descuentos o en sus fechas, se despliega la sección para verlo.
+      if (this.form.hasError('descuentos') || this.form.hasError('fechas')) {
+        this.descuentosAbiertos.set(true);
+      }
       return;
     }
     const datos = this.datosDe(this.form.getRawValue());

@@ -149,14 +149,14 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   que se quitan de las listas (se avisa antes).
 - **Productos**: cada ficha es un producto tal como se compra en su comercio (uno solo, obligatorio):
   nombre, precio (obligatorio), cantidad (unidades que trae), peso (kg o g; por defecto kg), volumen (l, cl o
-  ml; por defecto l), fecha de incorporación y fecha de caducidad. Cantidad, peso y volumen son opcionales,
+  ml; por defecto l), categoría, subcategoría y descuentos. Cantidad, peso y volumen son opcionales,
   pero hace falta al menos uno (es con lo que se calcula el precio por unidad, kilo o litro). El mismo artículo en otro formato es otra
   ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
   - **Categoría** y **subcategoría** (opcionales; la subcategoría, de la categoría elegida). Su lista es
     un panel flotante propio (no el desplegable del sistema): no mueve la página, se abre hacia abajo o hacia
     arriba según el sitio (en espejo: la fila en blanco, «sin categoría», siempre junto al campo) y se desplaza
     dentro. La última opción, en verde, es «Nueva categoría…» / «Nueva subcategoría…»: abre en el mismo panel un
-    campo para el nombre, con aceptar (o Intro) y cancelar (o Esc). Sin categoría, la subcategoría queda en gris
+    campo para el nombre, con cancelar (✕, o Esc) y, a su derecha, aceptar (✓, o Intro). Sin categoría, la subcategoría queda en gris
     y no se abre. Al aceptar, si ya existe con ese nombre (sin
     distinguir mayúsculas ni tildes) la elige; si no, la crea y la deja elegida.
   - **Descuentos** (sección plegada por defecto, entre separadores; su cabecera muestra siempre «Descuento:
@@ -169,15 +169,24 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     el precio final (el de antes tachado y las etiquetas «−10 %», «2ª al 50 %», «3 por 2»); los precios por
     unidad, kilo o litro, la ordenación y los importes de las listas lo usan. Los «Precio de X € por N unidades»
     del formato anterior se convierten en «X por N».
+  - **Vigencia de los descuentos**: dentro de la sección de descuentos, **Incorporación** y **Caducidad**
+    (opcionales: al guardar, sin incorporación se toma la fecha de hoy; sin caducidad no caduca; si hay
+    caducidad, debe ser posterior a la incorporación). El descuento
+    solo se aplica a las compras hechas entre las dos fechas, ambas incluidas; fuera de ellas el producto
+    cuesta lo de sin descuento. En una lista de la compra cuenta su fecha (importes, totales, precios por
+    unidad, kilo o litro y orden al elegir productos); en el catálogo, hoy. Fuera de fecha, las etiquetas del
+    descuento se ven en gris y el precio no se tacha.
   - El formulario va en líneas: nombre; precio (y el comercio, al editar); cantidad, peso y volumen;
-    categoría y subcategoría; fechas.
+    categoría y subcategoría; descuentos (con sus fechas).
     El peso y el volumen son un solo campo con su unidad dentro. Los campos numéricos no llevan flechas.
   - Con el precio se calculan los **precios de referencia** para comparar, debajo de su campo: por unidad
-    (si trae varias), por kilo y por litro.
-  - La **caducidad** se marca: «Caducado» y «En N días» si caduca en los próximos 7 días.
+    (si trae varias), por kilo y por litro (con el descuento aplicado).
+  - En las tablas de productos, la columna **Descuento** marca su vigencia hoy: «Desde dd/mm/aaaa» si aún
+    no ha empezado, «Caducado», «En N días» si caduca en los próximos 7 días, «Hasta dd/mm/aaaa» o «Vigente».
   - La pantalla **Productos** es el catálogo de todos; tiene «Nuevo producto» (con el comercio del filtro
     propuesto, que se puede cambiar o crear con «Nuevo comercio…»): se filtra por nombre (sin distinguir mayúsculas ni
-    tildes), comercio, categoría o subcategoría y caducidad, y desde ahí se editan (también se pueden pasar a otro comercio), se borran
+    tildes), comercio, categoría o subcategoría y descuento (vigente hoy, caduca pronto, aún no vigente,
+    caducado o sin descuento), y desde ahí se editan (también se pueden pasar a otro comercio), se borran
     o se **duplican**: la copia lleva todos los datos y se puede guardar en otro comercio (para el mismo
     producto en varios comercios). No crea productos: eso se hace en su comercio.
   - Al borrar un producto se quita de las listas en que aparece.
@@ -216,6 +225,10 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   que abren cada una. Al pie están la **cuenta** (opcional) y **Exportar/Importar copia**: con una
   cuenta se ve el nombre, el estado de sincronización y «Cerrar sesión»; sin cuenta, «Continuar con
   Google».
+- **Ventanas** (producto, comercio, lista, renombrar categoría): no tienen pie; en la cabecera, junto al
+  título, van cancelar (✕) y guardar (✓, el más a la derecha; Intro también guarda). Cancelar (✕ o Esc) con
+  datos cambiados muestra un recuadro flotante bajo el ✕, «¿Descartar los cambios?», con «Seguir editando»
+  y «Descartar»; sin cambios, cierra directamente. «Elegir productos» solo tiene el ✕ (cerrar).
 - Los importes se guardan en céntimos (enteros) para evitar errores de redondeo.
 
 ## Estructura

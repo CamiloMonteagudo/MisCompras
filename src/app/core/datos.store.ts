@@ -38,7 +38,7 @@ import { datosIniciales, hoyIso, precioFinal, mensajeError, normalizar, nuevoId,
 export interface ElementoDetallado extends ElementoLista {
   producto: Producto;
   comercio: Comercio | null;
-  /** Precio de las unidades a comprar, con los descuentos del producto (céntimos). */
+  /** Precio de las unidades a comprar, con los descuentos vigentes en la fecha de la lista (céntimos). */
   subtotal: number;
 }
 
@@ -714,7 +714,7 @@ export class DatosStore {
     return lista.elementos.flatMap((e) => {
       const producto = this.producto(e.productoId);
       if (!producto) return [];
-      return [{ ...e, producto, comercio: this.comercio(producto.comercioId), subtotal: precioFinal(producto) * e.unidades }];
+      return [{ ...e, producto, comercio: this.comercio(producto.comercioId), subtotal: precioFinal(producto, lista.fecha) * e.unidades }];
     });
   }
 

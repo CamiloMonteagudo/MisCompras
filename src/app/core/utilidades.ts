@@ -72,13 +72,34 @@ export function unidadesDescuento(d: Descuentos | null): number {
   return d?.lote ? d.lote.lleva : d?.segunda != null ? 2 : 1;
 }
 
+/** Lo que hace falta de un producto para saber su precio con descuentos. */
+export type DatosPrecio = Pick<Producto, 'precio' | 'descuentos' | 'fechaIncorporacion' | 'fechaCaducidad'>;
+
 /**
- * Precio del producto con sus descuentos (céntimos, redondeado): lo que cuestan las unidades que exige
- * el descuento. Primero el lote; las que sobran, con «2ª unidad» por parejas; al final, el porcentaje.
+ * Si los descuentos del producto se aplican en una compra hecha en `fecha` (aaaa-mm-dd): tiene alguno y
+ * la fecha está entre la incorporación y la caducidad (ambas incluidas; la que falte no limita).
  */
-export function precioFinal(p: Pick<Producto, 'precio' | 'descuentos'>): number {
+export function descuentoVigente(
+  p: Pick<Producto, 'descuentos' | 'fechaIncorporacion' | 'fechaCaducidad'>,
+  fecha: string = hoyIso(),
+): boolean {
+  return (
+    !!p.descuentos &&
+    (!p.fechaIncorporacion || fecha >= p.fechaIncorporacion) &&
+    (!p.fechaCaducidad || fecha <= p.fechaCaducidad)
+  );
+}
+
+/**
+ * Precio del producto (céntimos, redondeado) en una compra hecha en `fecha` (por defecto, hoy): lo que
+ * cuestan las unidades que exige el descuento; si ese día el descuento no está vigente, sin descuento.
+ * Con descuento: primero el lote; las que sobran, con «2ª unidad» por parejas; al final, el porcentaje.
+ * Con `fecha` null el descuento se aplica siempre (para enseñar cuánto se ahorra con él).
+ */
+export function precioFinal(p: DatosPrecio, fecha: string | null = hoyIso()): number {
   const d = p.descuentos;
   if (!d) return p.precio;
+  if (fecha != null && !descuentoVigente(p, fecha)) return precioSinDescuento(p);
   let unidades = unidadesDescuento(d);
   let total = 0;
   if (d.lote) {
@@ -144,14 +165,16 @@ const KILOS: Record<Producto['unidadPeso'], number> = { g: 0.001, kg: 1 };
 const LITROS: Record<Producto['unidadVolumen'], number> = { ml: 0.001, cl: 0.01, l: 1 };
 
 /**
- * Precios de referencia para comparar productos (en céntimos, sin redondear), con los descuentos:
- * por unidad, por kilo y por litro. null si falta la medida o el precio es 0. Con «2ª unidad» o
- * «N por…», el peso y el volumen son los de cada unidad.
+ * Precios de referencia para comparar productos (en céntimos, sin redondear), con los descuentos
+ * vigentes en `fecha` (por defecto, hoy; null: con ellos siempre): por unidad, por kilo y por litro.
+ * null si falta la medida o el precio es 0. Con «2ª unidad» o «N por…», el peso y el volumen son los
+ * de cada unidad.
  */
 export function preciosReferencia(
-  p: Pick<Producto, 'precio' | 'descuentos' | 'cantidad' | 'peso' | 'unidadPeso' | 'volumen' | 'unidadVolumen'>,
+  p: DatosPrecio & Pick<Producto, 'cantidad' | 'peso' | 'unidadPeso' | 'volumen' | 'unidadVolumen'>,
+  fecha: string | null = hoyIso(),
 ): { unidad: number | null; kilo: number | null; litro: number | null } {
-  const precio = precioFinal(p);
+  const precio = precioFinal(p, fecha);
   if (!precio) return { unidad: null, kilo: null, litro: null };
   const porPieza = precio / unidadesDescuento(p.descuentos);
   return {
@@ -175,11 +198,15 @@ export const ORDENES_PRODUCTOS: { valor: OrdenProductos; texto: string }[] = [
  * Los productos ordenados por nombre o por el precio de referencia elegido, de menor a mayor. Los que
  * no tienen esa medida (cantidad, peso o volumen) van al final (por nombre).
  */
-export function ordenarProductos<T extends Producto>(productos: readonly T[], orden: OrdenProductos): T[] {
+export function ordenarProductos<T extends Producto>(
+  productos: readonly T[],
+  orden: OrdenProductos,
+  fecha: string = hoyIso(),
+): T[] {
   const porNombre = (a: T, b: T) => ordenEs(a.nombre, b.nombre);
   if (orden === 'nombre') return [...productos].sort(porNombre);
   const valor = (p: T): number | null => {
-    const r = preciosReferencia(p);
+    const r = preciosReferencia(p, fecha);
     return r[orden];
   };
   return [...productos].sort((a, b) => {
@@ -190,13 +217,24 @@ export function ordenarProductos<T extends Producto>(productos: readonly T[], or
   });
 }
 
-export type EstadoCaducidad = 'caducado' | 'proximo' | 'vigente' | null;
+/**
+ * Vigencia hoy de los descuentos de un producto (null si no tiene descuentos):
+ * - `pendiente`: aún no ha llegado la fecha de incorporación.
+ * - `caducado`: ya pasó la fecha de caducidad.
+ * - `proximo`: se aplica, pero caduca en los próximos días.
+ * - `vigente`: se aplica (y no caduca pronto, o no tiene caducidad).
+ */
+export type EstadoDescuento = 'pendiente' | 'caducado' | 'proximo' | 'vigente' | null;
 
-/** Días de antelación con que se avisa de que un producto va a caducar. */
+/** Días de antelación con que se avisa de que un descuento va a caducar. */
 export const DIAS_AVISO_CADUCIDAD = 7;
 
-export function estadoCaducidad(p: Pick<Producto, 'fechaCaducidad'>): EstadoCaducidad {
-  if (!p.fechaCaducidad) return null;
+export function estadoDescuento(
+  p: Pick<Producto, 'descuentos' | 'fechaIncorporacion' | 'fechaCaducidad'>,
+): EstadoDescuento {
+  if (!p.descuentos) return null;
+  if (p.fechaIncorporacion && diasHasta(p.fechaIncorporacion) > 0) return 'pendiente';
+  if (!p.fechaCaducidad) return 'vigente';
   const dias = diasHasta(p.fechaCaducidad);
   return dias < 0 ? 'caducado' : dias <= DIAS_AVISO_CADUCIDAD ? 'proximo' : 'vigente';
 }
@@ -272,7 +310,7 @@ export function validarDatos(valor: unknown): DatosCompras {
         (p['precio'] == null || esEntero(p['precio'])) &&
         (p['peso'] == null || esNumero(p['peso'])) &&
         (p['volumen'] == null || esNumero(p['volumen'])) &&
-        esFecha(p['fechaIncorporacion']) &&
+        (p['fechaIncorporacion'] == null || esFecha(p['fechaIncorporacion'])) &&
         (p['fechaCaducidad'] == null || esFecha(p['fechaCaducidad'])),
       'productos',
       i,
@@ -294,7 +332,7 @@ export function validarDatos(valor: unknown): DatosCompras {
       unidadVolumen: UNIDADES_VOLUMEN.includes(p['unidadVolumen'] as never)
         ? (p['unidadVolumen'] as Producto['unidadVolumen'])
         : 'l',
-      fechaIncorporacion: p['fechaIncorporacion'] as string,
+      fechaIncorporacion: (p['fechaIncorporacion'] as string | null | undefined) ?? null,
       fechaCaducidad: (p['fechaCaducidad'] as string | null | undefined) ?? null,
       descuentos,
       creadoEn: texto(p['creadoEn']) || new Date().toISOString(),

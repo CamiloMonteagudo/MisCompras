@@ -6,7 +6,7 @@ import { Categoria, Subcategoria } from '../../core/modelos';
 import { BotonMenu } from '../../shared/boton-menu';
 import { DialogosService } from '../../shared/dialogos.service';
 import { Icono } from '../../shared/icono';
-import { Modal } from '../../shared/modal';
+import { Modal, idFormulario } from '../../shared/modal';
 
 /** Lo que se está renombrando: una categoría o una subcategoría suya. */
 interface Renombrando {
@@ -74,8 +74,13 @@ interface Renombrando {
     }
 
     @if (renombrando(); as r) {
-      <app-modal [titulo]="r.subcategoria ? 'Renombrar subcategoría' : 'Renombrar categoría'" (cerrar)="renombrando.set(null)">
-        <form (ngSubmit)="guardarNombre(r)">
+      <app-modal
+        [titulo]="r.subcategoria ? 'Renombrar subcategoría' : 'Renombrar categoría'"
+        [formulario]="idFormulario"
+        [cambios]="r.nombre.trim() !== (r.subcategoria ?? r.categoria).nombre"
+        (cerrar)="renombrando.set(null)"
+      >
+        <form [id]="idFormulario" (ngSubmit)="guardarNombre(r)">
           <div class="modal-contenido">
             <label class="campo">
               <span>Nombre</span>
@@ -85,10 +90,6 @@ interface Renombrando {
               }
             </label>
           </div>
-          <footer class="modal-pie">
-            <button type="button" class="btn" (click)="renombrando.set(null)">Cancelar</button>
-            <button type="submit" class="btn btn-primario">Guardar</button>
-          </footer>
         </form>
       </app-modal>
     }
@@ -101,6 +102,7 @@ export class CategoriasPage {
   protected readonly error = signal('');
   protected readonly renombrando = signal<Renombrando | null>(null);
   protected readonly errorNombre = signal('');
+  protected readonly idFormulario = idFormulario('renombrar');
 
   protected productos(id: string): number {
     return this.store.productosPorCategoria().get(id) ?? 0;

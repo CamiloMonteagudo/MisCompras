@@ -2,7 +2,7 @@ import { Component, OnInit, inject, input, output, signal } from '@angular/core'
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatosLista, ListaCompra } from '../../core/modelos';
 import { hoyIso } from '../../core/utilidades';
-import { Modal } from '../../shared/modal';
+import { Modal, idFormulario } from '../../shared/modal';
 
 /** Nombre propuesto para una lista nueva: «Compra del 24 de octubre». */
 const nombrePropuesto = (): string =>
@@ -17,8 +17,14 @@ const nombrePropuesto = (): string =>
   selector: 'app-lista-form',
   imports: [Modal, ReactiveFormsModule],
   template: `
-    <app-modal [titulo]="titulo()" (cerrar)="cerrar.emit()">
-      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <app-modal
+      [titulo]="titulo()"
+      [formulario]="idFormulario"
+      [textoGuardar]="modo() === 'editar' ? 'Guardar cambios' : 'Crear lista'"
+      [cambios]="form.dirty"
+      (cerrar)="cerrar.emit()"
+    >
+      <form [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="modal-contenido">
           @if (modo() === 'duplicar') {
             <p class="ayuda">La lista nueva tendrá los mismos productos y unidades, sin marcar como comprados.</p>
@@ -42,10 +48,6 @@ const nombrePropuesto = (): string =>
             <textarea formControlName="notas" rows="2" maxlength="500"></textarea>
           </label>
         </div>
-        <footer class="modal-pie">
-          <button type="button" class="btn" (click)="cerrar.emit()">Cancelar</button>
-          <button type="submit" class="btn btn-primario">{{ modo() === 'editar' ? 'Guardar cambios' : 'Crear lista' }}</button>
-        </footer>
       </form>
     </app-modal>
   `,
@@ -57,6 +59,7 @@ export class ListaForm implements OnInit {
   readonly guardar$ = output<DatosLista>({ alias: 'guardar' });
 
   protected readonly enviado = signal(false);
+  protected readonly idFormulario = idFormulario('lista');
   protected readonly form = inject(FormBuilder).nonNullable.group({
     nombre: ['', [Validators.required, Validators.pattern(/\S/)]],
     fecha: [hoyIso(), Validators.required],

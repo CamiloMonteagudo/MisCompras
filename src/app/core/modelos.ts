@@ -65,7 +65,10 @@ export interface Producto {
    * «N por…», de una unidad.
    */
   precio: number;
-  /** Descuentos (opcionales): el precio con descuentos es el que se usa en listas y comparaciones. */
+  /**
+   * Descuentos (opcionales): el precio con descuentos es el que se usa en listas y comparaciones, solo si
+   * la compra cae entre `fechaIncorporacion` y `fechaCaducidad`.
+   */
   descuentos: Descuentos | null;
   /** Peso neto (null si no aplica), en `unidadPeso`. */
   peso: number | null;
@@ -73,7 +76,9 @@ export interface Producto {
   /** Volumen (null si no aplica), en `unidadVolumen`. */
   volumen: number | null;
   unidadVolumen: UnidadVolumen;
-  fechaIncorporacion: string;
+  /** Desde cuándo se aplican los descuentos (incluido); null: sin límite. */
+  fechaIncorporacion: string | null;
+  /** Hasta cuándo se aplican los descuentos (incluido); null: sin límite. */
   fechaCaducidad: string | null;
   creadoEn: string;
 }

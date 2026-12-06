@@ -29,7 +29,7 @@ const MAXIMO = 8;
             <span class="texto-suave detalle texto-cortado">
               {{ detalle(p) }}
             </span>
-            <app-precio class="sugerencia-precio" [producto]="p" [conEtiquetas]="false" />
+            <app-precio class="sugerencia-precio" [producto]="p" [fecha]="fecha()" [conEtiquetas]="false" />
           </li>
         }
         @empty {
@@ -60,6 +60,8 @@ export class BuscadorProducto {
   readonly comercioId = input('');
   /** Productos que ya están en la lista: no se proponen. */
   readonly enLista = input<Set<string>>(new Set());
+  /** Fecha de la compra: los precios llevan los descuentos vigentes ese día (por defecto, hoy). */
+  readonly fecha = input<string | undefined>(undefined);
   readonly elegido = output<Producto>();
   /** Se pide crear un producto con el nombre escrito. */
   readonly crear = output<string>();

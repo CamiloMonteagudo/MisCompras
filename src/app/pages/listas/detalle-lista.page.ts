@@ -97,7 +97,7 @@ export class DetalleListaPage {
 
   /** Tooltip del importe: precio por unidad, kilo y litro (los que apliquen), con los descuentos. */
   protected tooltipPrecios(e: ElementoDetallado): string {
-    const r = preciosReferencia(e.producto);
+    const r = preciosReferencia(e.producto, this.lista()?.fecha);
     return [
       r.unidad != null ? `${formatearEuros(r.unidad)} por unidad` : '',
       r.kilo != null ? `${formatearEuros(r.kilo)} por kilo` : '',

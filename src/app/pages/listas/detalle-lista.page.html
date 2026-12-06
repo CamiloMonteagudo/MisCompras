@@ -92,6 +92,7 @@
     <div class="alta-elemento">
       <app-buscador-producto
         [enLista]="enLista()"
+        [fecha]="l.fecha"
         [comercioId]="comercio()"
         (elegido)="anadir($event)"
         (crear)="nuevoProducto.set($event)"

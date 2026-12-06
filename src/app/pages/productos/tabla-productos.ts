@@ -5,7 +5,7 @@ import { Producto } from '../../core/modelos';
 import {
   describirFormato,
   diasHasta,
-  estadoCaducidad,
+  estadoDescuento,
   preciosReferencia,
 } from '../../core/utilidades';
 import { DialogosService } from '../../shared/dialogos.service';
@@ -15,8 +15,8 @@ import { Precio } from '../../shared/precio';
 import { ProductoForm } from './producto-form';
 
 /**
- * Productos en filas (formato, comercio, precio y caducidad) con sus acciones: duplicar, editar y
- * borrar. La usan el catálogo de productos y el detalle de cada comercio.
+ * Productos en filas (formato, comercio, precio y vigencia del descuento) con sus acciones: duplicar,
+ * editar y borrar. La usan el catálogo de productos y el detalle de cada comercio.
  */
 @Component({
   selector: 'app-tabla-productos',
@@ -32,7 +32,7 @@ import { ProductoForm } from './producto-form';
         <span>Comercio</span>
       }
       <span class="num">Precio</span>
-      <span>Caducidad</span>
+      <span>Descuento</span>
       <span></span>
     </div>
     @for (p of productos(); track p.id) {
@@ -67,19 +67,27 @@ import { ProductoForm } from './producto-form';
             <span class="texto-suave detalle">{{ r.litro | euros }}/l</span>
           }
         </div>
+        <!-- Vigencia del descuento (vacía si el producto no tiene descuentos). -->
         <div class="celda-caducidad">
           @switch (estado(p)) {
+            @case ('pendiente') {
+              <span
+                class="insignia"
+                [title]="'El descuento se aplica desde el ' + (p.fechaIncorporacion | fecha)"
+                >Desde {{ p.fechaIncorporacion | fecha }}</span
+              >
+            }
             @case ('caducado') {
               <span
                 class="insignia insignia-mal"
-                [title]="'Caducó el ' + (p.fechaCaducidad | fecha)"
+                [title]="'El descuento caducó el ' + (p.fechaCaducidad | fecha)"
                 >Caducado</span
               >
             }
             @case ('proximo') {
               <span
                 class="insignia insignia-aviso"
-                [title]="'Caduca el ' + (p.fechaCaducidad | fecha)"
+                [title]="'El descuento caduca el ' + (p.fechaCaducidad | fecha)"
               >
                 {{
                   diasPara(p) === 0
@@ -89,7 +97,15 @@ import { ProductoForm } from './producto-form';
               </span>
             }
             @case ('vigente') {
-              <span class="texto-suave">{{ p.fechaCaducidad | fecha }}</span>
+              <span
+                class="texto-suave"
+                [title]="
+                  p.fechaCaducidad
+                    ? 'El descuento se aplica hasta el ' + (p.fechaCaducidad | fecha)
+                    : 'El descuento no caduca'
+                "
+                >{{ p.fechaCaducidad ? 'Hasta ' + (p.fechaCaducidad | fecha) : 'Vigente' }}</span
+              >
             }
           }
         </div>
@@ -207,7 +223,7 @@ export class TablaProductos {
 
   protected readonly formato = describirFormato;
   protected readonly referencias = preciosReferencia;
-  protected readonly estado = estadoCaducidad;
+  protected readonly estado = estadoDescuento;
 
   protected diasPara(p: Producto): number {
     return p.fechaCaducidad ? diasHasta(p.fechaCaducidad) : 0;

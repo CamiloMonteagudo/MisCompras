@@ -69,10 +69,10 @@
       (ngModelChange)="elegirCategoria($event ?? '')"
     />
     <app-selector
-      etiqueta="Caducidad"
-      [opciones]="opcionesCaducidad()"
-      [ngModel]="caducidad()"
-      (ngModelChange)="caducidad.set($any($event))"
+      etiqueta="Descuento"
+      [opciones]="opcionesDescuento()"
+      [ngModel]="descuento()"
+      (ngModelChange)="descuento.set($any($event))"
     />
   </div>
 

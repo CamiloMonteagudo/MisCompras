@@ -45,12 +45,13 @@ const ANCHO_MAXIMO_LISTA = 360;
             <div class="alta-fila">
               <input #nombre maxlength="40" placeholder="Nombre" [attr.aria-label]="textoNueva()"
                      (keydown.enter)="$event.preventDefault(); aceptar(nombre.value)" />
+              <!-- Como en la cabecera de las fichas: cancelar y, el más a la derecha, aceptar. -->
+              <button type="button" class="btn boton-alta" title="Cancelar" aria-label="Cancelar"
+                      (click)="cerrar()">✕</button>
               <button type="button" class="btn btn-primario boton-alta" title="Aceptar" aria-label="Aceptar"
                       (click)="aceptar(nombre.value)">
                 <app-icono nombre="confirmar" />
               </button>
-              <button type="button" class="btn boton-alta" title="Cancelar" aria-label="Cancelar"
-                      (click)="cerrar()">✕</button>
             </div>
           </div>
         } @else {

@@ -2,15 +2,21 @@ import { Component, OnInit, inject, input, output, signal } from '@angular/core'
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatosStore } from '../../core/datos.store';
 import { Comercio } from '../../core/modelos';
-import { Modal } from '../../shared/modal';
+import { Modal, idFormulario } from '../../shared/modal';
 
 /** Formulario modal para crear o editar un comercio. */
 @Component({
   selector: 'app-comercio-form',
   imports: [Modal, ReactiveFormsModule],
   template: `
-    <app-modal [titulo]="comercio() ? 'Editar comercio' : 'Nuevo comercio'" (cerrar)="cerrar.emit()">
-      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <app-modal
+      [titulo]="comercio() ? 'Editar comercio' : 'Nuevo comercio'"
+      [formulario]="idFormulario"
+      [textoGuardar]="comercio() ? 'Guardar cambios' : 'Crear comercio'"
+      [cambios]="form.dirty"
+      (cerrar)="cerrar.emit()"
+    >
+      <form [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="modal-contenido">
           <label class="campo">
             <span>Nombre</span>
@@ -30,10 +36,6 @@ import { Modal } from '../../shared/modal';
             <textarea formControlName="notas" rows="2" maxlength="500" placeholder="Horario, día de mercado…"></textarea>
           </label>
         </div>
-        <footer class="modal-pie">
-          <button type="button" class="btn" (click)="cerrar.emit()">Cancelar</button>
-          <button type="submit" class="btn btn-primario">{{ comercio() ? 'Guardar cambios' : 'Crear comercio' }}</button>
-        </footer>
       </form>
     </app-modal>
   `,
@@ -47,6 +49,7 @@ export class ComercioForm implements OnInit {
   private readonly store = inject(DatosStore);
   protected readonly enviado = signal(false);
   protected readonly duplicado = signal(false);
+  protected readonly idFormulario = idFormulario('comercio');
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     nombre: ['', [Validators.required, Validators.pattern(/\S/)]],
