@@ -518,12 +518,20 @@ a.fila:hover {
   align-self: center;
 }
 
+// Lista de la compra: dos líneas por producto (casilla a la izquierda, ocupando las dos).
 .fila-elemento {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 70px 130px 90px 90px 76px;
+  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 2px;
   padding-left: 12px;
 
-  &.fila-cabecera .num:nth-child(3) {
-    text-align: center;
+  &.con-menu {
+    cursor: pointer;
+
+    &:hover {
+      background: #f6f8fb;
+    }
   }
 
   &.comprado {
@@ -537,10 +545,13 @@ a.fila:hover {
 }
 
 .casilla-elemento {
+  grid-row: 1 / 3;
+  align-self: stretch;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-width: 0;
+  justify-content: center;
+  margin: -8px 0 -8px -12px;
+  padding-left: 12px;
   cursor: pointer;
 
   input {
@@ -553,8 +564,116 @@ a.fila:hover {
   }
 }
 
+.linea-elemento {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+
+  // Segunda línea: texto en línea con el ahorro y los descuentos flotando a la derecha.
+  &.detalle {
+    display: flow-root;
+  }
+
+  .insignia {
+    padding-block: 0;
+  }
+}
+
+// Comercio y medidas: si no caben, pasan enteros a la línea siguiente (sin partirse); el comercio, si es
+// muy largo, se corta con «…» (dejando sitio al ahorro).
+.comercio-elemento,
+.medida-elemento {
+  display: inline-block;
+  margin-right: 10px;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.comercio-elemento {
+  max-width: calc(100% - 6em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Descuentos: juntos y a la derecha; a la izquierda del ahorro si caben y, si no, en la línea siguiente.
+.descuentos-elemento {
+  float: right;
+  display: flex;
+  gap: 4px;
+  margin: 1px 0 0 10px;
+  white-space: nowrap;
+}
+
+// Unidades a comprar: pegadas al borde izquierdo (alineadas con la línea de debajo) y con un ancho
+// fijo para que los nombres empiecen todos a la misma altura (hasta 2 cifras).
+.unidades-elemento {
+  flex: none;
+  min-width: 2ch;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
 .nombre-elemento {
+  flex: 1;
   font-weight: 600;
+}
+
+.importes-elemento {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+
+  s {
+    font-size: 12px;
+  }
+}
+
+.importe-rebajado {
+  color: var(--positivo);
+  font-weight: 700;
+}
+
+.ahorro-elemento {
+  float: right;
+  margin-left: 10px;
+  color: var(--negativo);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+// Opción de menú (ventana de un producto de la lista).
+.menu-opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--fondo);
+  }
+
+  &.peligro {
+    color: var(--negativo);
+  }
+
+  .icono svg {
+    width: 17px;
+    height: 17px;
+  }
 }
 
 .selector-unidades {
@@ -608,54 +727,6 @@ a.fila:hover {
 
   .dato-valor {
     font-size: 16px;
-  }
-
-  // Sin encabezado: arriba el nombre (con comercio, cantidad y medidas debajo) y el importe (con el de
-  // antes y el % de descuento debajo); abajo las unidades y las acciones.
-  .fila-elemento {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'nombre precio'
-      'unidades acciones';
-    align-items: start;
-    row-gap: 6px;
-
-    .casilla-elemento {
-      grid-area: nombre;
-      align-items: flex-start;
-
-      input {
-        margin-top: 1px;
-      }
-    }
-
-    .celda-precio {
-      grid-area: precio;
-    }
-
-    .celda-comercio,
-    .celda-cantidad,
-    .celda-descuento {
-      display: none;
-    }
-
-    // Un poco a la izquierda (bajo la casilla) y con el recuadro justo para 2 cifras.
-    .selector-unidades {
-      grid-area: unidades;
-      justify-content: flex-start;
-      margin-left: -6px;
-
-      input {
-        width: 36px;
-        height: 30px;
-        padding-inline: 2px;
-      }
-    }
-
-    .celda-acciones {
-      grid-area: acciones;
-      align-self: center;
-    }
   }
 }
 
@@ -890,21 +961,6 @@ a.fila:hover {
   color: var(--negativo);
 }
 
-.celda-cantidad {
-  font-size: 13px;
-  color: var(--texto-suave);
-}
-
-// Lista de la compra: columna «Descuento».
-.celda-descuento {
-  display: grid;
-  justify-items: end;
-}
-
-.descuento-importe,
-.descuento-porcentaje {
-  color: var(--negativo);
-}
 
 .con-tooltip {
   cursor: help;
@@ -939,11 +995,6 @@ a.fila:hover {
 
   .solo-escritorio {
     display: none;
-  }
-
-  .celda-precio .descuento-porcentaje {
-    margin-left: 4px;
-    font-weight: 600;
   }
 }
 

@@ -4,8 +4,6 @@ import { DatosStore } from '../../core/datos.store';
 import { Producto } from '../../core/modelos';
 import {
   describirFormato,
-  diasHasta,
-  estadoDescuento,
   preciosReferencia,
 } from '../../core/utilidades';
 import { DialogosService } from '../../shared/dialogos.service';
@@ -32,7 +30,7 @@ import { ProductoForm } from './producto-form';
         <span>Comercio</span>
       }
       <span class="num">Precio</span>
-      <span>Descuento</span>
+      <span>Incorporación</span>
       <span></span>
     </div>
     @for (p of productos(); track p.id) {
@@ -67,48 +65,8 @@ import { ProductoForm } from './producto-form';
             <span class="texto-suave detalle">{{ r.litro | euros }}/l</span>
           }
         </div>
-        <!-- Vigencia del descuento (vacía si el producto no tiene descuentos). -->
-        <div class="celda-caducidad">
-          @switch (estado(p)) {
-            @case ('pendiente') {
-              <span
-                class="insignia"
-                [title]="'El descuento se aplica desde el ' + (p.fechaIncorporacion | fecha)"
-                >Desde {{ p.fechaIncorporacion | fecha }}</span
-              >
-            }
-            @case ('caducado') {
-              <span
-                class="insignia insignia-mal"
-                [title]="'El descuento caducó el ' + (p.fechaCaducidad | fecha)"
-                >Caducado</span
-              >
-            }
-            @case ('proximo') {
-              <span
-                class="insignia insignia-aviso"
-                [title]="'El descuento caduca el ' + (p.fechaCaducidad | fecha)"
-              >
-                {{
-                  diasPara(p) === 0
-                    ? 'Caduca hoy'
-                    : 'En ' + diasPara(p) + (diasPara(p) === 1 ? ' día' : ' días')
-                }}
-              </span>
-            }
-            @case ('vigente') {
-              <span
-                class="texto-suave"
-                [title]="
-                  p.fechaCaducidad
-                    ? 'El descuento se aplica hasta el ' + (p.fechaCaducidad | fecha)
-                    : 'El descuento no caduca'
-                "
-                >{{ p.fechaCaducidad ? 'Hasta ' + (p.fechaCaducidad | fecha) : 'Vigente' }}</span
-              >
-            }
-          }
-        </div>
+        <!-- Fecha en que se dio de alta (se pone sola al crearlo). -->
+        <div class="celda-caducidad texto-suave" title="Fecha de incorporación">{{ p.fechaIncorporacion | fecha }}</div>
         <div class="celda-acciones">
           <div class="acciones-escritorio">
             <button
@@ -223,11 +181,6 @@ export class TablaProductos {
 
   protected readonly formato = describirFormato;
   protected readonly referencias = preciosReferencia;
-  protected readonly estado = estadoDescuento;
-
-  protected diasPara(p: Producto): number {
-    return p.fechaCaducidad ? diasHasta(p.fechaCaducidad) : 0;
-  }
 
   protected alGuardar(): void {
     this.editando.set(null);

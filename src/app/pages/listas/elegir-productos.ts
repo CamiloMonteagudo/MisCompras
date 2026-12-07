@@ -104,7 +104,7 @@ let ultima: { categoria: string; subcategoria: string; orden: OrdenProductos } =
                     <span class="texto-suave detalle">{{ detalle(p) }}</span>
                   </span>
                   <span class="elegir-precio num">
-                    <app-precio [producto]="p" [fecha]="lista().fecha" />
+                    <app-precio [producto]="p" />
                     @if (referencia(p); as ref) {
                       <span class="texto-suave detalle" [class.negrita]="orden() !== 'nombre'">{{
                         ref
@@ -246,13 +246,12 @@ export class ElegirProductos implements OnInit {
       return ordenarProductos(
         this.base().filter((p) => !p.categoriaId),
         this.orden(),
-        this.lista().fecha,
       );
     if (!c || !s) return null;
     const productos = this.base().filter(
       (p) => p.categoriaId === c && (s === NINGUNA ? !p.subcategoriaId : p.subcategoriaId === s),
     );
-    return ordenarProductos(productos, this.orden(), this.lista().fecha);
+    return ordenarProductos(productos, this.orden());
   });
 
   constructor() {
@@ -291,7 +290,7 @@ export class ElegirProductos implements OnInit {
    * nombre, el primero que haya.
    */
   protected referencia(p: Producto): string {
-    const r = preciosReferencia(p, this.lista().fecha);
+    const r = preciosReferencia(p);
     switch (this.orden()) {
       case 'unidad':
         return r.unidad != null ? `${formatearEuros(r.unidad)}/ud` : 'sin cantidad';

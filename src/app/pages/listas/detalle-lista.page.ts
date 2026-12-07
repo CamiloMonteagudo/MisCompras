@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatosStore, ElementoDetallado } from '../../core/datos.store';
 import { DatosLista, Producto } from '../../core/modelos';
-import { describirFormato, precioSinDescuento, preciosReferencia } from '../../core/utilidades';
+import { describirDescuentos, describirMedidas, preciosReferencia } from '../../core/utilidades';
 import { BotonMenu } from '../../shared/boton-menu';
 import { DialogosService } from '../../shared/dialogos.service';
 import { EurosPipe, FechaPipe, formatearEuros } from '../../shared/formato.pipes';
@@ -13,6 +13,7 @@ import { Tooltip } from '../../shared/tooltip';
 import { ProductoForm } from '../productos/producto-form';
 import { BuscadorProducto } from './buscador-producto';
 import { ElegirProductos } from './elegir-productos';
+import { DatosElemento, ElementoForm } from './elemento-form';
 import { ListaForm } from './lista-form';
 
 /** Una lista de la compra: sus productos (con su comercio), para prepararla y hacerla. */
@@ -29,6 +30,7 @@ import { ListaForm } from './lista-form';
     FechaPipe,
     BuscadorProducto,
     ElegirProductos,
+    ElementoForm,
     ListaForm,
     ProductoForm,
   ],
@@ -80,24 +82,12 @@ export class DetalleListaPage {
     [...this.delComercio()].sort((a, b) => Number(a.comprado) - Number(b.comprado)),
   );
 
-  /** Lo que se ahorra en la línea (céntimos y %) y lo que costaría sin descuentos. */
-  protected ahorro(e: ElementoDetallado): {
-    importe: number;
-    porcentaje: number;
-    sinDescuento: number;
-  } {
-    const sinDescuento = precioSinDescuento(e.producto) * e.unidades;
-    const importe = sinDescuento - e.subtotal;
-    return {
-      importe,
-      sinDescuento,
-      porcentaje: sinDescuento ? Math.round((100 * importe) / sinDescuento) : 0,
-    };
-  }
-
-  /** Tooltip del importe: precio por unidad, kilo y litro (los que apliquen), con los descuentos. */
+  /**
+   * Tooltip del importe: precio por unidad, kilo y litro (los que apliquen) de lo que se paga, con todos
+   * los descuentos (los del producto y el lote).
+   */
   protected tooltipPrecios(e: ElementoDetallado): string {
-    const r = preciosReferencia(e.producto, this.lista()?.fecha);
+    const r = preciosReferencia({ ...e.producto, precio: e.subtotal / e.unidades });
     return [
       r.unidad != null ? `${formatearEuros(r.unidad)} por unidad` : '',
       r.kilo != null ? `${formatearEuros(r.kilo)} por kilo` : '',
@@ -107,15 +97,39 @@ export class DetalleListaPage {
       .join('\n');
   }
 
-  /** Para el móvil (sin columnas): «Lidl · 6 ud · 90 g». */
-  protected resumenMovil(e: ElementoDetallado): string {
-    return [e.comercio?.nombre ?? '', describirFormato(e.producto)].filter((t) => t).join(' · ');
+  /** Peso y volumen del producto («500 Gr», «1 Lt»). */
+  protected medidas(e: ElementoDetallado): string[] {
+    return describirMedidas(e.producto);
   }
 
-  /** Peso y volumen (la cantidad va en su columna). */
-  protected medidas(p: Producto): string {
-    return describirFormato({ ...p, cantidad: null });
+  /** Etiquetas de los descuentos de la compra («3 por 2», «−20 %», «2ª al 50 %»). */
+  protected etiquetasDescuento(e: ElementoDetallado): string[] {
+    return describirDescuentos(e.descuentos, e.lote);
   }
+
+  // --- Ventana de un producto de la lista ---------------------------------------------------------
+
+  /** Elemento cuya ventana está abierta (null: ninguna). */
+  protected readonly abierto = signal<string | null>(null);
+  protected readonly elementoAbierto = computed(() => {
+    const id = this.abierto();
+    return this.elementos().find((e) => e.id === id) ?? null;
+  });
+
+  protected abrir(e: ElementoDetallado): void {
+    if (!this.lista()?.cerrada) this.abierto.set(e.id);
+  }
+
+  protected guardarElemento(e: ElementoDetallado, datos: DatosElemento): void {
+    this.store.actualizarElemento(this.id(), e.id, datos);
+    this.abierto.set(null);
+  }
+
+  protected quitarDesdeVentana(e: ElementoDetallado): void {
+    this.abierto.set(null);
+    this.quitar(e);
+  }
+
   /** Ventana abierta: datos de la lista o repetirla. */
   protected readonly editando = signal<'editar' | 'duplicar' | null>(null);
   /** Ventana para elegir los productos de la lista. */
@@ -142,15 +156,6 @@ export class DetalleListaPage {
     this.nuevoProducto.set(null);
     this.store.anadirALista(this.id(), p.id);
     this.dialogos.avisar(`Producto «${p.nombre}» creado y añadido a la lista.`);
-  }
-
-  protected unidades(e: ElementoDetallado, cambio: number): void {
-    this.store.cambiarUnidades(this.id(), e.id, e.unidades + cambio);
-  }
-
-  protected escribirUnidades(e: ElementoDetallado, valor: string): void {
-    const n = Number(valor);
-    if (Number.isInteger(n) && n >= 1) this.store.cambiarUnidades(this.id(), e.id, n);
   }
 
   protected marcar(e: ElementoDetallado): void {

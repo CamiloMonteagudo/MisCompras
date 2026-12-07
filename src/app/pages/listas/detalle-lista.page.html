@@ -92,7 +92,6 @@
     <div class="alta-elemento">
       <app-buscador-producto
         [enLista]="enLista()"
-        [fecha]="l.fecha"
         [comercioId]="comercio()"
         (elegido)="anadir($event)"
         (crear)="nuevoProducto.set($event)"
@@ -113,113 +112,71 @@
 
   @if (elementos().length) {
     <div class="tarjeta filas">
-      <div class="fila fila-cabecera fila-elemento" aria-hidden="true">
-        <span>Producto</span>
-        <span>Comercio</span>
-        <span class="num">Cantidad</span>
-        <span class="num">Unidades</span>
-        <span class="num">Descuento</span>
-        <span class="num">Importe</span>
-        <span></span>
-      </div>
       @for (e of ordenados(); track e.id) {
-        <div class="fila fila-elemento" [class.comprado]="e.comprado">
+        @let rebajado = e.subtotal < e.sinDescuento;
+        <!-- Dos líneas por producto; pulsar la fila (fuera de la casilla) abre su ventana. -->
+        <div
+          class="fila fila-elemento"
+          [class.comprado]="e.comprado"
+          [class.con-menu]="!l.cerrada"
+          [attr.role]="l.cerrada ? null : 'button'"
+          [attr.tabindex]="l.cerrada ? null : 0"
+          [attr.aria-label]="l.cerrada ? null : 'Cantidad y descuentos de ' + e.producto.nombre"
+          (click)="abrir(e)"
+          (keydown.enter)="abrir(e)"
+          (keydown.space)="$event.preventDefault(); abrir(e)"
+        >
           <label
             class="casilla-elemento"
             [title]="e.comprado ? 'Desmarcar' : 'Marcar como comprado'"
+            (click)="$event.stopPropagation()"
+            (keydown)="$event.stopPropagation()"
           >
             <input
               type="checkbox"
               [checked]="e.comprado"
               [disabled]="l.cerrada"
+              [attr.aria-label]="'Comprado: ' + e.producto.nombre"
               (change)="marcar(e)"
             />
-            <span class="celda-nombre">
-              <span class="nombre-elemento">{{ e.producto.nombre }}</span>
-              <span class="texto-suave detalle solo-escritorio">{{ medidas(e.producto) }}</span>
-              <!-- En el móvil no hay columnas: comercio, cantidad y medidas en una línea. -->
-              <span class="texto-suave detalle solo-movil">{{ resumenMovil(e) }}</span>
-            </span>
           </label>
-          <div class="celda-comercio texto-cortado">
+          <div class="linea-elemento">
+            <span class="unidades-elemento" title="Unidades a comprar">{{ e.unidades }}</span>
+            <span class="nombre-elemento texto-cortado">{{ e.producto.nombre }}</span>
+            <span class="importes-elemento" [appTooltip]="tooltipPrecios(e)">
+              @if (rebajado) {
+                <s class="texto-suave">{{ e.sinDescuento | euros }}</s>
+              }
+              <span class="importe" [class.importe-rebajado]="rebajado">{{ e.subtotal | euros }}</span>
+            </span>
+          </div>
+          <!--
+            El ahorro, a la derecha; los descuentos, a su izquierda si caben o, si no, juntos en una tercera
+            línea, también a la derecha (los dos flotan a la derecha). Las medidas no se parten.
+          -->
+          <div class="linea-elemento detalle texto-suave">
+            @if (rebajado) {
+              <span class="ahorro-elemento">−{{ e.sinDescuento - e.subtotal | euros }}</span>
+            }
             @if (e.comercio; as c) {
-              <a [routerLink]="['/comercios', c.id]" class="enlace-suave">{{ c.nombre }}</a>
+              <span class="comercio-elemento">{{ c.nombre }}</span>
             }
-          </div>
-          <div class="celda-cantidad num" title="Unidades que trae el producto">
-            {{ e.producto.cantidad ? e.producto.cantidad + ' ud' : '—' }}
-          </div>
-          <div class="selector-unidades" [class.solo-lectura]="l.cerrada">
-            @if (!l.cerrada) {
-              <button
-                type="button"
-                class="btn-icono"
-                title="Una menos"
-                [disabled]="e.unidades <= 1"
-                (click)="unidades(e, -1)"
-              >
-                <app-icono nombre="menos" />
-              </button>
+            @for (m of medidas(e); track $index) {
+              <span class="medida-elemento">{{ m }}</span>
             }
-            <input
-              type="number"
-              min="1"
-              step="1"
-              aria-label="Unidades"
-              class="sin-flechas"
-              [value]="e.unidades"
-              [readOnly]="l.cerrada"
-              (change)="escribirUnidades(e, $any($event.target).value)"
-            />
-            @if (!l.cerrada) {
-              <button type="button" class="btn-icono" title="Una más" (click)="unidades(e, 1)">
-                <app-icono nombre="nuevo" />
-              </button>
-            }
-          </div>
-          @let a = ahorro(e);
-          <div class="celda-descuento num">
-            @if (a.importe) {
-              <span class="importe descuento-importe">−{{ a.importe | euros }}</span>
-              <span class="detalle descuento-porcentaje">−{{ a.porcentaje }} %</span>
-            } @else {
-              <span class="texto-suave">—</span>
-            }
-          </div>
-          <div class="celda-precio num" [appTooltip]="tooltipPrecios(e)">
-            <span class="importe" [class.precio-rebajado]="a.importe">{{
-              e.subtotal | euros
-            }}</span>
-            @if (a.importe) {
-              <span class="detalle">
-                <s class="texto-suave">{{ a.sinDescuento | euros }}</s>
-                <span class="descuento-porcentaje solo-movil">−{{ a.porcentaje }} %</span>
+            @let etiquetas = etiquetasDescuento(e);
+            @if (etiquetas.length) {
+              <span class="descuentos-elemento">
+                @for (d of etiquetas; track d) {
+                  <span class="insignia insignia-descuento">{{ d }}</span>
+                }
               </span>
-            }
-          </div>
-          <div class="celda-acciones">
-            @if (!l.cerrada) {
-              <button
-                type="button"
-                class="btn-icono accion-editar"
-                title="Modificar el producto"
-                (click)="editandoProducto.set(e.producto)"
-              >
-                <app-icono nombre="editar" />
-              </button>
-              <button
-                type="button"
-                class="btn-icono peligro"
-                title="Quitar de la lista"
-                (click)="quitar(e)"
-              >
-                <app-icono nombre="borrar" />
-              </button>
             }
           </div>
         </div>
       }
     </div>
+
   } @else {
     <div class="vacio">
       <div class="vacio-icono"><app-icono nombre="cesta" /></div>
@@ -245,6 +202,16 @@
       [modo]="modo"
       (cerrar)="editando.set(null)"
       (guardar)="guardarDatos($event)"
+    />
+  }
+
+  @if (elementoAbierto(); as e) {
+    <app-elemento-form
+      [elemento]="e"
+      (cerrar)="abierto.set(null)"
+      (guardado)="guardarElemento(e, $event)"
+      (editar)="editandoProducto.set(e.producto)"
+      (quitar)="quitarDesdeVentana(e)"
     />
   }
 

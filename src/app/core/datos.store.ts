@@ -27,19 +27,23 @@ import {
   DatosCompras,
   DatosLista,
   DatosProducto,
+  Descuentos,
   ElementoLista,
   ListaCompra,
+  Lote,
   Producto,
   Subcategoria,
 } from './modelos';
-import { datosIniciales, hoyIso, precioFinal, mensajeError, normalizar, nuevoId, ordenEs, validarDatos } from './utilidades';
+import { datosIniciales, hoyIso, importeCompra, mensajeError, minimoUnidades, normalizar, nuevoId, ordenEs, validarDatos } from './utilidades';
 
 /** Un elemento de una lista con su producto y su comercio ya resueltos. */
 export interface ElementoDetallado extends ElementoLista {
   producto: Producto;
   comercio: Comercio | null;
-  /** Precio de las unidades a comprar, con los descuentos vigentes en la fecha de la lista (céntimos). */
+  /** Importe de las unidades a comprar, con los descuentos de la compra (céntimos). */
   subtotal: number;
+  /** Lo mismo sin ningún descuento (céntimos). */
+  sinDescuento: number;
 }
 
 /** Totales de una lista (céntimos). */
@@ -615,7 +619,13 @@ export class DatosStore {
   }
 
   crearProducto(datos: DatosProducto): Producto {
-    const producto: Producto = { id: nuevoId(), ...limpiarProducto(datos), creadoEn: new Date().toISOString() };
+    // La fecha de incorporación se pone sola al crearlo.
+    const producto: Producto = {
+      id: nuevoId(),
+      ...limpiarProducto(datos),
+      fechaIncorporacion: hoyIso(),
+      creadoEn: new Date().toISOString(),
+    };
     this.cambiar((d) => ({ ...d, productos: [...d.productos, producto] }));
     return producto;
   }
@@ -691,14 +701,28 @@ export class DatosStore {
         ...l,
         elementos: existente
           ? l.elementos.map((e) => (e === existente ? { ...e, unidades: e.unidades + unidades } : e))
-          : [...l.elementos, { id: nuevoId(), productoId, unidades, comprado: false }],
+          : [...l.elementos, { id: nuevoId(), productoId, unidades, lote: null, descuentos: null, comprado: false }],
       };
     });
   }
 
+  /** Cambia las unidades a comprar (entero; no menos de las que exigen sus descuentos). */
   cambiarUnidades(listaId: string, elementoId: string, unidades: number): void {
     if (!Number.isInteger(unidades) || unidades < 1) return;
-    this.cambiarElemento(listaId, elementoId, (e) => ({ ...e, unidades }));
+    this.cambiarElemento(listaId, elementoId, (e) => (unidades < minimoUnidades(e) ? e : { ...e, unidades }));
+  }
+
+  /** Cambia la cantidad y los descuentos de un elemento (al menos las unidades que exigen). */
+  actualizarElemento(
+    listaId: string,
+    elementoId: string,
+    datos: { unidades: number; lote: Lote | null; descuentos: Descuentos | null },
+  ): void {
+    this.cambiarElemento(listaId, elementoId, (e) => ({
+      ...e,
+      ...datos,
+      unidades: Math.max(datos.unidades, minimoUnidades(datos)),
+    }));
   }
 
   marcarComprado(listaId: string, elementoId: string, comprado: boolean): void {
@@ -714,7 +738,8 @@ export class DatosStore {
     return lista.elementos.flatMap((e) => {
       const producto = this.producto(e.productoId);
       if (!producto) return [];
-      return [{ ...e, producto, comercio: this.comercio(producto.comercioId), subtotal: precioFinal(producto, lista.fecha) * e.unidades }];
+      const { importe, sinDescuento } = importeCompra(producto, e.unidades, e.lote, e.descuentos);
+      return [{ ...e, producto, comercio: this.comercio(producto.comercioId), subtotal: importe, sinDescuento }];
     });
   }
 

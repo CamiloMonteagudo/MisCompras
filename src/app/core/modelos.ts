@@ -2,10 +2,13 @@
 // como texto ISO «aaaa-mm-dd».
 
 export type UnidadPeso = 'g' | 'kg';
-export type UnidadVolumen = 'ml' | 'cl' | 'l';
+export type UnidadVolumen = 'ml' | 'l';
+/** Cómo se define el precio del producto: por unidad, por peso o por volumen. */
+export type MetodoPrecio = 'unidad' | 'peso' | 'volumen';
 
-export const UNIDADES_PESO: UnidadPeso[] = ['g', 'kg'];
-export const UNIDADES_VOLUMEN: UnidadVolumen[] = ['ml', 'cl', 'l'];
+export const UNIDADES_PESO: UnidadPeso[] = ['kg', 'g'];
+export const UNIDADES_VOLUMEN: UnidadVolumen[] = ['l', 'ml'];
+export const METODOS_PRECIO: MetodoPrecio[] = ['unidad', 'peso', 'volumen'];
 
 /** Un comercio (supermercado, mercado, tienda online…): agrupa los productos que se compran en él. */
 export interface Comercio {
@@ -30,16 +33,14 @@ export interface Categoria {
 }
 
 /**
- * Descuentos de un producto; se pueden combinar (los que no se usan, null):
+ * Descuentos de un producto en una compra; se pueden combinar (los que no se usan, null):
  * - `porcentaje`: el precio baja ese porcentaje (20 → «Descuento del 20 %»).
  * - `segunda`: la segunda unidad cuesta ese porcentaje del precio (50 → «2ª unidad al 50 %»; 0 → 2×1).
- * - `lote`: se llevan `lleva` unidades por el precio de `paga` («3 por 2»).
- * Con `segunda` o `lote`, la cantidad del producto son las unidades que exige el descuento.
+ * La 2ª unidad se aplica por parejas sobre las unidades compradas.
  */
 export interface Descuentos {
   porcentaje: number | null;
   segunda: number | null;
-  lote: { lleva: number; paga: number } | null;
 }
 
 /**
@@ -57,38 +58,46 @@ export interface Producto {
   subcategoriaId: string | null;
   /**
    * Unidades que forman el producto (p. ej. 8 croquetas en el paquete). Entero ≥ 1, o null si no se indica.
-   * Cantidad, peso y volumen son opcionales, pero hace falta al menos uno (para el precio de referencia).
+   * Con el método 'unidad' es obligatoria; con los otros, opcional.
    */
   cantidad: number | null;
-  /**
-   * Precio en céntimos (obligatorio): del producto completo o, con descuentos de «2ª unidad» o
-   * «N por…», de una unidad.
-   */
+  /** Precio en céntimos (obligatorio) del producto (un paquete), sin descuentos. */
   precio: number;
   /**
-   * Descuentos (opcionales): el precio con descuentos es el que se usa en listas y comparaciones, solo si
-   * la compra cae entre `fechaIncorporacion` y `fechaCaducidad`.
+   * Cómo se definió el precio: precio por unidad × unidades, por peso × peso o por volumen × volumen.
+   * La medida de ese método es obligatoria; las otras son opcionales.
    */
-  descuentos: Descuentos | null;
+  metodoPrecio: MetodoPrecio;
   /** Peso neto (null si no aplica), en `unidadPeso`. */
   peso: number | null;
   unidadPeso: UnidadPeso;
   /** Volumen (null si no aplica), en `unidadVolumen`. */
   volumen: number | null;
   unidadVolumen: UnidadVolumen;
-  /** Desde cuándo se aplican los descuentos (incluido); null: sin límite. */
-  fechaIncorporacion: string | null;
-  /** Hasta cuándo se aplican los descuentos (incluido); null: sin límite. */
-  fechaCaducidad: string | null;
+  /** Cuándo se incorporó al catálogo (aaaa-mm-dd): se pone sola al crearlo y no se edita. */
+  fechaIncorporacion: string;
   creadoEn: string;
+}
+
+/** Descuento por lote de una compra: se llevan `lleva` productos por el precio de `paga` («3 por 2»). */
+export interface Lote {
+  lleva: number;
+  paga: number;
 }
 
 /** Un producto dentro de una lista de la compra. */
 export interface ElementoLista {
   id: string;
   productoId: string;
-  /** Cuántos productos comprar (p. ej. 2 paquetes de 8 croquetas). Entero ≥ 1. */
+  /** Cuántos productos comprar (p. ej. 2 paquetes de 8 croquetas). Entero ≥ 1 (≥ `lote.lleva`; ≥ 2 con «2ª unidad»). */
   unidades: number;
+  /**
+   * Descuento por lote en esta compra (null si no hay): cada grupo de `lleva` se paga como `paga`; los
+   * que sobran, a precio normal (3 por 2: 3 → 2, 4 → 3, 6 → 4).
+   */
+  lote: Lote | null;
+  /** Descuentos de esta compra (porcentaje y 2ª unidad; null si no hay): se aplican tras el lote. */
+  descuentos: Descuentos | null;
   comprado: boolean;
 }
 
@@ -113,5 +122,5 @@ export interface DatosCompras {
 }
 
 export type DatosComercio = Pick<Comercio, 'nombre' | 'direccion' | 'notas'>;
-export type DatosProducto = Omit<Producto, 'id' | 'creadoEn'>;
+export type DatosProducto = Omit<Producto, 'id' | 'creadoEn' | 'fechaIncorporacion'>;
 export type DatosLista = Pick<ListaCompra, 'nombre' | 'fecha' | 'notas'>;

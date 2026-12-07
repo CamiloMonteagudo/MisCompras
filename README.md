@@ -148,10 +148,23 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   se **crean los productos** («Nuevo producto»). Al borrar un comercio se borran también sus productos,
   que se quitan de las listas (se avisa antes).
 - **Productos**: cada ficha es un producto tal como se compra en su comercio (uno solo, obligatorio):
-  nombre, precio (obligatorio), cantidad (unidades que trae), peso (kg o g; por defecto kg), volumen (l, cl o
-  ml; por defecto l), categoría, subcategoría y descuentos. Cantidad, peso y volumen son opcionales,
-  pero hace falta al menos uno (es con lo que se calcula el precio por unidad, kilo o litro). El mismo artículo en otro formato es otra
+  nombre, precio, cantidad (unidades que trae), peso (Kg o Gr), volumen (Lt o mL), categoría y
+  subcategoría. La **fecha de incorporación** se pone sola al crearlo (no se edita). Los descuentos no son
+  del producto sino de cada compra (ver «Listas de la compra»). El mismo artículo en otro formato es otra
   ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
+  - **Precio**: no se escribe; es una etiqueta verde con el precio del producto y, a su derecha, el icono del
+    método que lo define (caja: por unidad; pesa: por peso; gota: por volumen). Pulsar el icono pasa al método
+    siguiente (el precio no cambia). Debajo, siempre visibles, tres líneas, cada una con la medida y su
+    precio: «Unidades» y «€/Unidad»; «Peso» y «€/Kg»; «Volumen» y «€/Lt». El precio por peso es siempre por
+    kilo y el de volumen, por litro; el peso y el volumen llevan su unidad dentro del mismo campo, a la
+    derecha (Kg ↔ Gr, Lt ↔ mL), y se cambia al pulsarla: la cifra de la medida y el precio se quedan y se
+    recalcula el €/Kg o €/Lt. La línea del método activo lleva borde verde: sus
+    dos datos son obligatorios y su producto es el precio. Los otros cuatro son opcionales y están enlazados:
+    con el precio, escribir la tarifa calcula la medida y al revés (las unidades se redondean a entero); si
+    cambia el precio se mantienen las medidas y se recalculan sus tarifas. Por defecto, por unidad y 1 unidad.
+    Solo se guardan el precio, el método y las medidas (las tarifas se recalculan al abrir la ficha). Los
+    productos de antes toman el método de la primera medida que tengan (cantidad, peso o volumen) y los cl
+    pasan a mL.
   - **Categoría** y **subcategoría** (opcionales; la subcategoría, de la categoría elegida). Su lista es
     un panel flotante propio (no el desplegable del sistema): no mueve la página, se abre hacia abajo o hacia
     arriba según el sitio (en espejo: la fila en blanco, «sin categoría», siempre junto al campo) y se desplaza
@@ -159,34 +172,14 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     campo para el nombre, con cancelar (✕, o Esc) y, a su derecha, aceptar (✓, o Intro). Sin categoría, la subcategoría queda en gris
     y no se abre. Al aceptar, si ya existe con ese nombre (sin
     distinguir mayúsculas ni tildes) la elige; si no, la crea y la deja elegida.
-  - **Descuentos** (sección plegada por defecto, entre separadores; su cabecera muestra siempre «Descuento:
-    ahorro · Precio: precio final»). Se pueden combinar y cada uno tiene su casilla para activarlo o
-    desactivarlo sin perder el valor: «Descuento del xx %», «Segunda unidad al xx %» (trae 50) y «Precio de N
-    por M unidades» (trae 3 por 2: te llevas 3 y pagas 2). Escribir un valor marca la casilla y vaciarlo la
-    desmarca. Con «2ª unidad» o «N por M», la cantidad pasa a ser la que exige el descuento (2 o N; si están los
-    dos, la del lote) y el precio es el de una unidad. El precio final se calcula aplicando primero el lote,
-    luego la 2ª unidad (por parejas, sobre las que sobran) y al final el porcentaje. En todos los listados se ve
-    el precio final (el de antes tachado y las etiquetas «−10 %», «2ª al 50 %», «3 por 2»); los precios por
-    unidad, kilo o litro, la ordenación y los importes de las listas lo usan. Los «Precio de X € por N unidades»
-    del formato anterior se convierten en «X por N».
-  - **Vigencia de los descuentos**: dentro de la sección de descuentos, **Incorporación** y **Caducidad**
-    (opcionales: al guardar, sin incorporación se toma la fecha de hoy; sin caducidad no caduca; si hay
-    caducidad, debe ser posterior a la incorporación). El descuento
-    solo se aplica a las compras hechas entre las dos fechas, ambas incluidas; fuera de ellas el producto
-    cuesta lo de sin descuento. En una lista de la compra cuenta su fecha (importes, totales, precios por
-    unidad, kilo o litro y orden al elegir productos); en el catálogo, hoy. Fuera de fecha, las etiquetas del
-    descuento se ven en gris y el precio no se tacha.
-  - El formulario va en líneas: nombre; precio (y el comercio, al editar); cantidad, peso y volumen;
-    categoría y subcategoría; descuentos (con sus fechas).
-    El peso y el volumen son un solo campo con su unidad dentro. Los campos numéricos no llevan flechas.
-  - Con el precio se calculan los **precios de referencia** para comparar, debajo de su campo: por unidad
-    (si trae varias), por kilo y por litro (con el descuento aplicado).
-  - En las tablas de productos, la columna **Descuento** marca su vigencia hoy: «Desde dd/mm/aaaa» si aún
-    no ha empezado, «Caducado», «En N días» si caduca en los próximos 7 días, «Hasta dd/mm/aaaa» o «Vigente».
+  - El formulario va en líneas: nombre; precio (y el comercio, al editar); las tres líneas del precio
+    (unidad, peso y volumen); categoría y subcategoría. Los campos numéricos no llevan flechas.
+  - Con el precio se calculan los **precios de referencia** para comparar productos: por unidad, por kilo
+    y por litro.
+  - En las tablas de productos, la columna **Incorporación** muestra la fecha de alta de cada producto.
   - La pantalla **Productos** es el catálogo de todos; tiene «Nuevo producto» (con el comercio del filtro
     propuesto, que se puede cambiar o crear con «Nuevo comercio…»): se filtra por nombre (sin distinguir mayúsculas ni
-    tildes), comercio, categoría o subcategoría y descuento (vigente hoy, caduca pronto, aún no vigente,
-    caducado o sin descuento), y desde ahí se editan (también se pueden pasar a otro comercio), se borran
+    tildes), comercio y categoría o subcategoría, y desde ahí se editan (también se pueden pasar a otro comercio), se borran
     o se **duplican**: la copia lleva todos los datos y se puede guardar en otro comercio (para el mismo
     producto en varios comercios). No crea productos: eso se hace en su comercio.
   - Al borrar un producto se quita de las listas en que aparece.
@@ -208,13 +201,32 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     mayor; al lado del precio se ve el de referencia y los que no tienen esa medida van al final). Al pulsar
     un producto se añade a la lista y se cierra la ventana. Abajo: «De N producto(s) M seleccionados» (los de
     esa subcategoría que ya están en la lista). Al volver a abrirla empieza por la última categoría y orden.
-  - En la lista se ven en una tabla, con su **comercio** como columna, las unidades a comprar (− / +), el importe y la casilla
-    de **comprado**, una columna **Cantidad** (las unidades que trae cada producto) y otra **Descuento** (lo que se ahorra en la
-    línea y su porcentaje). En **Importe**, arriba el importe con descuento y debajo, tachado, el de sin
-    descuento; al pasar el ratón (o mantener pulsado en una pantalla táctil) un tooltip muestra el precio por
-    unidad, kilo y litro. En el móvil (sin
-    encabezado de columnas) cada producto va en dos líneas: el nombre con «comercio · cantidad · medidas» debajo
-    y el importe con el de antes tachado y el % de descuento; debajo, las unidades (− / +) y las acciones; los comprados pasan al final, tachados. El lápiz de cada fila modifica la ficha del producto.
+  - En la lista, cada producto va en dos líneas (en el móvil y en el ordenador):
+    - Arriba: la casilla de **comprado**, las unidades a comprar, el nombre y, a la derecha, el importe; con
+      descuento, el de sin descuento tachado y el que se paga en verde y negrita. Al pasar el ratón (o
+      mantener pulsado en una pantalla táctil) un tooltip muestra lo que sale por unidad, kilo y litro.
+    - Debajo, en letra más pequeña: el comercio, el peso («500 Gr») y el volumen («1 Lt») si los tiene, la
+    - Debajo, en letra más pequeña: el comercio, el peso («500 Gr») y el volumen («1 Lt») si los tiene, las
+      etiquetas de los descuentos («3 por 2», «−10 %», «2ª al 50 %») y a la derecha lo que se ahorra, en
+      rojo («−0,40 €»). Las medidas no se parten; los descuentos van juntos a la izquierda del ahorro y, si
+      no caben, en una tercera línea alineada a la derecha.
+    - Los comprados pasan al final, tachados.
+  - Pulsar un producto (fuera de su casilla) abre su **ventana** (a pantalla completa en el móvil), con el
+    nombre del producto en la cabecera y ✕ (cancelar; con cambios pide confirmación) y ✓ (aceptar):
+    - «Editar el producto» (abre su ficha encima) y «Quitar el producto».
+    - **Cantidad** (− / +).
+    - **Descuentos** de esta compra. En su cabecera, «Precio: sin descuento (tachado) −descuento (rojo) /
+      con descuento (verde, en negrita)»; si no hay descuento, solo el precio. Se pueden combinar y cada
+      uno tiene su casilla (escribir un valor la marca; vaciarlo la desmarca): «Descuento del xx %»,
+      «Segunda unidad al xx %» (trae 50) y «Precio de [2] por [3]» (pagas 2 y te llevas 3; trae 2 por 3).
+    - El importe aplica primero el lote (cada grupo de los que te llevas se paga como los que pagas y los que
+      sobran a precio normal: «Precio de 2 por 3» con 3 → se pagan 2, con 4 → 3, con 6 → 4), luego la 2ª
+      unidad por parejas sobre los que sobran y al final el porcentaje. El segundo número del lote (los que te
+      llevas) es la cantidad mínima, y con «Segunda unidad» se compran al menos 2 (al activarlos, la cantidad
+      sube sola). En la fila de la lista el lote se muestra como «3 por 2».
+    - Con la lista hecha no se abre.
+  - Los descuentos que tenían los productos en versiones anteriores se pasan, al cargar los datos, a ese
+    producto en las listas pendientes cuya fecha estaba dentro de su periodo; en las listas hechas no.
   - Totales: estimado, comprado y lo que falta.
   - **Hecha** la cierra (queda en el historial, de solo lectura) y **Reabrir** la vuelve a abrir.
     **Repetir** crea una lista nueva con los mismos productos y unidades.

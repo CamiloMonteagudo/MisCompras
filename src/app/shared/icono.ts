@@ -24,7 +24,9 @@ export type NombreIcono =
   | 'etiqueta'
   | 'ordenar'
   | 'duplicar'
-  | 'salir';
+  | 'salir'
+  | 'peso'
+  | 'volumen';
 
 /** Iconos de trazo; toman el color del texto (currentColor). */
 @Component({
@@ -103,6 +105,13 @@ export type NombreIcono =
         }
         @case ('cerrar') {
           <path d="M6 6l12 12M18 6L6 18" />
+        }
+        @case ('peso') {
+          <circle cx="12" cy="5.5" r="2.2" />
+          <path d="M7 9h10l3 11H4L7 9z" />
+        }
+        @case ('volumen') {
+          <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />
         }
         @case ('salir') {
           <path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" />

@@ -68,12 +68,6 @@
       [ngModel]="categoria() ?? ''"
       (ngModelChange)="elegirCategoria($event ?? '')"
     />
-    <app-selector
-      etiqueta="Descuento"
-      [opciones]="opcionesDescuento()"
-      [ngModel]="descuento()"
-      (ngModelChange)="descuento.set($any($event))"
-    />
   </div>
 
   <app-tabla-productos [productos]="filtrados()">
