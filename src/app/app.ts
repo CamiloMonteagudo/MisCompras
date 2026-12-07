@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AutenticacionService } from './core/autenticacion.service';
 import { DatosStore, EstadoSincronizacion } from './core/datos.store';
@@ -6,6 +6,7 @@ import { ActualizacionService } from './shared/actualizacion.service';
 import { DialogosService } from './shared/dialogos.service';
 import { DisposicionService } from './shared/disposicion.service';
 import { escucharGestoMenu } from './shared/gesto-menu';
+import { devolverMenu } from './shared/menu-en-ventana';
 import { NavegacionService } from './shared/navegacion.service';
 import { Icono } from './shared/icono';
 import { Logo } from './shared/logo';
@@ -39,6 +40,10 @@ export class App {
   constructor() {
     // En el móvil, deslizar desde el borde izquierdo abre el menú (y hacia la izquierda lo cierra).
     escucharGestoMenu();
+    // Abierto sobre una ventana, el menú está dentro de ella: al cerrarse vuelve a su sitio.
+    effect(() => {
+      if (!this.disposicion.estrecho() || !this.disposicion.cajonAbierto()) devolverMenu();
+    });
     // Desde el arranque, para que la primera pantalla quede como raíz de la flecha de volver.
     inject(NavegacionService);
   }

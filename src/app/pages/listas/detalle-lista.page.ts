@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, Injector, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatosStore, ElementoDetallado } from '../../core/datos.store';
@@ -111,6 +111,30 @@ export class DetalleListaPage {
     return describirDescuentos(e.descuentos, e.lote);
   }
 
+
+  // --- Elemento seleccionado ---------------------------------------------------------------------
+
+  /**
+   * Elemento seleccionado (resaltado con su fondo): el último añadido, marcado o desmarcado, o abierto
+   * para cambiar sus datos. Al seleccionarlo se lleva a la vista.
+   */
+  protected readonly seleccionado = signal<string | null>(null);
+  private readonly injector = inject(Injector);
+
+  protected seleccionar(id: string): void {
+    this.seleccionado.set(id);
+    // Si el filtro de comercio lo oculta (p. ej. añadido de otro comercio), se quita para que se vea.
+    const c = this.comercio();
+    if (c && this.elementos().find((e) => e.id === id)?.producto.comercioId !== c) this.comercio.set('');
+    // Tras pintar (al marcarlo puede cambiar de sitio: los comprados van al final).
+    afterNextRender(
+      () => {
+        const fila = document.querySelector(`.fila-elemento[data-id="${CSS.escape(id)}"]`);
+        fila?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      },
+      { injector: this.injector },
+    );
+  }
   // --- Ventana de un producto de la lista ---------------------------------------------------------
 
   /** Elemento cuya ventana está abierta (null: ninguna). */
@@ -121,7 +145,9 @@ export class DetalleListaPage {
   });
 
   protected abrir(e: ElementoDetallado): void {
-    if (!this.lista()?.cerrada) this.abierto.set(e.id);
+    if (this.lista()?.cerrada) return;
+    this.seleccionar(e.id);
+    this.abierto.set(e.id);
   }
 
   protected guardarElemento(e: ElementoDetallado, datos: DatosElemento): void {
@@ -146,7 +172,7 @@ export class DetalleListaPage {
   protected anadir(p: Producto): void {
     const l = this.lista()!;
     const ya = l.elementos.some((e) => e.productoId === p.id);
-    this.store.anadirALista(l.id, p.id);
+    this.seleccionar(this.store.anadirALista(l.id, p.id));
     if (ya) this.dialogos.avisar(`«${p.nombre}»: una unidad más.`);
   }
 
@@ -158,12 +184,13 @@ export class DetalleListaPage {
   /** El producto creado desde la lista se añade a ella. */
   protected alCrearProducto(p: Producto): void {
     this.nuevoProducto.set(null);
-    this.store.anadirALista(this.id(), p.id);
+    this.seleccionar(this.store.anadirALista(this.id(), p.id));
     this.dialogos.avisar(`Producto «${p.nombre}» creado y añadido a la lista.`);
   }
 
   protected marcar(e: ElementoDetallado): void {
     this.store.marcarComprado(this.id(), e.id, !e.comprado);
+    this.seleccionar(e.id);
   }
 
   protected quitar(e: ElementoDetallado): void {

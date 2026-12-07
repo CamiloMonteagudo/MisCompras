@@ -165,15 +165,18 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     Solo se guardan el precio, el método y las medidas (las tarifas se recalculan al abrir la ficha). Los
     productos de antes toman el método de la primera medida que tengan (cantidad, peso o volumen) y los cl
     pasan a mL.
-  - **Categoría** y **subcategoría** (opcionales; la subcategoría, de la categoría elegida). Su lista es
-    un panel flotante propio (no el desplegable del sistema): no mueve la página, se abre hacia abajo o hacia
-    arriba según el sitio (en espejo: la fila en blanco, «sin categoría», siempre junto al campo) y se desplaza
-    dentro. La última opción, en verde, es «Nueva categoría…» / «Nueva subcategoría…»: abre en el mismo panel un
-    campo para el nombre, con cancelar (✕, o Esc) y, a su derecha, aceptar (✓, o Intro). Sin categoría, la subcategoría queda en gris
-    y no se abre. Al aceptar, si ya existe con ese nombre (sin
-    distinguir mayúsculas ni tildes) la elige; si no, la crea y la deja elegida.
+  - **Categoría/Subcategoría** (opcionales): un solo campo a todo el ancho («Lácteos / Yogur»). Su lista es
+    un panel flotante propio (no el desplegable del sistema) que no mueve la página y se desplaza dentro:
+    - Primero una fila en blanco («sin categoría»); después las categorías, cada una con un botón al final
+      (v) que despliega o contrae sus subcategorías, debajo y con sangría. Al abrir el listado solo se ve
+      desplegada la categoría de la subcategoría elegida (si la hay); las demás, contraídas.
+    - Se puede elegir solo la categoría o una subcategoría (que elige también su categoría).
+    - La última subcategoría de cada grupo lleva «+» para crear otra en esa categoría; si no tiene ninguna,
+      hay una fila en blanco con el «+». Al final, en verde, «Nueva categoría…».
+    - Para crear, el mismo panel pide el nombre, con cancelar (✕, o Esc) y aceptar (✓, o Intro). Si ya existe
+      con ese nombre (sin distinguir mayúsculas ni tildes) la elige; si no, la crea y la deja elegida.
   - El formulario va en líneas: nombre; precio (y el comercio, al editar); las tres líneas del precio
-    (unidad, peso y volumen); categoría y subcategoría. Los campos numéricos no llevan flechas.
+    (unidad, peso y volumen); categoría/subcategoría. Los campos numéricos no llevan flechas.
   - Con el precio se calculan los **precios de referencia** para comparar productos: por unidad, por kilo
     y por litro.
   - En las tablas de productos, la columna **Incorporación** muestra la fecha de alta de cada producto.
@@ -189,18 +192,27 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   nombre) y borran ahí. Al borrar una categoría sus productos quedan sin categoría; al borrar una subcategoría,
   se quedan solo con la categoría. Pulsar el número de productos abre el catálogo filtrado.
 - **Listas de la compra**: nombre, fecha prevista y notas. Se les asignan productos:
-  - **Filtro por comercio** (a la derecha de los totales): la tabla y los totales muestran solo lo de ese
-    comercio, y el buscador, «Elegir productos» y «Nuevo producto» lo asumen por defecto.
-  - **Nuevo producto** (o, en el buscador, «Crear el producto «…»» cuando lo escrito no existe): crea el
-    producto y lo añade a la lista. Como no se está en un comercio, se elige en la ficha (con «Nuevo comercio…»
+  - Debajo de los totales, los filtros: en una línea el **comercio** («Todos los comercios» o uno) y el botón
+    **Elegir productos**; debajo, el buscador «Añadir producto: escribe su nombre» a todo el ancho. En una
+    lista hecha solo queda el comercio. Con un comercio elegido, la tabla y los totales muestran solo lo de
+    ese comercio, el buscador y la ficha de un producto nuevo lo asumen por defecto y «Elegir productos»
+    destaca sus productos.
+  - En el buscador, «Crear el producto «…»» (cuando lo escrito no existe) crea el producto y lo añade a la
+    lista. Como no se está en un comercio, se elige en la ficha (con «Nuevo comercio…»
     para crearlo al momento).
   - Escribiendo su nombre (↑ ↓ e Intro con el teclado); añadir uno que ya está suma una unidad.
-  - Con **Elegir productos**: se elige una categoría y una subcategoría (con su número de productos; también
-    «Sin categoría» y «Sin subcategoría») y aparecen sus productos que **aún no están en la lista**, que se
-    pueden filtrar por nombre y **ordenar** por nombre, precio por unidad, por kilo o por litro (de menor a
-    mayor; al lado del precio se ve el de referencia y los que no tienen esa medida van al final). Al pulsar
-    un producto se añade a la lista y se cierra la ventana. Abajo: «De N producto(s) M seleccionados» (los de
-    esa subcategoría que ya están en la lista). Al volver a abrirla empieza por la última categoría y orden.
+  - Con **Elegir productos**: siempre se ven productos, de todos los comercios. Arriba, el campo
+    **Categoría/Subcategoría** (el mismo de la ficha del producto, sin crear categorías: «Todas las
+    categorías», cada categoría con su v si tiene subcategorías, y «Sin categoría») y, a la derecha, el botón
+    de **ordenar** (flecha y el icono del orden elegido: A-Z por nombre, la caja por unidad, la pesa por kilo
+    o la gota por litro; por defecto, por kilo). Al pulsarlo sale la lista de órdenes con su icono y su
+    nombre. Se ordena de menor a mayor; al lado del precio se ve el de referencia y los que no tienen esa
+    medida van al final. Si ninguno cumple el filtro, un aviso en rojo lo dice. Los que **ya están en la
+    lista** se ven atenuados, con «✓ En la lista», y no se pueden elegir. Con un comercio elegido en la
+    lista, sus productos se destacan (marca verde a la izquierda y el comercio en verde), pero se puede
+    elegir cualquiera; si se elige uno de otro comercio, la lista quita su filtro de comercio para que se
+    vea. Al pulsar un producto se añade a la lista y se cierra la ventana. Abajo: «N producto(s), M ya en la
+    lista». Al volver a abrirla empieza por la última categoría y orden.
   - En la lista, cada producto va en dos o tres líneas (en el móvil y en el ordenador):
     - Arriba: la casilla de **comprado**, las unidades a comprar, el nombre y, a la derecha, el importe; con
       descuento, el de sin descuento tachado y el que se paga en verde y negrita. Al pasar el ratón (o
@@ -212,6 +224,9 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
       continuación de las medidas van en esa misma línea, a la derecha; si no, en una tercera línea con
       «Dto:» a la izquierda y el total a la derecha.
     - Los comprados pasan al final, tachados.
+    - El **seleccionado** se distingue por su fondo verde claro: el último producto añadido (con el buscador,
+      «Elegir productos» o creándolo desde el buscador), el último marcado o desmarcado como comprado, o el que se abre
+      para cambiar sus datos. Al seleccionarse, la lista se desplaza para que se vea.
   - Pulsar un producto (fuera de su casilla) abre su **ventana** (a pantalla completa en el móvil), con el
     nombre del producto en la cabecera tras la flecha de volver (con cambios pide confirmación) y ✓ (aceptar):
     - «Editar el producto» (abre su ficha encima) y «Quitar el producto».
@@ -238,13 +253,15 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   que abren cada una. Al pie están la **cuenta** (opcional) y **Exportar/Importar copia**: con una
   cuenta se ve el nombre, el estado de sincronización y «Cerrar sesión»; sin cuenta, «Continuar con
   Google». En el móvil, deslizar el dedo desde el borde izquierdo hacia el centro lo abre en cualquier
-  pantalla (salvo con una ventana abierta), y deslizarlo hacia la izquierda lo cierra.
+  pantalla, también con una ventana abierta (el menú se muestra encima de ella; Esc o deslizar hacia la
+  izquierda lo cierran y la ventana sigue igual; elegir una opción del menú navega y la ventana se cierra).
 - **Flecha de volver** («‹», al principio del título de cada pantalla): regresa a la pantalla anterior.
   Las pantallas abiertas desde el menú lateral, y la primera al abrir la app, no tienen anterior: en ellas
   la flecha muestra el menú lateral (en el ordenador, con el menú ya visible, no aparece). Cambiar los
-  filtros de una pantalla no cuenta como pantalla nueva.
+  filtros de una pantalla no cuenta como pantalla nueva. Pulsar el título hace lo mismo que la flecha.
 - **Ventanas** (producto, comercio, lista, renombrar categoría): no tienen pie; la cabecera empieza con la
-  flecha de volver (‹, cancelar) y el título y, a la derecha, guardar (✓; Intro también guarda). Volver
+  flecha de volver (‹, cancelar) y el título, con el mismo estilo que el de las pantallas (22 px, negrita,
+  centrado con la flecha; pulsarlo hace lo mismo que la flecha) y, a la derecha, guardar (✓; Intro también guarda). Volver
   (flecha o Esc) con datos cambiados muestra un recuadro flotante bajo la flecha, «¿Descartar los
   cambios?», con «Seguir editando» y «Descartar»; sin cambios, cierra directamente. «Elegir productos»
   solo tiene la flecha.

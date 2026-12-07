@@ -68,39 +68,32 @@
         <span class="dato-etiqueta">Productos</span>
         <span class="dato-valor">{{ r.comprados }} / {{ r.elementos }}</span>
       </div>
-      <div class="filtro-comercio">
-        <app-icono nombre="tienda" />
-        <app-selector
-          etiqueta="Comercio"
-          [opciones]="opcionesComercio()"
-          [ngModel]="comercio()"
-          (ngModelChange)="comercio.set($event ?? '')"
-        />
-      </div>
     </div>
   }
 
-  @if (!l.cerrada) {
-    <div class="alta-elemento">
+  <!-- Filtros: el comercio y «Elegir productos»; debajo, el buscador para añadir. -->
+  <div class="alta-elemento">
+    <div class="fila-filtros-lista">
+      <app-selector
+        class="filtro-comercio"
+        etiqueta="Comercio"
+        [opciones]="opcionesComercio()"
+        [ngModel]="comercio()"
+        (ngModelChange)="comercio.set($event ?? '')"
+      />
+      @if (!l.cerrada) {
+        <button type="button" class="btn" (click)="eligiendo.set(true)">Elegir productos</button>
+      }
+    </div>
+    @if (!l.cerrada) {
       <app-buscador-producto
         [enLista]="enLista()"
         [comercioId]="comercio()"
         (elegido)="anadir($event)"
         (crear)="nuevoProducto.set($event)"
       />
-      <button type="button" class="btn" (click)="eligiendo.set(true)">
-        <app-icono nombre="lista" /> Elegir productos
-      </button>
-      <button
-        type="button"
-        class="btn"
-        title="Crear un producto y añadirlo a la lista"
-        (click)="nuevoProducto.set('')"
-      >
-        <app-icono nombre="nuevo" /> Nuevo producto
-      </button>
-    </div>
-  }
+    }
+  </div>
 
   @if (elementos().length) {
     <div class="tarjeta filas">
@@ -110,6 +103,8 @@
         <div
           class="fila fila-elemento"
           [class.comprado]="e.comprado"
+          [class.seleccionado]="e.id === seleccionado()"
+          [attr.data-id]="e.id"
           [class.con-menu]="!l.cerrada"
           [attr.role]="l.cerrada ? null : 'button'"
           [attr.tabindex]="l.cerrada ? null : 0"
@@ -238,7 +233,12 @@
   }
 
   @if (eligiendo()) {
-    <app-elegir-productos [lista]="l" [comercioId]="comercio()" (cerrar)="eligiendo.set(false)" />
+    <app-elegir-productos
+      [lista]="l"
+      [comercioId]="comercio()"
+      (anadido)="seleccionar($event)"
+      (cerrar)="eligiendo.set(false)"
+    />
   }
 } @else {
   <div class="estado-centro">

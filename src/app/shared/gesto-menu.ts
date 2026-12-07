@@ -1,5 +1,6 @@
 import { DestroyRef, inject } from '@angular/core';
 import { DisposicionService } from './disposicion.service';
+import { llevarMenuAVentana } from './menu-en-ventana';
 
 /** Franja del borde izquierdo (px) desde la que se puede empezar a arrastrar para abrir el menú. */
 const BORDE = 30;
@@ -10,8 +11,8 @@ const RECORRIDO = 50;
  * Gestos táctiles del menú lateral en ventana estrecha (móvil), en cualquier pantalla:
  * - Deslizar el dedo desde el borde izquierdo hacia el centro lo abre.
  * - Con el menú abierto, deslizar hacia la izquierda lo cierra.
- * No actúa con una ventana (diálogo) abierta ni si el gesto es más vertical que horizontal (desplazar
- * la página). Los oyentes son pasivos: no interfieren con el desplazamiento.
+ * Funciona también con una ventana (diálogo) abierta: el menú se muestra sobre ella (ver menu-en-ventana).
+ * No actúa si el gesto es más vertical que horizontal (desplazar la página). Los oyentes son pasivos: no interfieren con el desplazamiento.
  * Se llama en un contexto de inyección (el constructor del componente raíz).
  */
 export function escucharGestoMenu(): void {
@@ -21,7 +22,6 @@ export function escucharGestoMenu(): void {
   const alEmpezar = (e: TouchEvent) => {
     inicio = null;
     if (e.touches.length !== 1 || !disposicion.estrecho()) return;
-    if (document.querySelector('dialog[open]')) return;
     const { clientX: x, clientY: y } = e.touches[0];
     const abierto = disposicion.cajonAbierto();
     if (!abierto && x > BORDE) return;
@@ -39,6 +39,7 @@ export function escucharGestoMenu(): void {
     }
     if (inicio.abrir && dx >= RECORRIDO) {
       disposicion.mostrarLateral();
+      llevarMenuAVentana(() => disposicion.cerrarCajon());
       inicio = null;
     } else if (!inicio.abrir && dx <= -RECORRIDO) {
       disposicion.cerrarCajon();

@@ -379,12 +379,9 @@ a.fila:hover {
 .alta-elemento {
   position: relative;
   display: flex;
+  flex-direction: column;
   gap: 8px;
   margin-bottom: 16px;
-
-  > .btn {
-    flex-shrink: 0;
-  }
 }
 
 .buscador-producto {
@@ -448,30 +445,45 @@ a.fila:hover {
 }
 
 // ---------------------------------------------------------------------------
-// Elegir los productos de una lista (por comercio)
+// Elegir los productos de una lista
 // ---------------------------------------------------------------------------
 
-.elegir-buscador {
-  margin-bottom: 12px;
+// Primera línea: categoría/subcategoría y, a la derecha, el botón de ordenar.
+.elegir-filtros {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 10px;
+
+  .elegir-categoria {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .elegir-orden {
+    flex-shrink: 0;
+  }
 }
 
-.elegir-grupo + .elegir-grupo {
-  margin-top: 12px;
-}
-
-.elegir-comercio {
+// «Destacados los productos de X» con la misma marca que llevan esos productos.
+.elegir-leyenda {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 0 6px;
-  border-bottom: 1px solid var(--borde);
-  font-weight: 600;
+  gap: 8px;
+  margin: 0 0 8px;
+}
 
-  .icono svg {
-    width: 16px;
-    height: 16px;
-    color: var(--primario);
-  }
+.marca-comercio {
+  width: 4px;
+  height: 1.1em;
+  border-radius: 2px;
+  background: var(--primario);
+}
+
+.elegir-sin-productos {
+  margin: 8px 0;
+  color: var(--negativo);
+  font-weight: 600;
 }
 
 // Cada producto es una fila que se pulsa para añadirlo a la lista.
@@ -489,22 +501,55 @@ a.fila:hover {
   text-align: left;
   cursor: pointer;
 
-  &:hover,
+  &:hover:not(:disabled),
   &:focus-visible {
     background: var(--primario-suave);
   }
 
   .celda-nombre {
     flex: 1;
+    min-width: 0;
+  }
+
+  // Del comercio elegido en la lista: marca a la izquierda y el comercio en color.
+  &.del-comercio {
+    box-shadow: inset 4px 0 0 var(--primario);
+    padding-left: 12px;
+
+    .nombre-comercio {
+      color: var(--primario-oscuro);
+      font-weight: 600;
+    }
+  }
+
+  // Ya está en la lista: se ve atenuado y no se puede elegir.
+  &.en-lista {
+    cursor: default;
+
+    .celda-nombre,
+    .elegir-precio {
+      opacity: 0.5;
+    }
   }
 }
 
-.elegir-filtro {
-  flex: 1 1 140px;
+.insignia-en-lista {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e8ecf1;
+  color: var(--texto-suave);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 1px;
+  white-space: nowrap;
 
-  input {
-    padding-block: 4px;
-    font-size: 13px;
+  .icono svg {
+    width: 12px;
+    height: 12px;
   }
 }
 
@@ -536,6 +581,12 @@ a.fila:hover {
       color: var(--texto-suave);
       text-decoration: line-through;
     }
+  }
+
+  // El seleccionado (último añadido, marcado o abierto): fondo propio, también comprado o con el ratón.
+  &.seleccionado,
+  &.seleccionado:hover {
+    background: var(--primario-suave);
   }
 }
 
@@ -849,36 +900,6 @@ a.fila:hover {
 }
 
 // Selector «Ordenar por» de las tablas de productos (a la derecha de los filtros).
-.selector-orden {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  color: var(--texto-suave);
-
-  app-selector {
-    min-width: 160px;
-  }
-
-  .icono svg {
-    width: 18px;
-    height: 18px;
-  }
-}
-
-.elegir-pista {
-  margin: 4px 0 12px;
-}
-
-// «Elegir productos»: el selector de orden en la cabecera de la lista de productos.
-.elegir-comercio .selector-orden {
-  font-weight: 400;
-
-  app-selector {
-    min-width: 180px;
-  }
-}
-
 .elegir-precio {
   display: grid;
   justify-items: end;
@@ -899,56 +920,22 @@ a.fila:hover {
   }
 }
 
-// Ventana estrecha: el buscador ocupa la línea y los botones van debajo.
-@media (max-width: 699px) {
-  .alta-elemento {
-    flex-wrap: wrap;
-
-    .buscador-producto {
-      flex-basis: 100%;
-    }
-
-    > .btn {
-      flex: 1;
-      justify-content: center;
-    }
-  }
-}
-
-// Lista de la compra: filtro por comercio, a la derecha de los totales.
-.filtro-comercio {
+// Lista de la compra: comercio y «Elegir productos» en una línea; debajo, el buscador para añadir.
+.fila-filtros-lista {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  align-self: center;
-  color: var(--texto-suave);
+  gap: 8px;
 
-  app-selector {
-    width: auto;
-    min-width: 180px;
-  }
-
-  .icono svg {
-    width: 18px;
-    height: 18px;
-  }
-}
-
-@media (max-width: 699px) {
   .filtro-comercio {
-    flex-basis: 100%;
-    margin-left: 0;
+    flex: 1;
+    min-width: 0;
+  }
 
-    app-selector {
-      flex: 1;
-    }
+  > .btn {
+    flex-shrink: 0;
+    justify-content: center;
   }
 }
 
-.elegir-comercio-filtro {
-  margin: 0 0 10px;
-}
 
 // Precio con descuentos (componente app-precio): el de antes tachado, el nuevo en rojo y las etiquetas.
 .precio {

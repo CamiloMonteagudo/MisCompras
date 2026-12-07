@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { Icono } from './icono';
+import { Icono, NombreIcono } from './icono';
 
 /** Una opción de un desplegable. */
 export interface OpcionSelector {
@@ -21,6 +21,8 @@ export interface OpcionSelector {
   /** Sangría para las subcategorías. */
   sangria?: boolean;
   deshabilitada?: boolean;
+  /** Icono delante del texto (y en el botón, en el modo `iconoBoton`). */
+  icono?: NombreIcono;
 }
 
 let contador = 0;
@@ -44,7 +46,8 @@ let contador = 0;
       class="selector-boton"
       role="combobox"
       aria-haspopup="listbox"
-      [attr.aria-label]="etiqueta() || null"
+      [attr.aria-label]="iconoBoton() ? etiqueta() + ': ' + texto() : etiqueta() || null"
+      [attr.title]="iconoBoton() ? etiqueta() + ': ' + texto() : null"
       [attr.aria-expanded]="abierto()"
       [attr.aria-controls]="idPanel"
       [attr.aria-activedescendant]="activoId()"
@@ -52,8 +55,16 @@ let contador = 0;
       (click)="alternar()"
       (keydown)="alTeclear($event)"
     >
-      <span class="selector-texto" [class.placeholder]="sinOpcionElegida()">{{ texto() }}</span>
-      <app-icono nombre="desplegar" />
+      @if (iconoBoton(); as icono) {
+        <!-- Compacto: el icono del botón (p. ej. ordenar) y el de la opción elegida. -->
+        <app-icono class="icono-boton" [nombre]="icono" />
+        @if (seleccionada()?.icono; as elegido) {
+          <app-icono class="icono-elegido" [nombre]="elegido" />
+        }
+      } @else {
+        <span class="selector-texto" [class.placeholder]="sinOpcionElegida()">{{ texto() }}</span>
+        <app-icono nombre="desplegar" />
+      }
     </button>
 
     @if (abierto()) {
@@ -85,6 +96,9 @@ let contador = 0;
             (mouseenter)="entrar(i, o)"
             (click)="elegir(o)"
           >
+            @if (o.icono) {
+              <app-icono [nombre]="o.icono" />
+            }
             {{ o.texto }}
           </div>
         } @empty {
@@ -138,6 +152,25 @@ let contador = 0;
       }
     }
 
+    /* Modo compacto (iconoBoton): solo iconos; el de la opción elegida, más grande y en color. */
+    :host(.solo-iconos) .selector-boton {
+      justify-content: center;
+      gap: 2px;
+      width: auto;
+      padding-inline: 8px;
+
+      .icono-boton svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .icono-elegido svg {
+        width: 20px;
+        height: 20px;
+        color: var(--primario);
+      }
+    }
+
     .selector-texto {
       flex: 1;
       min-width: 0;
@@ -178,6 +211,17 @@ let contador = 0;
 
       &.sangria {
         padding-left: 28px;
+      }
+
+      .icono {
+        display: inline-grid;
+        vertical-align: -3px;
+        margin-right: 8px;
+
+        svg {
+          width: 18px;
+          height: 18px;
+        }
       }
 
       &.activa {
@@ -232,6 +276,7 @@ let contador = 0;
   host: {
     class: 'selector',
     '[class.sin-borde]': 'sinBorde()',
+    '[class.solo-iconos]': '!!iconoBoton()',
     '(document:click)': 'cerrarSiFuera($event)',
     '(document:keydown.escape)': 'cerrar()',
   },
@@ -248,6 +293,11 @@ export class Selector implements ControlValueAccessor {
   readonly sinBorde = input(false);
   /** Se enfoca al aparecer (el primer desplegable de una ventana). */
   readonly autofoco = input(false);
+  /**
+   * Botón compacto: en vez del texto muestra este icono y el de la opción elegida (las opciones
+   * deben tener icono). `etiqueta` y el texto de la opción van en el título.
+   */
+  readonly iconoBoton = input<NombreIcono | null>(null);
   /** Cambia la opción elegida (para quien no use ngModel/formControl). */
   readonly cambio = output<string | null>();
 

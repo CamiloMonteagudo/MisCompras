@@ -693,17 +693,20 @@ export class DatosStore {
     this.cambiarLista(id, (l) => ({ ...l, cerrada }));
   }
 
-  /** Añade el producto a la lista; si ya estaba, suma las unidades. */
-  anadirALista(listaId: string, productoId: string, unidades = 1): void {
+  /** Añade el producto a la lista; si ya estaba, suma las unidades. Devuelve el id del elemento. */
+  anadirALista(listaId: string, productoId: string, unidades = 1): string {
+    let id = nuevoId();
     this.cambiarLista(listaId, (l) => {
       const existente = l.elementos.find((e) => e.productoId === productoId);
+      if (existente) id = existente.id;
       return {
         ...l,
         elementos: existente
           ? l.elementos.map((e) => (e === existente ? { ...e, unidades: e.unidades + unidades } : e))
-          : [...l.elementos, { id: nuevoId(), productoId, unidades, lote: null, descuentos: null, comprado: false }],
+          : [...l.elementos, { id, productoId, unidades, lote: null, descuentos: null, comprado: false }],
       };
     });
+    return id;
   }
 
   /** Cambia las unidades a comprar (entero; no menos de las que exigen sus descuentos). */

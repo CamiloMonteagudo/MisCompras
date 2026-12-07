@@ -1,15 +1,19 @@
 import {
   AfterViewInit,
+  OnDestroy,
   Component,
   ElementRef,
   booleanAttribute,
   effect,
+  inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
+import { DisposicionService } from './disposicion.service';
 import { Icono } from './icono';
+import { devolverMenu, menuDentroDe } from './menu-en-ventana';
 
 let siguienteId = 0;
 /** Id único para el <form> de una ventana: el botón de guardar de la cabecera lo envía con `form`. */
@@ -29,7 +33,7 @@ const MARGEN = 8;
   selector: 'app-modal',
   imports: [Icono],
   template: `
-    <dialog #dialogo class="modal" [class.cubre]="cubrir()" (cancel)="$event.preventDefault(); cancelar()">
+    <dialog #dialogo class="modal" [class.cubre]="cubrir()" (cancel)="$event.preventDefault(); alEscapar()">
       <header class="modal-cabecera">
         <div class="titulo-con-atras">
           <button
@@ -42,7 +46,8 @@ const MARGEN = 8;
           >
             <app-icono nombre="atras" />
           </button>
-          <h2>{{ titulo() }}</h2>
+          <!-- Pulsar el título es como pulsar la flecha. -->
+          <h2 class="titulo-volver" (click)="cancelar()">{{ titulo() }}</h2>
         </div>
         <div class="acciones-cabecera">
           @if (formulario(); as f) {
@@ -78,7 +83,8 @@ const MARGEN = 8;
     </dialog>
   `,
 })
-export class Modal implements AfterViewInit {
+export class Modal implements AfterViewInit, OnDestroy {
+  private readonly disposicion = inject(DisposicionService);
   readonly titulo = input.required<string>();
   readonly cerrar = output<void>();
   /** Abierta sobre otra ventana: al menos tan alta como ella, para taparla. */
@@ -125,7 +131,20 @@ export class Modal implements AfterViewInit {
     if (this.cubrir() && debajo) dialogo.style.minHeight = `${Math.ceil(debajo.getBoundingClientRect().height)}px`;
   }
 
-  /** ✕ o Esc: cierra, o con cambios pregunta antes (y si ya está preguntando, deja de hacerlo). */
+  /** Esc: con el menú lateral abierto sobre la ventana, lo cierra; si no, como la flecha. */
+  protected alEscapar(): void {
+    if (menuDentroDe(this.dialogo().nativeElement)) this.disposicion.cerrarCajon();
+    else this.cancelar();
+  }
+
+  /** Si se quita la ventana con el menú lateral encima, el menú vuelve a su sitio (cerrado). */
+  ngOnDestroy(): void {
+    if (!menuDentroDe(this.dialogo().nativeElement)) return;
+    devolverMenu();
+    this.disposicion.cerrarCajon();
+  }
+
+  /** Flecha, título o Esc: cierra, o con cambios pregunta antes (y si ya está preguntando, deja de hacerlo). */
   protected cancelar(): void {
     if (this.confirmando()) return this.seguir();
     if (!this.cambios()) return this.cerrar.emit();

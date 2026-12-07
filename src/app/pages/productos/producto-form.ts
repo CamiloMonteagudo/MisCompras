@@ -26,6 +26,7 @@ import { EurosPipe } from '../../shared/formato.pipes';
 import { Icono, NombreIcono } from '../../shared/icono';
 import { Modal, idFormulario } from '../../shared/modal';
 import { SelectorConAlta } from '../../shared/selector-con-alta';
+import { SelectorCategoria } from '../../shared/selector-categoria';
 
 /** Los seis datos del precio: tarifa y medida de cada método. */
 type CampoPrecio =
@@ -79,7 +80,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
  */
 @Component({
   selector: 'app-producto-form',
-  imports: [Modal, ReactiveFormsModule, EurosPipe, SelectorConAlta, Icono],
+  imports: [Modal, ReactiveFormsModule, EurosPipe, SelectorConAlta, SelectorCategoria, Icono],
   template: `
     <app-modal
       [titulo]="titulo()"
@@ -189,27 +190,15 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
             <small class="error error-medidas">{{ errorPrecio() }}</small>
           }
 
-          <div class="fila-campos">
-            <div class="campo">
-              <span>Categoría <em>(opcional)</em></span>
-              <app-selector-con-alta
-                etiqueta="Categoría"
-                vacio="— Sin categoría —"
-                [control]="form.controls.categoriaId"
-                [opciones]="store.categorias()"
-                (crear)="crearCategoria($event)"
-              />
-            </div>
-            <div class="campo">
-              <span>Subcategoría <em>(opcional)</em></span>
-              <app-selector-con-alta
-                etiqueta="Subcategoría"
-                vacio="— Sin subcategoría —"
-                [control]="form.controls.subcategoriaId"
-                [opciones]="subcategorias()"
-                (crear)="crearSubcategoria($event)"
-              />
-            </div>
+          <!-- Las dos en un solo campo, a todo el ancho. -->
+          <div class="campo">
+            <span>Categoría/Subcategoría <em>(opcional)</em></span>
+            <app-selector-categoria
+              [categoria]="form.controls.categoriaId"
+              [subcategoria]="form.controls.subcategoriaId"
+              (crearCategoria)="crearCategoria($event)"
+              (crearSubcategoria)="crearSubcategoria($event)"
+            />
           </div>
         </div>
       </form>
@@ -370,7 +359,7 @@ export class ProductoForm implements OnInit {
       nombre: ['', [Validators.required, Validators.pattern(/\S/)]],
       comercioId: [null as string | null, Validators.required],
       categoriaId: [null as string | null],
-      subcategoriaId: [{ value: null as string | null, disabled: true }],
+      subcategoriaId: [null as string | null],
       /** Precio del producto en euros: no se escribe, lo calcula el método activo. */
       precio: [null as number | null, [Validators.required, Validators.min(0.01)]],
       metodo: ['unidad' as MetodoPrecio],
@@ -385,26 +374,12 @@ export class ProductoForm implements OnInit {
     },
   );
 
-  /** Categoría elegida y sus subcategorías (la subcategoría solo se puede elegir con categoría). */
-  protected readonly categoriaId = toSignal(this.form.controls.categoriaId.valueChanges, {
-    initialValue: null,
-  });
-  protected readonly subcategorias = computed(
-    () => this.store.categoria(this.categoriaId())?.subcategorias ?? [],
-  );
-
   constructor() {
     const c = this.form.controls;
     // Los seis datos del precio están enlazados: al escribir uno se recalculan los demás.
     for (const campo of CAMPOS_PRECIO) {
       c[campo].valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.recalcular(campo));
     }
-    this.form.controls.categoriaId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
-      const sub = this.form.controls.subcategoriaId;
-      if (!this.store.subcategoria(id, sub.value)) sub.setValue(null);
-      if (id) sub.enable();
-      else sub.disable();
-    });
   }
 
   private readonly valores = toSignal(this.form.valueChanges, {
@@ -590,15 +565,16 @@ export class ProductoForm implements OnInit {
     this.form.controls.categoriaId.markAsDirty();
   }
 
-  /** Crea la subcategoría en la categoría elegida (o elige la que ya se llama así). */
-  protected crearSubcategoria(nombre: string): void {
-    const categoriaId = this.form.controls.categoriaId.value;
-    if (!categoriaId) return;
+  /** Crea la subcategoría en su categoría (o elige la que ya se llama así) y deja elegidas las dos. */
+  protected crearSubcategoria({ categoriaId, nombre }: { categoriaId: string; nombre: string }): void {
     const s =
       this.store.buscarSubcategoria(categoriaId, nombre) ??
       this.store.crearSubcategoria(categoriaId, nombre);
-    this.form.controls.subcategoriaId.setValue(s.id);
-    this.form.controls.subcategoriaId.markAsDirty();
+    const c = this.form.controls;
+    c.categoriaId.setValue(categoriaId);
+    c.subcategoriaId.setValue(s.id);
+    c.categoriaId.markAsDirty();
+    c.subcategoriaId.markAsDirty();
   }
 
   /** «Nuevo producto en Mercadona» al crear. */

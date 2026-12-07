@@ -1025,11 +1025,32 @@ input.sin-flechas {
     margin-left: -8px;
   }
 
+  /* Como el título de las páginas (h1): mismo tamaño y peso, centrado con la flecha. */
   h2 {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: 22px;
+    font-weight: 600;
   }
+}
+
+/* Título de página o ventana que, como la flecha de volver, se puede pulsar. */
+.titulo-volver {
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Menú lateral abierto sobre una ventana (móvil): trasladado dentro de ella, por encima de todo. */
+.lateral.en-ventana {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  box-shadow: 4px 0 24px rgb(16 24 40 / 25%);
+  overflow-y: auto;
 }
 
 /* Botones de la cabecera de las ventanas: ✕ (cancelar o cerrar) y ✓ (guardar), el más a la derecha. */
