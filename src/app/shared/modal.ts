@@ -21,9 +21,9 @@ const MARGEN = 8;
 
 /**
  * Ventana modal basada en <dialog>. El padre la muestra con @if y la quita al recibir `cerrar`.
- * La cabecera lleva el título y, a su derecha, ✕ (cancelar) y, si la ventana tiene un formulario
- * (`formulario`, su id), ✓ (guardar, que lo envía), el más a la derecha. Cancelar (✕ o Esc) con
- * `cambios` pide antes confirmación en un recuadro flotante bajo el ✕.
+ * La cabecera lleva al principio la flecha de volver (cancelar) y el título y, si la ventana tiene un
+ * formulario (`formulario`, su id), a la derecha ✓ (guardar, que lo envía). Volver (flecha o Esc) con
+ * `cambios` pide antes confirmación en un recuadro flotante bajo la flecha.
  */
 @Component({
   selector: 'app-modal',
@@ -31,18 +31,20 @@ const MARGEN = 8;
   template: `
     <dialog #dialogo class="modal" [class.cubre]="cubrir()" (cancel)="$event.preventDefault(); cancelar()">
       <header class="modal-cabecera">
-        <h2>{{ titulo() }}</h2>
-        <div class="acciones-cabecera">
+        <div class="titulo-con-atras">
           <button
             #botonCancelar
             type="button"
-            class="btn boton-cabecera"
-            [title]="formulario() ? 'Cancelar' : 'Cerrar'"
-            [attr.aria-label]="formulario() ? 'Cancelar' : 'Cerrar'"
+            class="btn-atras"
+            title="Volver"
+            aria-label="Volver"
             (click)="cancelar()"
           >
-            ✕
+            <app-icono nombre="atras" />
           </button>
+          <h2>{{ titulo() }}</h2>
+        </div>
+        <div class="acciones-cabecera">
           @if (formulario(); as f) {
             <button
               type="submit"
@@ -146,14 +148,12 @@ export class Modal implements AfterViewInit {
     this.cerrar.emit();
   }
 
-  /** Bajo el ✕, alineado por la derecha con los botones de la cabecera y dentro de la pantalla. */
+  /** Bajo la flecha de volver, alineado por la izquierda con ella y dentro de la pantalla. */
   private posicionar(): void {
     const panel = this.confirmacion().nativeElement;
     const boton = this.botonCancelar().nativeElement.getBoundingClientRect();
-    const derecha = (this.botonCancelar().nativeElement.parentElement ?? panel).getBoundingClientRect().right;
-    const vista = window.visualViewport;
-    const ancho = vista?.width ?? window.innerWidth;
-    const izquierda = Math.min(Math.max(MARGEN, derecha - panel.offsetWidth), ancho - panel.offsetWidth - MARGEN);
+    const ancho = window.visualViewport?.width ?? window.innerWidth;
+    const izquierda = Math.min(boton.left, ancho - panel.offsetWidth - MARGEN);
     panel.style.left = `${Math.max(MARGEN, izquierda)}px`;
     panel.style.top = `${boton.bottom + HUECO}px`;
   }

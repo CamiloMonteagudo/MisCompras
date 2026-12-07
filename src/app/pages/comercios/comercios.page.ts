@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
 import { Comercio } from '../../core/modelos';
-import { BotonMenu } from '../../shared/boton-menu';
+import { BotonVolver } from '../../shared/boton-volver';
 import { DialogosService } from '../../shared/dialogos.service';
 import { Icono } from '../../shared/icono';
 import { borrarComercio } from './borrar-comercio';
@@ -11,12 +11,12 @@ import { ComercioForm } from './comercio-form';
 /** Comercios: el primer paso. Cada uno tiene sus productos, que se crean dentro de él. */
 @Component({
   selector: 'app-comercios-page',
-  imports: [RouterLink, BotonMenu, Icono, ComercioForm],
+  imports: [RouterLink, BotonVolver, Icono, ComercioForm],
   template: `
     <header class="pagina-cabecera">
       <div>
         <div class="cabecera-titulo">
-          <app-boton-menu />
+          <app-boton-volver />
           <h1>Comercios</h1>
         </div>
         <p class="subtitulo">Entra en un comercio para añadirle los productos que compras en él.</p>

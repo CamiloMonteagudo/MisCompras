@@ -201,18 +201,19 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     mayor; al lado del precio se ve el de referencia y los que no tienen esa medida van al final). Al pulsar
     un producto se añade a la lista y se cierra la ventana. Abajo: «De N producto(s) M seleccionados» (los de
     esa subcategoría que ya están en la lista). Al volver a abrirla empieza por la última categoría y orden.
-  - En la lista, cada producto va en dos líneas (en el móvil y en el ordenador):
+  - En la lista, cada producto va en dos o tres líneas (en el móvil y en el ordenador):
     - Arriba: la casilla de **comprado**, las unidades a comprar, el nombre y, a la derecha, el importe; con
       descuento, el de sin descuento tachado y el que se paga en verde y negrita. Al pasar el ratón (o
       mantener pulsado en una pantalla táctil) un tooltip muestra lo que sale por unidad, kilo y litro.
-    - Debajo, en letra más pequeña: el comercio, el peso («500 Gr») y el volumen («1 Lt») si los tiene, la
-    - Debajo, en letra más pequeña: el comercio, el peso («500 Gr») y el volumen («1 Lt») si los tiene, las
-      etiquetas de los descuentos («3 por 2», «−10 %», «2ª al 50 %») y a la derecha lo que se ahorra, en
-      rojo («−0,40 €»). Las medidas no se parten; los descuentos van juntos a la izquierda del ahorro y, si
-      no caben, en una tercera línea alineada a la derecha.
+    - Debajo, en letra más pequeña: el comercio y las medidas con su precio de referencia (sin descuentos),
+      p. ej. «Mercadona: 2 Ud 0,17 €/Ud | 300 Gr 1,13 €/Kg | 1,5 Lt 0,23 €/Lt». Solo las que tiene el
+      producto; las unidades, solo si son más de 1. Cada medida va entera (no se parte).
+    - Los descuentos: «Dto: 3 por 2 −12 % … −0,42 €», con el total en rojo y negrita. Si caben a
+      continuación de las medidas van en esa misma línea, a la derecha; si no, en una tercera línea con
+      «Dto:» a la izquierda y el total a la derecha.
     - Los comprados pasan al final, tachados.
   - Pulsar un producto (fuera de su casilla) abre su **ventana** (a pantalla completa en el móvil), con el
-    nombre del producto en la cabecera y ✕ (cancelar; con cambios pide confirmación) y ✓ (aceptar):
+    nombre del producto en la cabecera tras la flecha de volver (con cambios pide confirmación) y ✓ (aceptar):
     - «Editar el producto» (abre su ficha encima) y «Quitar el producto».
     - **Cantidad** (− / +).
     - **Descuentos** de esta compra. En su cabecera, «Precio: sin descuento (tachado) −descuento (rojo) /
@@ -236,11 +237,17 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   líneas, las listas pendientes (con lo comprado de cada una) y los comercios (con su número de productos),
   que abren cada una. Al pie están la **cuenta** (opcional) y **Exportar/Importar copia**: con una
   cuenta se ve el nombre, el estado de sincronización y «Cerrar sesión»; sin cuenta, «Continuar con
-  Google».
-- **Ventanas** (producto, comercio, lista, renombrar categoría): no tienen pie; en la cabecera, junto al
-  título, van cancelar (✕) y guardar (✓, el más a la derecha; Intro también guarda). Cancelar (✕ o Esc) con
-  datos cambiados muestra un recuadro flotante bajo el ✕, «¿Descartar los cambios?», con «Seguir editando»
-  y «Descartar»; sin cambios, cierra directamente. «Elegir productos» solo tiene el ✕ (cerrar).
+  Google». En el móvil, deslizar el dedo desde el borde izquierdo hacia el centro lo abre en cualquier
+  pantalla (salvo con una ventana abierta), y deslizarlo hacia la izquierda lo cierra.
+- **Flecha de volver** («‹», al principio del título de cada pantalla): regresa a la pantalla anterior.
+  Las pantallas abiertas desde el menú lateral, y la primera al abrir la app, no tienen anterior: en ellas
+  la flecha muestra el menú lateral (en el ordenador, con el menú ya visible, no aparece). Cambiar los
+  filtros de una pantalla no cuenta como pantalla nueva.
+- **Ventanas** (producto, comercio, lista, renombrar categoría): no tienen pie; la cabecera empieza con la
+  flecha de volver (‹, cancelar) y el título y, a la derecha, guardar (✓; Intro también guarda). Volver
+  (flecha o Esc) con datos cambiados muestra un recuadro flotante bajo la flecha, «¿Descartar los
+  cambios?», con «Seguir editando» y «Descartar»; sin cambios, cierra directamente. «Elegir productos»
+  solo tiene la flecha.
 - Los importes se guardan en céntimos (enteros) para evitar errores de redondeo.
 
 ## Estructura

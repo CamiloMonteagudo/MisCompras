@@ -57,11 +57,6 @@
 // Cabeceras, filtros y totales
 // ---------------------------------------------------------------------------
 
-// Sin el botón del menú delante, la flecha se alinea ópticamente con el borde del contenido.
-.titulo-con-atras app-boton-menu:empty + .btn-atras {
-  margin-left: -6px;
-}
-
 .cabecera-texto {
   min-width: 0;
 }
@@ -570,9 +565,11 @@ a.fila:hover {
   gap: 8px;
   min-width: 0;
 
-  // Segunda línea: texto en línea con el ahorro y los descuentos flotando a la derecha.
+  // Segunda línea: datos y descuentos; si los descuentos no caben, bajan a una tercera línea.
   &.detalle {
-    display: flow-root;
+    flex-wrap: wrap;
+    column-gap: 12px;
+    row-gap: 2px;
   }
 
   .insignia {
@@ -580,29 +577,48 @@ a.fila:hover {
   }
 }
 
-// Comercio y medidas: si no caben, pasan enteros a la línea siguiente (sin partirse); el comercio, si es
-// muy largo, se corta con «…» (dejando sitio al ahorro).
+// Comercio y medidas («Mercadona: 2 Ud 0,17 €/Ud | 300 Gr 12,34 €/Kg»): cada medida va entera (no se
+// parte); si no caben, pasan a la línea siguiente. Un comercio muy largo se corta con «…».
+.info-elemento {
+  min-width: 0;
+}
+
 .comercio-elemento,
 .medida-elemento {
   display: inline-block;
-  margin-right: 10px;
+  max-width: 100%;
+  margin-right: 8px;
   white-space: nowrap;
   vertical-align: top;
 }
 
 .comercio-elemento {
-  max-width: calc(100% - 6em);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-// Descuentos: juntos y a la derecha; a la izquierda del ahorro si caben y, si no, en la línea siguiente.
-.descuentos-elemento {
-  float: right;
+.medida-elemento.con-separador::before {
+  content: "|";
+  margin-right: 8px;
+  color: #c3cad4;
+}
+
+.precio-medida {
+  margin-left: 4px;
+}
+
+// Descuentos: «Dto: 3 por 2 −12 % … −1,50 €». A continuación de los datos, a la derecha, si caben; si
+// no, en su propia línea con el total al final (la directiva appAjusteLineas pone `.partida`).
+.dto-elemento {
+  margin-left: auto;
   display: flex;
+  align-items: baseline;
   gap: 4px;
-  margin: 1px 0 0 10px;
   white-space: nowrap;
+
+  .partida & {
+    flex-basis: 100%;
+  }
 }
 
 // Unidades a comprar: pegadas al borde izquierdo (alineadas con la línea de debajo) y con un ancho
@@ -639,10 +655,14 @@ a.fila:hover {
 }
 
 .ahorro-elemento {
-  float: right;
-  margin-left: 10px;
+  margin-left: 6px;
   color: var(--negativo);
-  font-weight: 600;
+  font-weight: 700;
+
+  .partida & {
+    margin-left: auto;
+  }
+
   white-space: nowrap;
 }
 

@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
 import { Categoria, Subcategoria } from '../../core/modelos';
-import { BotonMenu } from '../../shared/boton-menu';
+import { BotonVolver } from '../../shared/boton-volver';
 import { DialogosService } from '../../shared/dialogos.service';
 import { Icono } from '../../shared/icono';
 import { Modal, idFormulario } from '../../shared/modal';
@@ -18,12 +18,12 @@ interface Renombrando {
 /** Categorías de productos con sus subcategorías: crearlas, renombrarlas y borrarlas. */
 @Component({
   selector: 'app-categorias-page',
-  imports: [FormsModule, RouterLink, BotonMenu, Icono, Modal],
+  imports: [FormsModule, RouterLink, BotonVolver, Icono, Modal],
   template: `
     <header class="pagina-cabecera">
       <div>
         <div class="cabecera-titulo">
-          <app-boton-menu />
+          <app-boton-volver />
           <h1>Categorías</h1>
         </div>
         <p class="subtitulo">

@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
 import { Producto } from '../../core/modelos';
 import { normalizar } from '../../core/utilidades';
-import { BotonMenu } from '../../shared/boton-menu';
+import { BotonVolver } from '../../shared/boton-volver';
 import { Icono } from '../../shared/icono';
 import { OpcionSelector, Selector } from '../../shared/selector';
 import { DialogosService } from '../../shared/dialogos.service';
@@ -20,7 +20,7 @@ const SIN_CATEGORIA = 'sin';
  */
 @Component({
   selector: 'app-productos-page',
-  imports: [FormsModule, BotonMenu, Icono, Selector, TablaProductos, ProductoForm],
+  imports: [FormsModule, BotonVolver, Icono, Selector, TablaProductos, ProductoForm],
   templateUrl: './productos.page.html',
 })
 export class ProductosPage implements OnInit {
@@ -98,6 +98,7 @@ export class ProductosPage implements OnInit {
     void this.router.navigate([], {
       queryParams: { comercio: id || null },
       queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 
@@ -105,6 +106,7 @@ export class ProductosPage implements OnInit {
     void this.router.navigate([], {
       queryParams: { categoria: id || null },
       queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 
@@ -115,6 +117,6 @@ export class ProductosPage implements OnInit {
 
   protected quitarFiltros(): void {
     this.busqueda.set('');
-    void this.router.navigate([], { queryParams: {} });
+    void this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }
 }

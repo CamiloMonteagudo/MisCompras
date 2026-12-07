@@ -1,10 +1,11 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
 import { Producto } from '../../core/modelos';
 import { normalizar } from '../../core/utilidades';
-import { BotonMenu } from '../../shared/boton-menu';
+import { BotonVolver } from '../../shared/boton-volver';
+import { NavegacionService } from '../../shared/navegacion.service';
 import { DialogosService } from '../../shared/dialogos.service';
 import { Icono } from '../../shared/icono';
 import { ProductoForm } from '../productos/producto-form';
@@ -15,21 +16,13 @@ import { ComercioForm } from './comercio-form';
 /** Un comercio con sus productos: aquí se crean los productos. */
 @Component({
   selector: 'app-detalle-comercio-page',
-  imports: [FormsModule, RouterLink, BotonMenu, Icono, ProductoForm, TablaProductos, ComercioForm],
+  imports: [FormsModule, RouterLink, BotonVolver, Icono, ProductoForm, TablaProductos, ComercioForm],
   template: `
     @if (comercio(); as c) {
       <header class="pagina-cabecera">
         <div class="cabecera-texto">
           <div class="titulo-con-atras">
-            <app-boton-menu />
-            <a
-              class="btn-atras"
-              routerLink="/comercios"
-              title="Volver a los comercios"
-              aria-label="Volver a los comercios"
-            >
-              <app-icono nombre="atras" />
-            </a>
+            <app-boton-volver />
             <h1>{{ c.nombre }}</h1>
           </div>
           @if (c.direccion || c.notas) {
@@ -133,7 +126,7 @@ export class DetalleComercioPage {
 
   protected readonly store = inject(DatosStore);
   private readonly dialogos = inject(DialogosService);
-  private readonly router = inject(Router);
+  private readonly navegacion = inject(NavegacionService);
 
   protected readonly comercio = computed(() => this.store.comercio(this.id()));
   protected readonly productos = computed(() => this.store.productosDe(this.id()));
@@ -152,6 +145,6 @@ export class DetalleComercioPage {
 
   protected async borrar(): Promise<void> {
     if (await borrarComercio(this.store, this.dialogos, this.comercio()!))
-      void this.router.navigate(['/comercios']);
+      this.navegacion.salir('/comercios');
   }
 }

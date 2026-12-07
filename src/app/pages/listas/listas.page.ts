@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
 import { DatosLista } from '../../core/modelos';
 import { fechaIso } from '../../core/utilidades';
-import { BotonMenu } from '../../shared/boton-menu';
+import { BotonVolver } from '../../shared/boton-volver';
 import { EurosPipe, FechaPipe } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
 import { OpcionSelector, Selector } from '../../shared/selector';
@@ -43,7 +43,7 @@ function rangoDe(periodo: FiltroPeriodo): [string | null, string | null] {
 /** Listas de la compra: filtrarlas por estado, periodo y producto; crear listas nuevas. */
 @Component({
   selector: 'app-listas-page',
-  imports: [FormsModule, RouterLink, BotonMenu, Icono, Selector, EurosPipe, FechaPipe, ListaForm],
+  imports: [FormsModule, RouterLink, BotonVolver, Icono, Selector, EurosPipe, FechaPipe, ListaForm],
   templateUrl: './listas.page.html',
 })
 export class ListasPage {

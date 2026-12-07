@@ -71,14 +71,6 @@ export const TEXTO_UNIDAD: Record<Producto['unidadPeso'] | Producto['unidadVolum
   ml: 'mL',
 };
 
-/** Peso y volumen del producto («500 Gr», «1 Lt»; solo los que tenga). */
-export function describirMedidas(p: Pick<Producto, 'peso' | 'unidadPeso' | 'volumen' | 'unidadVolumen'>): string[] {
-  const partes: string[] = [];
-  if (p.peso) partes.push(`${formatoNumero.format(p.peso)} ${TEXTO_UNIDAD[p.unidadPeso]}`);
-  if (p.volumen) partes.push(`${formatoNumero.format(p.volumen)} ${TEXTO_UNIDAD[p.unidadVolumen]}`);
-  return partes;
-}
-
 // ---------------------------------------------------------------------------
 // Descuentos
 // ---------------------------------------------------------------------------
@@ -161,6 +153,21 @@ export function preciosReferencia(
     kilo: p.peso ? precio / (p.peso * KILOS[p.unidadPeso]) : null,
     litro: p.volumen ? precio / (p.volumen * LITROS[p.unidadVolumen]) : null,
   };
+}
+
+/**
+ * Medidas del producto con su precio de referencia (sin descuentos): «2 Ud» 0,17 €/Ud, «300 Gr»
+ * 12,34 €/Kg, «1,5 Lt» 0,76 €/Lt. Solo las definidas (no 0); las unidades, solo si son más de 1.
+ */
+export function medidasConPrecio(
+  p: Pick<Producto, 'precio' | 'cantidad' | 'peso' | 'unidadPeso' | 'volumen' | 'unidadVolumen'>,
+): { medida: string; precio: number | null; por: string }[] {
+  const r = preciosReferencia(p);
+  const partes: { medida: string; precio: number | null; por: string }[] = [];
+  if (p.cantidad && p.cantidad > 1) partes.push({ medida: `${formatoNumero.format(p.cantidad)} Ud`, precio: r.unidad, por: 'Ud' });
+  if (p.peso) partes.push({ medida: `${formatoNumero.format(p.peso)} ${TEXTO_UNIDAD[p.unidadPeso]}`, precio: r.kilo, por: 'Kg' });
+  if (p.volumen) partes.push({ medida: `${formatoNumero.format(p.volumen)} ${TEXTO_UNIDAD[p.unidadVolumen]}`, precio: r.litro, por: 'Lt' });
+  return partes;
 }
 
 /** Criterios para ordenar productos: por nombre o por un precio de referencia (de menor a mayor). */

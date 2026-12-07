@@ -3,8 +3,10 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatosStore, ElementoDetallado } from '../../core/datos.store';
 import { DatosLista, Producto } from '../../core/modelos';
-import { describirDescuentos, describirMedidas, preciosReferencia } from '../../core/utilidades';
-import { BotonMenu } from '../../shared/boton-menu';
+import { describirDescuentos, medidasConPrecio, preciosReferencia } from '../../core/utilidades';
+import { AjusteLineas } from '../../shared/ajuste-lineas';
+import { BotonVolver } from '../../shared/boton-volver';
+import { NavegacionService } from '../../shared/navegacion.service';
 import { DialogosService } from '../../shared/dialogos.service';
 import { EurosPipe, FechaPipe, formatearEuros } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
@@ -20,10 +22,11 @@ import { ListaForm } from './lista-form';
 @Component({
   selector: 'app-detalle-lista-page',
   imports: [
+    AjusteLineas,
     Tooltip,
     FormsModule,
     RouterLink,
-    BotonMenu,
+    BotonVolver,
     Icono,
     Selector,
     EurosPipe,
@@ -43,6 +46,7 @@ export class DetalleListaPage {
   protected readonly store = inject(DatosStore);
   private readonly dialogos = inject(DialogosService);
   private readonly router = inject(Router);
+  private readonly navegacion = inject(NavegacionService);
 
   protected readonly lista = computed(() => this.store.lista(this.id()));
   protected readonly resumen = computed(() => this.store.resumenes().get(this.id()) ?? null);
@@ -97,9 +101,9 @@ export class DetalleListaPage {
       .join('\n');
   }
 
-  /** Peso y volumen del producto («500 Gr», «1 Lt»). */
-  protected medidas(e: ElementoDetallado): string[] {
-    return describirMedidas(e.producto);
+  /** Medidas con su precio de referencia («300 Gr 12,34 €/Kg»). */
+  protected medidasDe(e: ElementoDetallado) {
+    return medidasConPrecio(e.producto);
   }
 
   /** Etiquetas de los descuentos de la compra («3 por 2», «−20 %», «2ª al 50 %»). */
@@ -207,6 +211,6 @@ export class DetalleListaPage {
     if (!ok) return;
     this.store.borrarLista(l.id);
     this.dialogos.avisar(`Lista «${l.nombre}» borrada.`);
-    void this.router.navigate(['/']);
+    this.navegacion.salir('/');
   }
 }

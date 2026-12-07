@@ -2,15 +2,7 @@
   <header class="pagina-cabecera cabecera-lista">
     <div class="cabecera-texto">
       <div class="titulo-con-atras">
-        <app-boton-menu />
-        <a
-          class="btn-atras"
-          routerLink="/"
-          title="Volver a las listas"
-          aria-label="Volver a las listas"
-        >
-          <app-icono nombre="atras" />
-        </a>
+        <app-boton-volver />
         <h1>{{ l.nombre }}</h1>
       </div>
       <p class="subtitulo">
@@ -151,28 +143,41 @@
             </span>
           </div>
           <!--
-            El ahorro, a la derecha; los descuentos, a su izquierda si caben o, si no, juntos en una tercera
-            línea, también a la derecha (los dos flotan a la derecha). Las medidas no se parten.
+            Segunda línea: comercio y medidas con su precio de referencia. Los descuentos («Dto: … −total»)
+            van a continuación, a la derecha, si caben; si no, en una tercera línea (y todo a la izquierda).
           -->
-          <div class="linea-elemento detalle texto-suave">
-            @if (rebajado) {
-              <span class="ahorro-elemento">−{{ e.sinDescuento - e.subtotal | euros }}</span>
-            }
-            @if (e.comercio; as c) {
-              <span class="comercio-elemento">{{ c.nombre }}</span>
-            }
-            @for (m of medidas(e); track $index) {
-              <span class="medida-elemento">{{ m }}</span>
-            }
-            @let etiquetas = etiquetasDescuento(e);
-            @if (etiquetas.length) {
-              <span class="descuentos-elemento">
-                @for (d of etiquetas; track d) {
-                  <span class="insignia insignia-descuento">{{ d }}</span>
-                }
-              </span>
-            }
-          </div>
+          @let medidas = medidasDe(e);
+          @let etiquetas = etiquetasDescuento(e);
+          @if (e.comercio || medidas.length || etiquetas.length || rebajado) {
+            <div class="linea-elemento detalle texto-suave" appAjusteLineas>
+              @if (e.comercio || medidas.length) {
+                <span class="info-elemento">
+                  @if (e.comercio; as c) {
+                    <span class="comercio-elemento">{{ c.nombre }}{{ medidas.length ? ':' : '' }}</span>
+                  }
+                  @for (m of medidas; track $index) {
+                    <span class="medida-elemento" [class.con-separador]="!$first">
+                      {{ m.medida }}
+                      @if (m.precio != null) {
+                        <span class="precio-medida">{{ m.precio | euros }}/{{ m.por }}</span>
+                      }
+                    </span>
+                  }
+                </span>
+              }
+              @if (etiquetas.length || rebajado) {
+                <span class="dto-elemento">
+                  <span class="dto-etiqueta">Dto:</span>
+                  @for (d of etiquetas; track d) {
+                    <span class="insignia insignia-descuento">{{ d }}</span>
+                  }
+                  @if (rebajado) {
+                    <span class="ahorro-elemento">−{{ e.sinDescuento - e.subtotal | euros }}</span>
+                  }
+                </span>
+              }
+            </div>
+          }
         </div>
       }
     </div>

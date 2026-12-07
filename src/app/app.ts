@@ -5,6 +5,8 @@ import { DatosStore, EstadoSincronizacion } from './core/datos.store';
 import { ActualizacionService } from './shared/actualizacion.service';
 import { DialogosService } from './shared/dialogos.service';
 import { DisposicionService } from './shared/disposicion.service';
+import { escucharGestoMenu } from './shared/gesto-menu';
+import { NavegacionService } from './shared/navegacion.service';
 import { Icono } from './shared/icono';
 import { Logo } from './shared/logo';
 import { Modal } from './shared/modal';
@@ -33,6 +35,13 @@ export class App {
   protected readonly dialogos = inject(DialogosService);
   protected readonly disposicion = inject(DisposicionService);
   protected readonly actualizacion = inject(ActualizacionService);
+
+  constructor() {
+    // En el móvil, deslizar desde el borde izquierdo abre el menú (y hacia la izquierda lo cierra).
+    escucharGestoMenu();
+    // Desde el arranque, para que la primera pantalla quede como raíz de la flecha de volver.
+    inject(NavegacionService);
+  }
 
   /** En modo estrecho, elegir cualquier opción del menú lo vuelve a ocultar. */
   protected alPulsarMenu(evento: MouseEvent): void {
