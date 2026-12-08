@@ -146,7 +146,8 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
 
 - **Comercios**: el primer paso. Al crear uno se entra en él. Su pantalla muestra sus productos y es donde
   se **crean los productos** («Nuevo producto»). Al borrar un comercio se borran también sus productos,
-  que se quitan de las listas (se avisa antes).
+  que se quitan de las listas (se avisa antes). No se puede borrar si tiene productos ya comprados
+  (pagados) en alguna lista, mientras exista esa lista.
 - **Productos**: cada ficha es un producto tal como se compra en su comercio (uno solo, obligatorio):
   nombre, precio, cantidad (unidades que trae), peso (Kg o Gr), volumen (Lt o mL), categoría y
   subcategoría. La **fecha de incorporación** se pone sola al crearlo (no se edita). Los descuentos no son
@@ -186,6 +187,8 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     o se **duplican**: la copia lleva todos los datos y se puede guardar en otro comercio (para el mismo
     producto en varios comercios). No crea productos: eso se hace en su comercio.
   - Al borrar un producto se quita de las listas en que aparece.
+  - Un producto ya comprado (pagado) en alguna lista no se puede borrar ni cambiar de comercio (el nombre,
+    la categoría y la subcategoría sí). Estas limitaciones desaparecen al borrar las listas en que se pagó.
   - Datos de versiones anteriores: los productos sin comercio pasan a uno llamado «Sin comercio»; los que
     no tenían precio quedan a 0 € (al editarlos se pide); la unidad (presentación) y las notas se descartan.
 - **Categorías** (menú lateral): cada una con un nombre y sus subcategorías. Se crean, renombran (pulsando el
@@ -214,7 +217,8 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     vea. Al pulsar un producto se añade a la lista y se cierra la ventana. Abajo: «N producto(s), M ya en la
     lista». Al volver a abrirla empieza por la última categoría y orden.
   - En la lista, cada producto va en dos o tres líneas (en el móvil y en el ordenador):
-    - Arriba: la casilla de **comprado**, las unidades a comprar, el nombre y, a la derecha, el importe; con
+    - Arriba: la casilla de **seleccionado para comprar** (en el carrito) o, si ya se ha pagado, el icono
+      de comprado; las unidades a comprar, el nombre y, a la derecha, el importe; con
       descuento, el de sin descuento tachado y el que se paga en verde y negrita. Al pasar el ratón (o
       mantener pulsado en una pantalla táctil) un tooltip muestra lo que sale por unidad, kilo y litro.
     - Debajo, en letra más pequeña: el comercio y las medidas con su precio de referencia (sin descuentos),
@@ -223,7 +227,7 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     - Los descuentos: «Dto: 3 por 2 −12 % … −0,42 €», con el total en rojo y negrita. Si caben a
       continuación de las medidas van en esa misma línea, a la derecha; si no, en una tercera línea con
       «Dto:» a la izquierda y el total a la derecha.
-    - Los comprados pasan al final, tachados.
+    - Los seleccionados para comprar pasan al final, tachados, y tras ellos los ya pagados.
     - El **seleccionado** se distingue por su fondo verde claro: el último producto añadido (con el buscador,
       «Elegir productos» o creándolo desde el buscador), el último marcado o desmarcado como comprado, o el que se abre
       para cambiar sus datos. Al seleccionarse, la lista se desplaza para que se vea.
@@ -241,11 +245,25 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
       llevas) es la cantidad mínima, y con «Segunda unidad» se compran al menos 2 (al activarlos, la cantidad
       sube sola). En la fila de la lista el lote se muestra como «3 por 2».
     - Con la lista hecha no se abre.
+    - Si ya está pagado solo se puede consultar (y editar la ficha del producto): un aviso indica el precio
+      al que se compró y no hay «Quitar el producto» ni ✓.
   - Los descuentos que tenían los productos en versiones anteriores se pasan, al cargar los datos, a ese
     producto en las listas pendientes cuya fecha estaba dentro de su periodo; en las listas hechas no.
-  - Totales: estimado, comprado y lo que falta.
-  - **Hecha** la cierra (queda en el historial, de solo lectura) y **Reabrir** la vuelve a abrir.
-    **Repetir** crea una lista nueva con los mismos productos y unidades.
+  - Justo encima de los productos (bajo el buscador), los totales de lo que se ve (con el filtro de comercio,
+    solo los de ese comercio): **Estimado** (todos los
+    productos de la lista), **Compra** (los seleccionados para comprar) y **Ahorro** (los descuentos de los
+    seleccionados), con la compra en verde y el ahorro en rojo. A la derecha, solo si hay seleccionados sin
+    pagar, el botón de **comprados** (bolsa con ✓ y su número): pide confirmación en un recuadro flotante bajo el botón (sin abrir otra ventana; se
+    cierra con «Cancelar», Esc, pulsando fuera o al desplazar) y «Comprados» marca como pagados los seleccionados. Al pagarse, cada uno guarda el precio que
+    tiene el producto en ese momento (cambiar después el precio del producto no le afecta), su casilla
+    cambia por el icono de comprado y ya no se puede desmarcar, quitar de la lista ni cambiar su cantidad o
+    descuentos. Un producto pagado se puede volver a añadir a la lista (va en otra fila).
+  - La cabecera solo tiene el nombre (con la insignia «Hecha» y las notas, si las hay) y, arriba a la
+    derecha, el lápiz, que abre la ventana de la lista: arriba sus acciones y debajo el nombre, la fecha
+    prevista y las notas. Acciones: **Marcar la lista como hecha** la cierra (queda en el historial, de solo
+    lectura; con productos sin seleccionar pide confirmación) y **Reabrir la lista** la vuelve a abrir;
+    **Repetir la lista** crea una nueva con los mismos productos y unidades; **Borrar la lista** (pide
+    confirmación).
   - La pantalla de listas filtra por estado (pendientes, hechas, todas), por periodo (esta semana, este mes,
     mes anterior, este año, de hoy en adelante) y por producto (las listas que lo contienen).
 - **Menú lateral**: Listas de la compra, Comercios, Productos y Categorías; debajo, separadas por

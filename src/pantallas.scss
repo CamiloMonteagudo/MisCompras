@@ -140,9 +140,64 @@
 
 .totales {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 10px 28px;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
+
+  @media (max-width: 699px) {
+    gap: 10px 18px;
+  }
+}
+
+// Totales de la lista: la compra en verde y el ahorro en rojo, en negrita.
+.totales .dato-valor {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.totales .importe-compra {
+  color: var(--positivo);
+  font-weight: 700;
+}
+
+.totales .importe-ahorro {
+  color: var(--negativo);
+  font-weight: 700;
+}
+
+// Botón de la fila de totales (solo con productos seleccionados sin pagar): los marca como pagados.
+.btn-pagar {
+  position: relative;
+  flex-shrink: 0;
+  align-self: center;
+  margin-left: auto;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--positivo);
+  border-radius: 10px;
+  background: var(--positivo-suave);
+  color: var(--positivo);
+
+  .icono svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.contador-pagar {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--positivo);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
 }
 
 .dato {
@@ -610,6 +665,16 @@ a.fila:hover {
   }
 }
 
+.icono-pagado {
+  cursor: default;
+  color: var(--positivo);
+
+  .icono svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
 .linea-elemento {
   display: flex;
   align-items: baseline;
@@ -789,7 +854,7 @@ a.fila:hover {
 
 @media (max-width: 699px) {
   .cabecera-lista {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
 
   .totales {

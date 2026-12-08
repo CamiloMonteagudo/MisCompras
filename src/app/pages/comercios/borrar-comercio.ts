@@ -4,6 +4,14 @@ import { DialogosService } from '../../shared/dialogos.service';
 
 /** Pide confirmación y borra el comercio con sus productos. Devuelve si se ha borrado. */
 export async function borrarComercio(store: DatosStore, dialogos: DialogosService, c: Comercio): Promise<boolean> {
+  if (store.comerciosConPagados().has(c.id)) {
+    const listas = store.listasConPagoDe(store.productosDe(c.id).map((p) => p.id));
+    dialogos.avisar(
+      `«${c.nombre}» no se puede borrar: tiene productos ya comprados en ${listas} lista(s). Borra esas listas para poder borrarlo.`,
+      'error',
+    );
+    return false;
+  }
   const productos = store.productosDe(c.id).length;
   const listas = store.listasConComercio(c.id);
   const ok = await dialogos.confirmar({

@@ -52,7 +52,7 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
   template: `
     <app-modal
       [titulo]="elemento().producto.nombre"
-      [formulario]="idFormulario"
+      [formulario]="pagado() ? null : idFormulario"
       textoGuardar="Aceptar"
       [cambios]="form.dirty"
       (cerrar)="cerrar.emit()"
@@ -63,10 +63,22 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
             <button type="button" class="menu-opcion" (click)="editar.emit()">
               <app-icono nombre="editar" /> Editar el producto
             </button>
-            <button type="button" class="menu-opcion peligro" (click)="quitar.emit()">
-              <app-icono nombre="borrar" /> Quitar el producto
-            </button>
+            @if (!pagado()) {
+              <button type="button" class="menu-opcion peligro" (click)="quitar.emit()">
+                <app-icono nombre="borrar" /> Quitar el producto
+              </button>
+            }
           </div>
+
+          @if (pagado()) {
+            <p class="aviso-pagado">
+              <app-icono nombre="pagado" />
+              Comprado a {{ elemento().precio | euros }} la unidad: ya no se puede cambiar la cantidad ni los
+              descuentos, ni quitarlo de la lista.
+            </p>
+          }
+          <!-- Pagado: todo deshabilitado (sin tocar el formulario, para que siga calculando el precio). -->
+          <fieldset class="campos-elemento" [disabled]="pagado()">
 
           <div class="dato-elemento">
             <span>Cantidad</span>
@@ -179,11 +191,41 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
               }
             </div>
           </section>
+          </fieldset>
         </div>
       </form>
     </app-modal>
   `,
   styles: `
+    .campos-elemento {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+
+      &:disabled input[type='number'] {
+        background: #f3f5f8;
+        color: var(--texto-suave);
+      }
+    }
+
+    .aviso-pagado {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--positivo-suave);
+      color: var(--positivo);
+      font-size: 13px;
+      font-weight: 600;
+
+      .icono {
+        flex-shrink: 0;
+      }
+    }
+
     .acciones-producto {
       display: grid;
       margin: 0 -8px 10px;
@@ -271,6 +313,8 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
 export class ElementoForm implements OnInit {
   /** El producto de la lista (con su producto y sus importes). */
   readonly elemento = input.required<ElementoDetallado>();
+  /** Ya pagado: solo se puede consultar (y editar la ficha del producto). */
+  readonly pagado = input(false);
   readonly cerrar = output<void>();
   readonly guardado = output<DatosElemento>();
   /** Se pide editar la ficha del producto. */
@@ -305,7 +349,7 @@ export class ElementoForm implements OnInit {
   /** Lo que se ahorra y lo que se paga con lo escrito (solo con los descuentos válidos). */
   protected readonly resumen = computed(() => {
     const v = this.valores();
-    const r = importeCompra(this.elemento().producto, this.unidades(), this.loteDe(v), this.descuentosDe(v));
+    const r = importeCompra(this.elemento(), this.unidades(), this.loteDe(v), this.descuentosDe(v));
     return { importe: r.importe, ahorro: r.sinDescuento - r.importe };
   });
 
@@ -371,6 +415,7 @@ export class ElementoForm implements OnInit {
   }
 
   protected guardar(): void {
+    if (this.pagado()) return;
     this.enviado.set(true);
     const v = this.form.getRawValue();
     const unidades = numero(v.unidades);

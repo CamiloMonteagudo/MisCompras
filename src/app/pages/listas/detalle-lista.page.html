@@ -5,71 +5,30 @@
         <app-boton-volver />
         <h1>{{ l.nombre }}</h1>
       </div>
-      <p class="subtitulo">
-        {{ l.fecha | fecha }}
-        @if (l.cerrada) {
-          · <span class="insignia insignia-ok">Hecha</span>
-        }
-        @if (l.notas) {
-          · {{ l.notas }}
-        }
-      </p>
-    </div>
-    <div class="cabecera-acciones">
-      @if (l.cerrada) {
-        <button type="button" class="btn" (click)="cerrar(false)">Reabrir</button>
-      } @else {
-        <button
-          type="button"
-          class="btn btn-primario"
-          [disabled]="!l.elementos.length"
-          (click)="cerrar(true)"
-        >
-          <app-icono nombre="confirmar" /> Hecha
-        </button>
+      @if (l.cerrada || l.notas) {
+        <p class="subtitulo">
+          @if (l.cerrada) {
+            <span class="insignia insignia-ok">Hecha</span>
+          }
+          @if (l.cerrada && l.notas) {
+            ·
+          }
+          {{ l.notas }}
+        </p>
       }
+    </div>
+    <!-- Solo editar: «Hecha»/«Reabrir», «Repetir» y «Borrar» están en su ventana. -->
+    <div class="cabecera-acciones">
       <button
         type="button"
-        class="btn-icono accion-repetir"
-        title="Repetir lista (una nueva con los mismos productos)"
-        (click)="editando.set('duplicar')"
-      >
-        <app-icono nombre="repetir" />
-      </button>
-      <button
-        type="button"
-        class="btn-icono accion-editar"
-        title="Editar nombre, fecha y notas"
+        class="btn boton-cabecera boton-editar accion-editar"
+        title="Editar la lista (nombre, fecha, notas, hecha, repetir o borrar)"
         (click)="editando.set('editar')"
       >
         <app-icono nombre="editar" />
       </button>
-      <button type="button" class="btn-icono peligro" title="Borrar lista" (click)="borrar()">
-        <app-icono nombre="borrar" />
-      </button>
     </div>
   </header>
-
-  @if (totales(); as r) {
-    <div class="totales">
-      <div class="dato">
-        <span class="dato-etiqueta">Total estimado</span>
-        <span class="dato-valor importe">{{ r.total | euros }}</span>
-      </div>
-      <div class="dato">
-        <span class="dato-etiqueta">Comprado</span>
-        <span class="dato-valor importe">{{ r.comprado | euros }}</span>
-      </div>
-      <div class="dato">
-        <span class="dato-etiqueta">Falta</span>
-        <span class="dato-valor importe">{{ r.total - r.comprado | euros }}</span>
-      </div>
-      <div class="dato">
-        <span class="dato-etiqueta">Productos</span>
-        <span class="dato-valor">{{ r.comprados }} / {{ r.elementos }}</span>
-      </div>
-    </div>
-  }
 
   <!-- Filtros: el comercio y «Elegir productos»; debajo, el buscador para añadir. -->
   <div class="alta-elemento">
@@ -95,6 +54,53 @@
     }
   </div>
 
+  @if (totales(); as r) {
+    <!-- Estimado (todo), Compra (lo del carrito), Ahorro (sus descuentos) y el botón de pagar el carrito. -->
+    <div class="totales">
+      <div class="dato" title="Suma de los precios de todos los productos de la lista">
+        <span class="dato-etiqueta">Estimado</span>
+        <span class="dato-valor importe">{{ r.estimado | euros }}</span>
+      </div>
+      <div class="dato" title="Suma de los precios de los productos seleccionados para comprar">
+        <span class="dato-etiqueta">Compra</span>
+        <span class="dato-valor importe importe-compra">{{ r.compra | euros }}</span>
+      </div>
+      <div class="dato" title="Suma de los descuentos de los productos seleccionados para comprar">
+        <span class="dato-etiqueta">Ahorro</span>
+        <span class="dato-valor importe importe-ahorro">{{ r.ahorro | euros }}</span>
+      </div>
+      <!-- Solo si hay productos seleccionados sin pagar. -->
+      @if (!l.cerrada && r.porPagar.length) {
+        <button
+          #botonPagar
+          type="button"
+          class="btn-icono btn-pagar"
+          [title]="'Marcar como comprados (pagados) los ' + r.porPagar.length + ' producto(s) seleccionados'"
+          (click)="preguntarPago()"
+        >
+          <app-icono nombre="pagado" />
+          <span class="contador-pagar">{{ r.porPagar.length }}</span>
+        </button>
+        <!-- Confirmación flotante bajo el botón (se cierra al pulsar fuera, con Esc o al desplazar). -->
+        <div
+          #confirmarPago
+          popover="auto"
+          class="confirmar-descartar confirmar-pago"
+          role="alertdialog"
+          aria-label="¿Marcar como comprados?"
+          (toggle)="alCambiarConfirmacion($event)"
+        >
+          <p>¿Marcar como comprados los {{ r.porPagar.length }} producto(s) seleccionados?</p>
+          <small class="ayuda">Ya no se podrán desmarcar ni quitar de la lista.</small>
+          <div class="confirmar-descartar-botones">
+            <button #botonNoPagar type="button" class="btn" (click)="cerrarConfirmacionPago()">Cancelar</button>
+            <button type="button" class="btn btn-primario" (click)="pagar()">Comprados</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
   @if (elementos().length) {
     <div class="tarjeta filas">
       @for (e of ordenados(); track e.id) {
@@ -103,6 +109,7 @@
         <div
           class="fila fila-elemento"
           [class.comprado]="e.comprado"
+          [class.pagado]="e.pagado"
           [class.seleccionado]="e.id === seleccionado()"
           [attr.data-id]="e.id"
           [class.con-menu]="!l.cerrada"
@@ -113,20 +120,27 @@
           (keydown.enter)="abrir(e)"
           (keydown.space)="$event.preventDefault(); abrir(e)"
         >
-          <label
-            class="casilla-elemento"
-            [title]="e.comprado ? 'Desmarcar' : 'Marcar como comprado'"
-            (click)="$event.stopPropagation()"
-            (keydown)="$event.stopPropagation()"
-          >
-            <input
-              type="checkbox"
-              [checked]="e.comprado"
-              [disabled]="l.cerrada"
-              [attr.aria-label]="'Comprado: ' + e.producto.nombre"
-              (change)="marcar(e)"
-            />
-          </label>
+          @if (e.pagado) {
+            <!-- Ya pagado: sin casilla (no se puede desmarcar). -->
+            <span class="casilla-elemento icono-pagado" title="Comprado (pagado)" role="img" [attr.aria-label]="'Comprado: ' + e.producto.nombre">
+              <app-icono nombre="pagado" />
+            </span>
+          } @else {
+            <label
+              class="casilla-elemento"
+              [title]="e.comprado ? 'Quitar del carrito' : 'Seleccionar para comprar'"
+              (click)="$event.stopPropagation()"
+              (keydown)="$event.stopPropagation()"
+            >
+              <input
+                type="checkbox"
+                [checked]="e.comprado"
+                [disabled]="l.cerrada"
+                [attr.aria-label]="'En el carrito: ' + e.producto.nombre"
+                (change)="marcar(e)"
+              />
+            </label>
+          }
           <div class="linea-elemento">
             <span class="unidades-elemento" title="Unidades a comprar">{{ e.unidades }}</span>
             <span class="nombre-elemento texto-cortado">{{ e.producto.nombre }}</span>
@@ -200,14 +214,19 @@
     <app-lista-form
       [lista]="l"
       [modo]="modo"
+      [puedeCerrarse]="l.elementos.length > 0"
       (cerrar)="editando.set(null)"
       (guardar)="guardarDatos($event)"
+      (hecha)="editando.set(null); cerrar(!l.cerrada)"
+      (repetir)="editando.set('duplicar')"
+      (borrar)="editando.set(null); borrar()"
     />
   }
 
   @if (elementoAbierto(); as e) {
     <app-elemento-form
       [elemento]="e"
+      [pagado]="e.pagado"
       (cerrar)="abierto.set(null)"
       (guardado)="guardarElemento(e, $event)"
       (editar)="editandoProducto.set(e.producto)"

@@ -195,6 +195,14 @@ export class TablaProductos {
   }
 
   protected async borrar(p: Producto): Promise<void> {
+    if (this.store.productosPagados().has(p.id)) {
+      const listas = this.store.listasConPagoDe([p.id]);
+      this.dialogos.avisar(
+        `«${p.nombre}» no se puede borrar: ya se ha comprado en ${listas} lista(s). Borra esas listas para poder borrarlo.`,
+        'error',
+      );
+      return;
+    }
     const n = this.store.listasPorProducto().get(p.id) ?? 0;
     const ok = await this.dialogos.confirmar({
       titulo: 'Borrar producto',

@@ -1068,6 +1068,19 @@ input.sin-flechas {
   font-size: 15px;
 }
 
+/* Botón de editar en la cabecera de una página: del tamaño del ✓ de las ventanas, con el lápiz y borde naranjas. */
+.boton-editar {
+  border-color: #d98200;
+  background: var(--superficie);
+  color: #d98200;
+
+  &:hover:not(:disabled) {
+    border-color: #b36b00;
+    background: #fdf1dc;
+    color: #b36b00;
+  }
+}
+
 /* Las ventanas sin pie: un poco de aire bajo el último campo. */
 .modal-cabecera ~ form > .modal-contenido:not(:has(~ .modal-pie)),
 .modal-cabecera ~ .modal-contenido:not(:has(~ .modal-pie)) {
@@ -1090,6 +1103,20 @@ input.sin-flechas {
     margin: 0 0 10px;
     font-size: 14px;
     font-weight: 600;
+  }
+}
+
+/* «¿Marcar como comprados…?» bajo el botón de comprados de la lista. */
+.confirmar-pago {
+  width: 290px;
+
+  p {
+    margin-bottom: 4px;
+  }
+
+  .ayuda {
+    display: block;
+    margin-bottom: 10px;
   }
 }
 

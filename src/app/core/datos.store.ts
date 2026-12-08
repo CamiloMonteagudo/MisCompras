@@ -40,6 +40,10 @@ import { datosIniciales, hoyIso, importeCompra, mensajeError, minimoUnidades, no
 export interface ElementoDetallado extends ElementoLista {
   producto: Producto;
   comercio: Comercio | null;
+  /** Ya pagado (su precio está congelado). */
+  pagado: boolean;
+  /** Precio de un producto en esta compra (céntimos): el pagado o, si no, el actual del producto. */
+  precio: number;
   /** Importe de las unidades a comprar, con los descuentos de la compra (céntimos). */
   subtotal: number;
   /** Lo mismo sin ningún descuento (céntimos). */
@@ -120,6 +124,33 @@ export class DatosStore {
     }
     return n;
   });
+
+  /**
+   * Productos que se han pagado en alguna lista: no se pueden borrar ni cambiar de comercio (ni borrar su
+   * comercio) mientras exista esa lista.
+   */
+  readonly productosPagados = computed(() => {
+    const s = new Set<string>();
+    for (const l of this.datos().listas) for (const e of l.elementos) if (e.precioPagado != null) s.add(e.productoId);
+    return s;
+  });
+
+  /** Comercios con algún producto pagado. */
+  readonly comerciosConPagados = computed(() => {
+    const s = new Set<string>();
+    for (const id of this.productosPagados()) {
+      const p = this.producto(id);
+      if (p) s.add(p.comercioId);
+    }
+    return s;
+  });
+
+  /** Listas en que se ha pagado el producto. */
+  listasConPagoDe(productoIds: Iterable<string>): number {
+    const ids = new Set(productoIds);
+    return this.datos().listas.filter((l) => l.elementos.some((e) => e.precioPagado != null && ids.has(e.productoId)))
+      .length;
+  }
 
   readonly resumenes = computed(() => new Map(this.listas().map((l) => [l.id, this.resumir(l)])));
 
@@ -506,6 +537,7 @@ export class DatosStore {
 
   /** Borra el comercio con sus productos, que se quitan también de las listas. */
   borrarComercio(id: string): void {
+    if (this.comerciosConPagados().has(id)) return;
     this.cambiar((d) => {
       const borrados = new Set(d.productos.filter((p) => p.comercioId === id).map((p) => p.id));
       return {
@@ -633,12 +665,18 @@ export class DatosStore {
   actualizarProducto(id: string, datos: DatosProducto): void {
     this.cambiar((d) => ({
       ...d,
-      productos: d.productos.map((p) => (p.id === id ? { ...p, ...limpiarProducto(datos) } : p)),
+      productos: d.productos.map((p) =>
+        p.id !== id
+          ? p
+          : // Si ya se ha pagado en alguna lista, conserva su comercio.
+            { ...p, ...limpiarProducto(datos), ...(this.productosPagados().has(id) ? { comercioId: p.comercioId } : {}) },
+      ),
     }));
   }
 
   /** Borra el producto y lo quita de las listas en que aparece. */
   borrarProducto(id: string): void {
+    if (this.productosPagados().has(id)) return;
     this.cambiar((d) => ({
       ...d,
       productos: d.productos.filter((p) => p.id !== id),
@@ -685,7 +723,7 @@ export class DatosStore {
     const origen = this.lista(id)!;
     return this.crearLista(
       datos,
-      origen.elementos.map((e) => ({ ...e, id: nuevoId(), comprado: false })),
+      origen.elementos.map((e) => ({ ...e, id: nuevoId(), comprado: false, precioPagado: null })),
     );
   }
 
@@ -693,17 +731,20 @@ export class DatosStore {
     this.cambiarLista(id, (l) => ({ ...l, cerrada }));
   }
 
-  /** Añade el producto a la lista; si ya estaba, suma las unidades. Devuelve el id del elemento. */
+  /**
+   * Añade el producto a la lista; si ya estaba (sin pagar), suma las unidades. Si solo estaba ya pagado, se
+   * añade aparte. Devuelve el id del elemento.
+   */
   anadirALista(listaId: string, productoId: string, unidades = 1): string {
     let id = nuevoId();
     this.cambiarLista(listaId, (l) => {
-      const existente = l.elementos.find((e) => e.productoId === productoId);
+      const existente = l.elementos.find((e) => e.productoId === productoId && e.precioPagado == null);
       if (existente) id = existente.id;
       return {
         ...l,
         elementos: existente
           ? l.elementos.map((e) => (e === existente ? { ...e, unidades: e.unidades + unidades } : e))
-          : [...l.elementos, { id, productoId, unidades, lote: null, descuentos: null, comprado: false }],
+          : [...l.elementos, { id, productoId, unidades, lote: null, descuentos: null, comprado: false, precioPagado: null }],
       };
     });
     return id;
@@ -712,7 +753,7 @@ export class DatosStore {
   /** Cambia las unidades a comprar (entero; no menos de las que exigen sus descuentos). */
   cambiarUnidades(listaId: string, elementoId: string, unidades: number): void {
     if (!Number.isInteger(unidades) || unidades < 1) return;
-    this.cambiarElemento(listaId, elementoId, (e) => (unidades < minimoUnidades(e) ? e : { ...e, unidades }));
+    this.cambiarElemento(listaId, elementoId, (e) => (unidades < minimoUnidades(e) || e.precioPagado != null ? e : { ...e, unidades }));
   }
 
   /** Cambia la cantidad y los descuentos de un elemento (al menos las unidades que exigen). */
@@ -721,19 +762,41 @@ export class DatosStore {
     elementoId: string,
     datos: { unidades: number; lote: Lote | null; descuentos: Descuentos | null },
   ): void {
-    this.cambiarElemento(listaId, elementoId, (e) => ({
-      ...e,
-      ...datos,
-      unidades: Math.max(datos.unidades, minimoUnidades(datos)),
-    }));
+    this.cambiarElemento(listaId, elementoId, (e) =>
+      e.precioPagado != null ? e : { ...e, ...datos, unidades: Math.max(datos.unidades, minimoUnidades(datos)) },
+    );
   }
 
+  /** Lo pone en el carrito o lo saca (no si ya está pagado). */
   marcarComprado(listaId: string, elementoId: string, comprado: boolean): void {
-    this.cambiarElemento(listaId, elementoId, (e) => ({ ...e, comprado }));
+    this.cambiarElemento(listaId, elementoId, (e) => (e.precioPagado != null ? e : { ...e, comprado }));
   }
 
+  /**
+   * Marca como pagados los elementos indicados que estén en el carrito: se congela el precio actual de su
+   * producto. Devuelve cuántos se han pagado.
+   */
+  pagar(listaId: string, elementoIds: Iterable<string>): number {
+    const ids = new Set(elementoIds);
+    let n = 0;
+    this.cambiarLista(listaId, (l) => ({
+      ...l,
+      elementos: l.elementos.map((e) => {
+        const p = this.producto(e.productoId);
+        if (!ids.has(e.id) || !e.comprado || e.precioPagado != null || !p) return e;
+        n++;
+        return { ...e, precioPagado: p.precio };
+      }),
+    }));
+    return n;
+  }
+
+  /** Lo quita de la lista (no si ya está pagado). */
   quitarDeLista(listaId: string, elementoId: string): void {
-    this.cambiarLista(listaId, (l) => ({ ...l, elementos: l.elementos.filter((e) => e.id !== elementoId) }));
+    this.cambiarLista(listaId, (l) => ({
+      ...l,
+      elementos: l.elementos.filter((e) => e.id !== elementoId || e.precioPagado != null),
+    }));
   }
 
   /** Los elementos de la lista con su producto y comercio (en el orden en que se añadieron). */
@@ -741,8 +804,12 @@ export class DatosStore {
     return lista.elementos.flatMap((e) => {
       const producto = this.producto(e.productoId);
       if (!producto) return [];
-      const { importe, sinDescuento } = importeCompra(producto, e.unidades, e.lote, e.descuentos);
-      return [{ ...e, producto, comercio: this.comercio(producto.comercioId), subtotal: importe, sinDescuento }];
+      const pagado = e.precioPagado != null;
+      const precio = e.precioPagado ?? producto.precio;
+      const { importe, sinDescuento } = importeCompra({ precio }, e.unidades, e.lote, e.descuentos);
+      return [
+        { ...e, producto, comercio: this.comercio(producto.comercioId), pagado, precio, subtotal: importe, sinDescuento },
+      ];
     });
   }
 

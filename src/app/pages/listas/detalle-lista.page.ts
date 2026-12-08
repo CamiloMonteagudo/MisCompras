@@ -1,4 +1,14 @@
-import { Component, Injector, afterNextRender, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatosStore, ElementoDetallado } from '../../core/datos.store';
@@ -8,7 +18,7 @@ import { AjusteLineas } from '../../shared/ajuste-lineas';
 import { BotonVolver } from '../../shared/boton-volver';
 import { NavegacionService } from '../../shared/navegacion.service';
 import { DialogosService } from '../../shared/dialogos.service';
-import { EurosPipe, FechaPipe, formatearEuros } from '../../shared/formato.pipes';
+import { EurosPipe, formatearEuros } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
 import { OpcionSelector, Selector } from '../../shared/selector';
 import { Tooltip } from '../../shared/tooltip';
@@ -30,7 +40,6 @@ import { ListaForm } from './lista-form';
     Icono,
     Selector,
     EurosPipe,
-    FechaPipe,
     BuscadorProducto,
     ElegirProductos,
     ElementoForm,
@@ -54,7 +63,10 @@ export class DetalleListaPage {
     const l = this.lista();
     return l ? this.store.elementosDe(l) : [];
   });
-  protected readonly enLista = computed(() => new Set(this.elementos().map((e) => e.productoId)));
+  /** Productos en la lista sin pagar (uno ya pagado se puede volver a añadir, aparte). */
+  protected readonly enLista = computed(
+    () => new Set(this.elementos().filter((e) => !e.pagado).map((e) => e.productoId)),
+  );
 
   /** Comercio por el que se filtra ('' = todos): la tabla, los totales y las altas lo asumen. */
   protected readonly comercio = signal('');
@@ -67,24 +79,27 @@ export class DetalleListaPage {
     const c = this.comercio();
     return c ? this.elementos().filter((e) => e.producto.comercioId === c) : this.elementos();
   });
-  /** Totales de lo que se ve (céntimos). */
+  /**
+   * Totales de lo que se ve (céntimos): estimado (todo), compra (lo del carrito), ahorro (descuentos de lo
+   * del carrito) y lo del carrito que falta por pagar.
+   */
   protected readonly totales = computed(() => {
-    const t = { total: 0, comprado: 0, elementos: 0, comprados: 0 };
+    const t = { estimado: 0, compra: 0, ahorro: 0, porPagar: [] as string[] };
     for (const e of this.delComercio()) {
-      t.elementos++;
-      t.total += e.subtotal;
-      if (e.comprado) {
-        t.comprados++;
-        t.comprado += e.subtotal;
-      }
+      t.estimado += e.subtotal;
+      if (!e.comprado) continue;
+      t.compra += e.subtotal;
+      t.ahorro += e.sinDescuento - e.subtotal;
+      if (!e.pagado) t.porPagar.push(e.id);
     }
     return t;
   });
 
-  /** Los pendientes primero y los comprados al final (cada grupo en el orden en que se añadieron). */
-  protected readonly ordenados = computed(() =>
-    [...this.delComercio()].sort((a, b) => Number(a.comprado) - Number(b.comprado)),
-  );
+  /** Los pendientes primero, luego los del carrito y al final los pagados (cada grupo por orden de alta). */
+  protected readonly ordenados = computed(() => {
+    const grupo = (e: ElementoDetallado) => (e.pagado ? 2 : e.comprado ? 1 : 0);
+    return [...this.delComercio()].sort((a, b) => grupo(a) - grupo(b));
+  });
 
   /**
    * Tooltip del importe: precio por unidad, kilo y litro (los que apliquen) de lo que se paga, con todos
@@ -103,7 +118,7 @@ export class DetalleListaPage {
 
   /** Medidas con su precio de referencia («300 Gr 12,34 €/Kg»). */
   protected medidasDe(e: ElementoDetallado) {
-    return medidasConPrecio(e.producto);
+    return medidasConPrecio({ ...e.producto, precio: e.precio });
   }
 
   /** Etiquetas de los descuentos de la compra («3 por 2», «−20 %», «2ª al 50 %»). */
@@ -189,11 +204,53 @@ export class DetalleListaPage {
   }
 
   protected marcar(e: ElementoDetallado): void {
+    if (e.pagado) return;
     this.store.marcarComprado(this.id(), e.id, !e.comprado);
     this.seleccionar(e.id);
   }
 
+  private readonly botonPagar = viewChild<ElementRef<HTMLElement>>('botonPagar');
+  private readonly confirmarPago = viewChild<ElementRef<HTMLElement>>('confirmarPago');
+  private readonly botonNoPagar = viewChild<ElementRef<HTMLElement>>('botonNoPagar');
+  /** Al desplazar la página la confirmación flotante se cierra (si no, quedaría lejos del botón). */
+  private readonly cerrarAlDesplazar = () => this.cerrarConfirmacionPago();
+
+  /** Muestra la confirmación flotante bajo el botón de comprados, alineada por la derecha con él. */
+  protected preguntarPago(): void {
+    const panel = this.confirmarPago()?.nativeElement;
+    const boton = this.botonPagar()?.nativeElement;
+    if (!panel || !boton || !this.totales().porPagar.length) return;
+    panel.showPopover();
+    const r = boton.getBoundingClientRect();
+    const ancho = window.visualViewport?.width ?? window.innerWidth;
+    const izquierda = Math.min(r.right - panel.offsetWidth, ancho - panel.offsetWidth - 8);
+    panel.style.left = `${Math.max(8, izquierda)}px`;
+    panel.style.top = `${r.bottom + 6}px`;
+    this.botonNoPagar()?.nativeElement.focus();
+  }
+
+  protected cerrarConfirmacionPago(): void {
+    const panel = this.confirmarPago()?.nativeElement;
+    if (panel?.matches(':popover-open')) panel.hidePopover();
+  }
+
+  protected alCambiarConfirmacion(ev: Event): void {
+    if ((ev as ToggleEvent).newState === 'open')
+      window.addEventListener('scroll', this.cerrarAlDesplazar, { capture: true, passive: true });
+    else window.removeEventListener('scroll', this.cerrarAlDesplazar, { capture: true });
+  }
+
+  /** Marca como pagados los productos del carrito (los que se ven): ya no se podrán quitar ni desmarcar. */
+  protected pagar(): void {
+    this.cerrarConfirmacionPago();
+    const ids = this.totales().porPagar;
+    if (!ids.length) return;
+    const n = this.store.pagar(this.id(), ids);
+    this.dialogos.avisar(`${n} producto(s) marcados como comprados.`);
+  }
+
   protected quitar(e: ElementoDetallado): void {
+    if (e.pagado) return;
     this.store.quitarDeLista(this.id(), e.id);
   }
 
@@ -216,7 +273,7 @@ export class DetalleListaPage {
     if (cerrada && faltan > 0) {
       const ok = await this.dialogos.confirmar({
         titulo: 'Marcar como hecha',
-        mensaje: `Quedan ${faltan} producto(s) sin marcar como comprados. ¿Marcar la lista como hecha de todos modos?`,
+        mensaje: `Quedan ${faltan} producto(s) sin seleccionar para comprar. ¿Marcar la lista como hecha de todos modos?`,
         aceptar: 'Marcar como hecha',
       });
       if (!ok) return;

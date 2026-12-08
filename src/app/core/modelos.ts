@@ -98,7 +98,13 @@ export interface ElementoLista {
   lote: Lote | null;
   /** Descuentos de esta compra (porcentaje y 2ª unidad; null si no hay): se aplican tras el lote. */
   descuentos: Descuentos | null;
+  /** Seleccionado para comprar (en el carrito). */
   comprado: boolean;
+  /**
+   * Precio (céntimos) con que se pagó: null si aún no se ha pagado. Al pagarlo se congela el precio del
+   * producto; desde entonces no se puede quitar de la lista, desmarcar ni cambiar su cantidad o descuentos.
+   */
+  precioPagado: number | null;
 }
 
 export interface ListaCompra {

@@ -136,6 +136,8 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
                 />
                 @if (enviado() && form.controls.comercioId.invalid) {
                   <small class="error">Elige el comercio (o créalo con «Nuevo comercio…»).</small>
+                } @else if (comercioFijo()) {
+                  <small class="ayuda">Ya se ha comprado en alguna lista: no se puede cambiar de comercio.</small>
                 }
               </div>
             }
@@ -449,6 +451,7 @@ export class ProductoForm implements OnInit {
         emitEvent: false,
       });
     }
+    if (this.comercioFijo()) this.form.controls.comercioId.disable({ emitEvent: false });
     this.form.updateValueAndValidity();
   }
 
@@ -540,6 +543,12 @@ export class ProductoForm implements OnInit {
     this.form.updateValueAndValidity();
     this.form.markAsDirty();
   }
+
+  /** Producto ya pagado en alguna lista: no se puede cambiar de comercio (mientras exista esa lista). */
+  protected readonly comercioFijo = computed(() => {
+    const p = this.producto();
+    return !!p && this.store.productosPagados().has(p.id);
+  });
 
   /** Al crear sin comercio indicado (desde una lista), el comercio se elige en el formulario. */
   protected readonly elegirComercio = computed(

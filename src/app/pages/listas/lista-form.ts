@@ -2,6 +2,7 @@ import { Component, OnInit, inject, input, output, signal } from '@angular/core'
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatosLista, ListaCompra } from '../../core/modelos';
 import { hoyIso } from '../../core/utilidades';
+import { Icono } from '../../shared/icono';
 import { Modal, idFormulario } from '../../shared/modal';
 
 /** Nombre propuesto para una lista nueva: «Compra del 24 de octubre». */
@@ -15,7 +16,7 @@ const nombrePropuesto = (): string =>
  */
 @Component({
   selector: 'app-lista-form',
-  imports: [Modal, ReactiveFormsModule],
+  imports: [Modal, ReactiveFormsModule, Icono],
   template: `
     <app-modal
       [titulo]="titulo()"
@@ -26,6 +27,26 @@ const nombrePropuesto = (): string =>
     >
       <form [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="modal-contenido">
+          @if (modo() === 'editar' && lista(); as l) {
+            <!-- Acciones de la lista (en la cabecera de la página solo queda el lápiz). -->
+            <div class="acciones-lista">
+              @if (l.cerrada) {
+                <button type="button" class="menu-opcion" (click)="hecha.emit()">
+                  <app-icono nombre="repetir" /> Reabrir la lista
+                </button>
+              } @else {
+                <button type="button" class="menu-opcion" [disabled]="!puedeCerrarse()" (click)="hecha.emit()">
+                  <app-icono nombre="confirmar" /> Marcar la lista como hecha
+                </button>
+              }
+              <button type="button" class="menu-opcion" (click)="repetir.emit()">
+                <app-icono nombre="duplicar" /> Repetir la lista
+              </button>
+              <button type="button" class="menu-opcion peligro" (click)="borrar.emit()">
+                <app-icono nombre="borrar" /> Borrar la lista
+              </button>
+            </div>
+          }
           @if (modo() === 'duplicar') {
             <p class="ayuda">La lista nueva tendrá los mismos productos y unidades, sin marcar como comprados.</p>
           }
@@ -51,11 +72,25 @@ const nombrePropuesto = (): string =>
       </form>
     </app-modal>
   `,
+  styles: `
+    .acciones-lista {
+      display: grid;
+      margin: 0 -8px 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--borde);
+    }
+  `,
 })
 export class ListaForm implements OnInit {
   readonly lista = input<ListaCompra | null>(null);
   readonly modo = input<'crear' | 'editar' | 'duplicar'>('crear');
+  /** Al editar: se puede marcar como hecha (tiene productos). */
+  readonly puedeCerrarse = input(true);
   readonly cerrar = output<void>();
+  /** Al editar: marcar como hecha o reabrir, repetir y borrar (las hace quien la abre). */
+  readonly hecha = output<void>();
+  readonly repetir = output<void>();
+  readonly borrar = output<void>();
   readonly guardar$ = output<DatosLista>({ alias: 'guardar' });
 
   protected readonly enviado = signal(false);

@@ -335,7 +335,8 @@ export function validarDatos(valor: unknown): DatosCompras {
         lote: loteValido(e['lote']),
         descuentos: descuentosElemento(e, l),
         unidades: esEntero(e['unidades']) && (e['unidades'] as number) >= 1 ? (e['unidades'] as number) : 1,
-        comprado: e['comprado'] === true,
+        comprado: e['comprado'] === true || esEntero(e['precioPagado']),
+        precioPagado: esEntero(e['precioPagado']) && (e['precioPagado'] as number) >= 0 ? (e['precioPagado'] as number) : null,
       }))
       // Los descuentos fijan la cantidad mínima.
       .map((e) => ({ ...e, unidades: Math.max(e.unidades, minimoUnidades(e)) }));
