@@ -15,7 +15,7 @@ const MAXIMO = 8;
   template: `
     <div class="buscador" [class.abierto]="abierto()">
       <app-icono nombre="buscar" />
-      <input #campo type="search" placeholder="Añadir producto: escribe su nombre" aria-label="Añadir producto"
+      <input autocomplete="off" #campo type="search" placeholder="Añadir producto: escribe su nombre" aria-label="Añadir producto"
              role="combobox" aria-autocomplete="list" [attr.aria-expanded]="abierto()" aria-controls="sugerencias-producto"
              [value]="texto()" (input)="escribir(campo.value)" (focus)="abierto.set(true)" (click)="abierto.set(true)"
              (blur)="abierto.set(false)" (keydown)="tecla($event)" />

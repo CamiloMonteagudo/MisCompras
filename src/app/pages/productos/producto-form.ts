@@ -89,11 +89,11 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
       [cambios]="form.dirty"
       (cerrar)="cerrar.emit()"
     >
-      <form [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <form autocomplete="off" [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="modal-contenido">
           <label class="campo">
             <span>Nombre</span>
-            <input
+            <input autocomplete="off"
               formControlName="nombre"
               maxlength="80"
               autofocus
@@ -151,7 +151,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
                   <span>{{ l.textoMedida }}</span>
                   <!-- La medida y su unidad, en un mismo control (la unidad cambia al pulsarla). -->
                   <span class="medida">
-                    <input
+                    <input autocomplete="off"
                       type="number"
                       min="0"
                       [step]="l.metodo === 'unidad' ? 1 : 'any'"
@@ -175,7 +175,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
                 </label>
                 <label class="campo">
                   <span>{{ l.textoTarifa }}</span>
-                  <input
+                  <input autocomplete="off"
                     type="number"
                     min="0"
                     step="any"

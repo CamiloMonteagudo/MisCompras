@@ -144,7 +144,7 @@
               (click)="$event.stopPropagation()"
               (keydown)="$event.stopPropagation()"
             >
-              <input
+              <input autocomplete="off"
                 type="checkbox"
                 [checked]="marcados().has(e.id)"
                 [attr.aria-label]="'Marcado: ' + e.producto.nombre"
@@ -163,7 +163,7 @@
               (click)="$event.stopPropagation()"
               (keydown)="$event.stopPropagation()"
             >
-              <input
+              <input autocomplete="off"
                 type="checkbox"
                 [checked]="e.comprado"
                 [disabled]="l.cerrada"

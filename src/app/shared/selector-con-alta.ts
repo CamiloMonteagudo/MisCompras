@@ -43,7 +43,7 @@ const ANCHO_MAXIMO_LISTA = 360;
           <div class="alta">
             <span class="alta-titulo">{{ textoNueva() }}</span>
             <div class="alta-fila">
-              <input #nombre maxlength="40" placeholder="Nombre" [attr.aria-label]="textoNueva()"
+              <input autocomplete="off" #nombre maxlength="40" placeholder="Nombre" [attr.aria-label]="textoNueva()"
                      (keydown.enter)="$event.preventDefault(); aceptar(nombre.value)" />
               <!-- Como en la cabecera de las fichas: cancelar y, el más a la derecha, aceptar. -->
               <button type="button" class="btn boton-alta" title="Cancelar" aria-label="Cancelar"

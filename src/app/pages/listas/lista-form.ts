@@ -25,7 +25,7 @@ const nombrePropuesto = (): string =>
       [cambios]="form.dirty"
       (cerrar)="cerrar.emit()"
     >
-      <form [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <form autocomplete="off" [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="modal-contenido">
           @if (modo() === 'editar' && lista(); as l) {
             <!-- Acciones de la lista (en la cabecera de la página solo queda el lápiz). -->
@@ -52,21 +52,21 @@ const nombrePropuesto = (): string =>
           }
           <label class="campo">
             <span>Nombre</span>
-            <input formControlName="nombre" maxlength="60" autofocus />
+            <input autocomplete="off" formControlName="nombre" maxlength="60" autofocus />
             @if (enviado() && form.controls.nombre.invalid) {
               <small class="error">El nombre es obligatorio.</small>
             }
           </label>
           <label class="campo">
             <span>Fecha prevista</span>
-            <input type="date" formControlName="fecha" />
+            <input autocomplete="off" type="date" formControlName="fecha" />
             @if (enviado() && form.controls.fecha.invalid) {
               <small class="error">Indica la fecha.</small>
             }
           </label>
           <label class="campo">
             <span>Notas <em>(opcional)</em></span>
-            <textarea formControlName="notas" rows="2" maxlength="500"></textarea>
+            <textarea autocomplete="off" formControlName="notas" rows="2" maxlength="500"></textarea>
           </label>
         </div>
       </form>

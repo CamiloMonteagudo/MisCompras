@@ -16,11 +16,11 @@ import { Modal, idFormulario } from '../../shared/modal';
       [cambios]="form.dirty"
       (cerrar)="cerrar.emit()"
     >
-      <form [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <form autocomplete="off" [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="modal-contenido">
           <label class="campo">
             <span>Nombre</span>
-            <input formControlName="nombre" maxlength="60" autofocus placeholder="Ej.: Mercadona, Frutería Paco, Amazon" />
+            <input autocomplete="off" formControlName="nombre" maxlength="60" autofocus placeholder="Ej.: Mercadona, Frutería Paco, Amazon" />
             @if (enviado() && form.controls.nombre.invalid) {
               <small class="error">El nombre es obligatorio.</small>
             } @else if (duplicado()) {
@@ -29,11 +29,11 @@ import { Modal, idFormulario } from '../../shared/modal';
           </label>
           <label class="campo">
             <span>Dirección <em>(opcional)</em></span>
-            <input formControlName="direccion" maxlength="120" placeholder="Calle, barrio o web" />
+            <input autocomplete="off" formControlName="direccion" maxlength="120" placeholder="Calle, barrio o web" />
           </label>
           <label class="campo">
             <span>Notas <em>(opcional)</em></span>
-            <textarea formControlName="notas" rows="2" maxlength="500" placeholder="Horario, día de mercado…"></textarea>
+            <textarea autocomplete="off" formControlName="notas" rows="2" maxlength="500" placeholder="Horario, día de mercado…"></textarea>
           </label>
         </div>
       </form>

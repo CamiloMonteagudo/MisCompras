@@ -66,7 +66,7 @@ type Fila =
           <div class="alta">
             <span class="alta-titulo">{{ alta.titulo }}</span>
             <div class="alta-fila">
-              <input #nombre maxlength="40" placeholder="Nombre" [attr.aria-label]="alta.titulo"
+              <input autocomplete="off" #nombre maxlength="40" placeholder="Nombre" [attr.aria-label]="alta.titulo"
                      (keydown.enter)="$event.preventDefault(); aceptar(nombre.value)" />
               <button type="button" class="btn boton-alta" title="Cancelar" aria-label="Cancelar"
                       (click)="cancelarAlta()">✕</button>

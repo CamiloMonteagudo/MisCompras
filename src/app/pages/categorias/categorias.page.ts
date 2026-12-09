@@ -32,8 +32,8 @@ interface Renombrando {
       </div>
     </header>
 
-    <form class="alta-categoria" (ngSubmit)="crearCategoria()">
-      <input name="nueva" [(ngModel)]="nueva" maxlength="40" placeholder="Nombre de la nueva categoría" aria-label="Nueva categoría" />
+    <form autocomplete="off" class="alta-categoria" (ngSubmit)="crearCategoria()">
+      <input autocomplete="off" name="nueva" [(ngModel)]="nueva" maxlength="40" placeholder="Nombre de la nueva categoría" aria-label="Nueva categoría" />
       <button type="submit" class="btn btn-primario"><app-icono nombre="nuevo" /> Crear categoría</button>
     </form>
     @if (error()) {
@@ -60,8 +60,8 @@ interface Renombrando {
               <button type="button" class="ficha-quitar" [title]="'Borrar «' + s.nombre + '»'" (click)="borrarSubcategoria(c, s)">✕</button>
             </span>
           }
-          <form class="alta-subcategoria" (ngSubmit)="crearSubcategoria(c, sub)">
-            <input #sub maxlength="40" placeholder="+ Subcategoría" [attr.aria-label]="'Nueva subcategoría de ' + c.nombre" />
+          <form autocomplete="off" class="alta-subcategoria" (ngSubmit)="crearSubcategoria(c, sub)">
+            <input autocomplete="off" #sub maxlength="40" placeholder="+ Subcategoría" [attr.aria-label]="'Nueva subcategoría de ' + c.nombre" />
           </form>
         </div>
       </section>
@@ -80,11 +80,11 @@ interface Renombrando {
         [cambios]="r.nombre.trim() !== (r.subcategoria ?? r.categoria).nombre"
         (cerrar)="renombrando.set(null)"
       >
-        <form [id]="idFormulario" (ngSubmit)="guardarNombre(r)">
+        <form autocomplete="off" [id]="idFormulario" (ngSubmit)="guardarNombre(r)">
           <div class="modal-contenido">
             <label class="campo">
               <span>Nombre</span>
-              <input name="nombre" [(ngModel)]="r.nombre" maxlength="40" autofocus />
+              <input autocomplete="off" name="nombre" [(ngModel)]="r.nombre" maxlength="40" autofocus />
               @if (errorNombre()) {
                 <small class="error">{{ errorNombre() }}</small>
               }

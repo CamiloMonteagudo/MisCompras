@@ -57,7 +57,7 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
       [cambios]="form.dirty"
       (cerrar)="cerrar.emit()"
     >
-      <form [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <form autocomplete="off" [id]="idFormulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         <div class="modal-contenido">
           <div class="acciones-producto">
             <button type="button" class="menu-opcion" (click)="editar.emit()">
@@ -92,7 +92,7 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
               >
                 <app-icono nombre="menos" />
               </button>
-              <input
+              <input autocomplete="off"
                 type="number"
                 [min]="minimo()"
                 step="1"
@@ -129,9 +129,9 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
             </header>
             <div class="descuentos">
               <div class="descuento">
-                <input type="checkbox" formControlName="dtoPorcentajeActivo" aria-label="Aplicar descuento del porcentaje" />
+                <input autocomplete="off" type="checkbox" formControlName="dtoPorcentajeActivo" aria-label="Aplicar descuento del porcentaje" />
                 <span>Descuento del</span>
-                <input
+                <input autocomplete="off"
                   type="number"
                   min="0"
                   max="100"
@@ -144,9 +144,9 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
                 <span>%</span>
               </div>
               <div class="descuento">
-                <input type="checkbox" formControlName="dtoSegundaActivo" aria-label="Aplicar descuento de la segunda unidad" />
+                <input autocomplete="off" type="checkbox" formControlName="dtoSegundaActivo" aria-label="Aplicar descuento de la segunda unidad" />
                 <span>Segunda unidad al</span>
-                <input
+                <input autocomplete="off"
                   type="number"
                   min="0"
                   max="100"
@@ -159,9 +159,9 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
                 <span>%</span>
               </div>
               <div class="descuento">
-                <input type="checkbox" formControlName="loteActivo" aria-label="Aplicar descuento por lote" />
+                <input autocomplete="off" type="checkbox" formControlName="loteActivo" aria-label="Aplicar descuento por lote" />
                 <span>Precio de</span>
-                <input
+                <input autocomplete="off"
                   type="number"
                   min="1"
                   step="1"
@@ -171,7 +171,7 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
                   aria-label="Productos que pagas"
                 />
                 <span>por</span>
-                <input
+                <input autocomplete="off"
                   type="number"
                   min="2"
                   step="1"

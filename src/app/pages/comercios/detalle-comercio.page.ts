@@ -69,7 +69,7 @@ import { ComercioForm } from './comercio-form';
           <div class="barra-filtros">
             <label class="buscador">
               <app-icono nombre="buscar" />
-              <input
+              <input autocomplete="off"
                 type="search"
                 placeholder="Buscar en {{ c.nombre }}"
                 aria-label="Buscar producto"
