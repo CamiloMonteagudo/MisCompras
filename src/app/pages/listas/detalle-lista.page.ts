@@ -28,6 +28,9 @@ import { ElegirProductos } from './elegir-productos';
 import { DatosElemento, ElementoForm } from './elemento-form';
 import { ListaForm } from './lista-form';
 
+/** Lo que hay que mantener pulsado un producto (ms) para pasar al modo marcar. */
+const PULSACION_MARCAR = 500;
+
 /** Una lista de la compra: sus productos (con su comercio), para prepararla y hacerla. */
 @Component({
   selector: 'app-detalle-lista-page',
@@ -47,6 +50,7 @@ import { ListaForm } from './lista-form';
     ProductoForm,
   ],
   templateUrl: './detalle-lista.page.html',
+  host: { '(document:keydown.escape)': 'salirMarcar()' },
 })
 export class DetalleListaPage {
   /** Id de la lista (parámetro de la ruta). */
@@ -80,17 +84,35 @@ export class DetalleListaPage {
     return c ? this.elementos().filter((e) => e.producto.comercioId === c) : this.elementos();
   });
   /**
-   * Totales de lo que se ve (céntimos): estimado (todo), compra (lo del carrito), ahorro (descuentos de lo
-   * del carrito) y lo del carrito que falta por pagar.
+   * Totales de lo que se ve (céntimos), con los descuentos aplicados:
+   * - Sin productos seleccionados por pagar: de toda la lista (también lo ya comprado). Estimado y ahorro,
+   *   todos; compra, los comprados.
+   * - Con alguno seleccionado (se ve el botón de comprados): sin lo ya comprado. Estimado, los pendientes;
+   *   compra y ahorro, solo los seleccionados.
+   * `porPagar`: los seleccionados sin pagar.
    */
   protected readonly totales = computed(() => {
-    const t = { estimado: 0, compra: 0, ahorro: 0, porPagar: [] as string[] };
-    for (const e of this.delComercio()) {
+    const elementos = this.delComercio();
+    // Modo marcar: solo los marcados (estimado y ahorro, todos ellos; compra, los del carrito o comprados).
+    if (this.modoMarcar()) {
+      const m = this.marcados();
+      const t = { estimado: 0, compra: 0, ahorro: 0, porPagar: [] as string[] };
+      for (const e of elementos) {
+        if (!m.has(e.id)) continue;
+        t.estimado += e.subtotal;
+        t.ahorro += e.sinDescuento - e.subtotal;
+        if (e.comprado) t.compra += e.subtotal;
+      }
+      return t;
+    }
+    const porPagar = elementos.filter((e) => e.comprado && !e.pagado).map((e) => e.id);
+    const cuentan = porPagar.length ? elementos.filter((e) => !e.pagado) : elementos;
+    const t = { estimado: 0, compra: 0, ahorro: 0, porPagar };
+    for (const e of cuentan) {
       t.estimado += e.subtotal;
-      if (!e.comprado) continue;
-      t.compra += e.subtotal;
-      t.ahorro += e.sinDescuento - e.subtotal;
-      if (!e.pagado) t.porPagar.push(e.id);
+      // Sin seleccionados, el ahorro es el de toda la lista; con alguno, solo el de los seleccionados.
+      if (!porPagar.length || e.comprado) t.ahorro += e.sinDescuento - e.subtotal;
+      if (e.comprado) t.compra += e.subtotal;
     }
     return t;
   });
@@ -158,6 +180,78 @@ export class DetalleListaPage {
     const id = this.abierto();
     return this.elementos().find((e) => e.id === id) ?? null;
   });
+
+  // --- Modo marcar: varios productos para ver sus totales ----------------------------------------
+
+  /**
+   * Modo marcar (se entra manteniendo pulsado un producto): las casillas se cambian por las de marcar y los
+   * totales son los de los marcados. Se sale pulsando un producto, al tocar los filtros o con Esc.
+   */
+  protected readonly modoMarcar = signal(false);
+  protected readonly marcados = signal<ReadonlySet<string>>(new Set());
+  /** Pulsación en curso sobre una fila (para la pulsación prolongada). */
+  private pulsacion: { temporizador: ReturnType<typeof setTimeout>; x: number; y: number } | null = null;
+  /** Tras entrar en el modo con una pulsación prolongada, el clic que la sigue no cuenta. */
+  private ignorarClic = false;
+
+  protected entrarMarcar(): void {
+    this.cerrarConfirmacionPago();
+    this.marcados.set(new Set());
+    this.modoMarcar.set(true);
+  }
+
+  protected salirMarcar(): void {
+    if (!this.modoMarcar()) return;
+    this.modoMarcar.set(false);
+    this.marcados.set(new Set());
+  }
+
+  protected alternarMarcado(e: ElementoDetallado): void {
+    const s = new Set(this.marcados());
+    if (!s.delete(e.id)) s.add(e.id);
+    this.marcados.set(s);
+  }
+
+  protected iniciarPulsacion(ev: PointerEvent): void {
+    this.ignorarClic = false;
+    this.cancelarPulsacion();
+    if (this.modoMarcar() || ev.button !== 0) return;
+    // En el importe la pulsación prolongada muestra su tooltip; en la casilla, nada.
+    if ((ev.target as Element).closest('.con-tooltip, .casilla-elemento')) return;
+    const temporizador = setTimeout(() => {
+      this.pulsacion = null;
+      this.ignorarClic = true;
+      this.entrarMarcar();
+      navigator.vibrate?.(30);
+    }, PULSACION_MARCAR);
+    this.pulsacion = { temporizador, x: ev.clientX, y: ev.clientY };
+  }
+
+  /** Si el dedo (o el ratón) se mueve, es un desplazamiento: no cuenta como pulsación prolongada. */
+  protected moverPulsacion(ev: PointerEvent): void {
+    const p = this.pulsacion;
+    if (p && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > 10) this.cancelarPulsacion();
+  }
+
+  protected cancelarPulsacion(): void {
+    if (this.pulsacion) clearTimeout(this.pulsacion.temporizador);
+    this.pulsacion = null;
+  }
+
+  /** Sin el menú del navegador mientras se mantiene pulsado (o en el modo marcar). */
+  protected alMenuContextual(ev: Event): void {
+    if (this.pulsacion || this.ignorarClic || this.modoMarcar()) ev.preventDefault();
+  }
+
+  /** Pulsar una fila: abre su ventana o, en el modo marcar, sale de él. */
+  protected pulsarFila(e: ElementoDetallado): void {
+    if (this.ignorarClic) {
+      this.ignorarClic = false;
+      return;
+    }
+    if (this.modoMarcar()) return this.salirMarcar();
+    this.abrir(e);
+  }
 
   protected abrir(e: ElementoDetallado): void {
     if (this.lista()?.cerrada) return;

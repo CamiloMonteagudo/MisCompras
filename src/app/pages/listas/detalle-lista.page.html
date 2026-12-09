@@ -31,14 +31,15 @@
   </header>
 
   <!-- Filtros: el comercio y «Elegir productos»; debajo, el buscador para añadir. -->
-  <div class="alta-elemento">
+  <!-- Tocar cualquier filtro sale del modo marcar. -->
+  <div class="alta-elemento" (focusin)="salirMarcar()" (pointerdown)="salirMarcar()">
     <div class="fila-filtros-lista">
       <app-selector
         class="filtro-comercio"
         etiqueta="Comercio"
         [opciones]="opcionesComercio()"
         [ngModel]="comercio()"
-        (ngModelChange)="comercio.set($event ?? '')"
+        (ngModelChange)="comercio.set($event ?? ''); salirMarcar()"
       />
       @if (!l.cerrada) {
         <button type="button" class="btn" (click)="eligiendo.set(true)">Elegir productos</button>
@@ -55,21 +56,29 @@
   </div>
 
   @if (totales(); as r) {
-    <!-- Estimado (todo), Compra (lo del carrito), Ahorro (sus descuentos) y el botón de pagar el carrito. -->
-    <div class="totales">
-      <div class="dato" title="Suma de los precios de todos los productos de la lista">
+    <!--
+      Estimado, Compra y Ahorro. Sin seleccionados por pagar, de toda la lista (Compra: lo comprado);
+      con alguno, sin lo ya comprado (Compra y Ahorro: los seleccionados) y el botón de comprados.
+    -->
+    <div class="totales" [class.marcando]="modoMarcar()">
+      <div class="dato" [title]="r.porPagar.length ? 'Suma de los precios de los productos de la lista sin comprar' : 'Suma de los precios de todos los productos de la lista'">
         <span class="dato-etiqueta">Estimado</span>
         <span class="dato-valor importe">{{ r.estimado | euros }}</span>
       </div>
-      <div class="dato" title="Suma de los precios de los productos seleccionados para comprar">
+      <div class="dato" [title]="r.porPagar.length ? 'Suma de los precios de los productos seleccionados para comprar' : 'Suma de los precios de los productos comprados'">
         <span class="dato-etiqueta">Compra</span>
         <span class="dato-valor importe importe-compra">{{ r.compra | euros }}</span>
       </div>
-      <div class="dato" title="Suma de los descuentos de los productos seleccionados para comprar">
+      <div class="dato" [title]="r.porPagar.length ? 'Suma de los descuentos de los productos seleccionados para comprar' : 'Suma de los descuentos de todos los productos de la lista'">
         <span class="dato-etiqueta">Ahorro</span>
         <span class="dato-valor importe importe-ahorro">{{ r.ahorro | euros }}</span>
       </div>
       <!-- Solo si hay productos seleccionados sin pagar. -->
+      @if (modoMarcar()) {
+        <span class="info-marcados" title="Pulsa un producto o un filtro para salir">
+          {{ marcados().size }} marcado(s)
+        </span>
+      }
       @if (!l.cerrada && r.porPagar.length) {
         <button
           #botonPagar
@@ -111,16 +120,38 @@
           [class.comprado]="e.comprado"
           [class.pagado]="e.pagado"
           [class.seleccionado]="e.id === seleccionado()"
+          [class.marcado]="modoMarcar() && marcados().has(e.id)"
           [attr.data-id]="e.id"
           [class.con-menu]="!l.cerrada"
           [attr.role]="l.cerrada ? null : 'button'"
           [attr.tabindex]="l.cerrada ? null : 0"
           [attr.aria-label]="l.cerrada ? null : 'Cantidad y descuentos de ' + e.producto.nombre"
-          (click)="abrir(e)"
-          (keydown.enter)="abrir(e)"
-          (keydown.space)="$event.preventDefault(); abrir(e)"
+          (click)="pulsarFila(e)"
+          (keydown.enter)="pulsarFila(e)"
+          (keydown.space)="$event.preventDefault(); pulsarFila(e)"
+          (pointerdown)="iniciarPulsacion($event)"
+          (pointermove)="moverPulsacion($event)"
+          (pointerup)="cancelarPulsacion()"
+          (pointercancel)="cancelarPulsacion()"
+          (pointerleave)="cancelarPulsacion()"
+          (contextmenu)="alMenuContextual($event)"
         >
-          @if (e.pagado) {
+          @if (modoMarcar()) {
+            <!-- Modo marcar: casilla redonda azul (distinta de la de comprar) para sumar el producto a los totales. -->
+            <label
+              class="casilla-elemento casilla-marcar"
+              [title]="marcados().has(e.id) ? 'Desmarcar' : 'Marcar para ver sus totales'"
+              (click)="$event.stopPropagation()"
+              (keydown)="$event.stopPropagation()"
+            >
+              <input
+                type="checkbox"
+                [checked]="marcados().has(e.id)"
+                [attr.aria-label]="'Marcado: ' + e.producto.nombre"
+                (change)="alternarMarcado(e)"
+              />
+            </label>
+          } @else if (e.pagado) {
             <!-- Ya pagado: sin casilla (no se puede desmarcar). -->
             <span class="casilla-elemento icono-pagado" title="Comprado (pagado)" role="img" [attr.aria-label]="'Comprado: ' + e.producto.nombre">
               <app-icono nombre="pagado" />

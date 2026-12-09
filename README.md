@@ -250,14 +250,23 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   - Los descuentos que tenían los productos en versiones anteriores se pasan, al cargar los datos, a ese
     producto en las listas pendientes cuya fecha estaba dentro de su periodo; en las listas hechas no.
   - Justo encima de los productos (bajo el buscador), los totales de lo que se ve (con el filtro de comercio,
-    solo los de ese comercio): **Estimado** (todos los
-    productos de la lista), **Compra** (los seleccionados para comprar) y **Ahorro** (los descuentos de los
-    seleccionados), con la compra en verde y el ahorro en rojo. A la derecha, solo si hay seleccionados sin
+    solo los de ese comercio), con los descuentos aplicados:
+    **Estimado**, **Compra** (en verde) y **Ahorro** (en rojo). Mientras no haya ningún producto seleccionado
+    para comprar, son de toda la lista: Estimado y Ahorro, todos los productos (también los ya comprados); Compra,
+    los ya comprados. Al seleccionar alguno, los ya comprados dejan de contar: Estimado, los que
+    quedan por comprar; Compra y Ahorro, solo los seleccionados. A la derecha, solo si hay seleccionados sin
     pagar, el botón de **comprados** (bolsa con ✓ y su número): pide confirmación en un recuadro flotante bajo el botón (sin abrir otra ventana; se
     cierra con «Cancelar», Esc, pulsando fuera o al desplazar) y «Comprados» marca como pagados los seleccionados. Al pagarse, cada uno guarda el precio que
     tiene el producto en ese momento (cambiar después el precio del producto no le afecta), su casilla
     cambia por el icono de comprado y ya no se puede desmarcar, quitar de la lista ni cambiar su cantidad o
     descuentos. Un producto pagado se puede volver a añadir a la lista (va en otra fila).
+  - **Modo marcar** (para ver los totales de varios productos): se entra manteniendo pulsado un producto
+    (en el importe, en cambio, sale su tooltip). Las casillas de comprar y los iconos de comprado se cambian
+    por casillas redondas azules de marcar, el botón de comprados se oculta, a la derecha de los totales sale
+    «N marcado(s)» y los totales empiezan en 0: Estimado y Ahorro suman los marcados; Compra, los marcados
+    que están en el carrito o ya comprados. Se van actualizando al marcar y desmarcar. Se sale pulsando un
+    producto (sin abrir su ventana), tocando cualquier filtro (comercio, «Elegir productos» o el buscador)
+    o con Esc.
   - La cabecera solo tiene el nombre (con la insignia «Hecha» y las notas, si las hay) y, arriba a la
     derecha, el lápiz, que abre la ventana de la lista: arriba sus acciones y debajo el nombre, la fecha
     prevista y las notas. Acciones: **Marcar la lista como hecha** la cierra (queda en el historial, de solo
