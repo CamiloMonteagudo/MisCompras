@@ -31,6 +31,7 @@ import {
   ElementoLista,
   ListaCompra,
   Lote,
+  MedidasProducto,
   Producto,
   Subcategoria,
 } from './modelos';
@@ -44,6 +45,8 @@ export interface ElementoDetallado extends ElementoLista {
   pagado: boolean;
   /** Precio de un producto en esta compra (céntimos): el pagado o, si no, el actual del producto. */
   precio: number;
+  /** Medidas del producto en esta compra: las de cuando se pagó o, si no, las actuales. */
+  medidas: MedidasProducto;
   /** Importe de las unidades a comprar, con los descuentos de la compra (céntimos). */
   subtotal: number;
   /** Lo mismo sin ningún descuento (céntimos). */
@@ -723,7 +726,7 @@ export class DatosStore {
     const origen = this.lista(id)!;
     return this.crearLista(
       datos,
-      origen.elementos.map((e) => ({ ...e, id: nuevoId(), comprado: false, precioPagado: null })),
+      origen.elementos.map((e) => ({ ...e, id: nuevoId(), comprado: false, precioPagado: null, medidasPagadas: null })),
     );
   }
 
@@ -744,7 +747,7 @@ export class DatosStore {
         ...l,
         elementos: existente
           ? l.elementos.map((e) => (e === existente ? { ...e, unidades: e.unidades + unidades } : e))
-          : [...l.elementos, { id, productoId, unidades, lote: null, descuentos: null, comprado: false, precioPagado: null }],
+          : [...l.elementos, { id, productoId, unidades, lote: null, descuentos: null, comprado: false, precioPagado: null, medidasPagadas: null }],
       };
     });
     return id;
@@ -785,7 +788,8 @@ export class DatosStore {
         const p = this.producto(e.productoId);
         if (!ids.has(e.id) || !e.comprado || e.precioPagado != null || !p) return e;
         n++;
-        return { ...e, precioPagado: p.precio };
+        const { cantidad, peso, unidadPeso, volumen, unidadVolumen } = p;
+        return { ...e, precioPagado: p.precio, medidasPagadas: { cantidad, peso, unidadPeso, volumen, unidadVolumen } };
       }),
     }));
     return n;
@@ -806,9 +810,11 @@ export class DatosStore {
       if (!producto) return [];
       const pagado = e.precioPagado != null;
       const precio = e.precioPagado ?? producto.precio;
+      const { cantidad, peso, unidadPeso, volumen, unidadVolumen } = producto;
+      const medidas = e.medidasPagadas ?? { cantidad, peso, unidadPeso, volumen, unidadVolumen };
       const { importe, sinDescuento } = importeCompra({ precio }, e.unidades, e.lote, e.descuentos);
       return [
-        { ...e, producto, comercio: this.comercio(producto.comercioId), pagado, precio, subtotal: importe, sinDescuento },
+        { ...e, producto, comercio: this.comercio(producto.comercioId), pagado, precio, medidas, subtotal: importe, sinDescuento },
       ];
     });
   }

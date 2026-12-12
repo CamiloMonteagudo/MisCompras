@@ -382,11 +382,20 @@ a.fila:hover {
 
   .fila-producto,
   .fila-producto.sin-comercio {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    // Sin botones: se toca la fila para ver sus acciones.
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'nombre precio acciones'
-      'comercio caducidad acciones';
+      'nombre precio'
+      'comercio caducidad';
     column-gap: 8px;
+    padding-right: 16px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    // La del menú o la confirmación abiertos.
+    &.activa {
+      background: var(--primario-suave);
+    }
 
     .celda-nombre {
       grid-area: nombre;
@@ -408,9 +417,7 @@ a.fila:hover {
     }
 
     .celda-acciones {
-      grid-area: acciones;
-      align-self: center;
-      margin: 0;
+      display: none;
     }
   }
 
@@ -1195,14 +1202,21 @@ a.fila:hover {
   }
 }
 
-// En escritorio, los botones sueltos de cada fila; en el móvil, un único menú de tres puntos.
-.acciones-escritorio {
-  display: flex;
+// Menú de acciones de una fila, flotando en la capa superior (popover) junto al punto tocado.
+.menu-acciones.menu-flotante {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  color: var(--texto);
+
+  // Su «display: grid» no debe mostrarlo cerrado.
+  &:not(:popover-open) {
+    display: none;
+  }
 }
 
-.acciones-movil {
-  display: none;
-  position: relative;
+.acciones-escritorio {
+  display: flex;
 }
 
 @media (max-width: 699px) {
@@ -1322,10 +1336,6 @@ a.fila:hover {
 
   .acciones-escritorio {
     display: none;
-  }
-
-  .acciones-movil {
-    display: block;
   }
 
   .celda-acciones .btn-icono {

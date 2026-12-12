@@ -64,10 +64,10 @@ export interface Producto {
   /** Precio en céntimos (obligatorio) del producto (un paquete), sin descuentos. */
   precio: number;
   /**
-   * Cómo se definió el precio: precio por unidad × unidades, por peso × peso o por volumen × volumen.
-   * La medida de ese método es obligatoria; las otras son opcionales.
+   * Cómo se definió el precio: precio por unidad × unidades, por peso × peso o por volumen × volumen
+   * (las dos cifras de ese método son obligatorias), o null si el precio se escribió directamente.
    */
-  metodoPrecio: MetodoPrecio;
+  metodoPrecio: MetodoPrecio | null;
   /** Peso neto (null si no aplica), en `unidadPeso`. */
   peso: number | null;
   unidadPeso: UnidadPeso;
@@ -105,7 +105,15 @@ export interface ElementoLista {
    * producto; desde entonces no se puede quitar de la lista, desmarcar ni cambiar su cantidad o descuentos.
    */
   precioPagado: number | null;
+  /**
+   * Medidas del producto (unidades, peso y volumen) cuando se pagó, para seguir la evolución de los precios
+   * aunque luego cambie la ficha. null si aún no se ha pagado (o si se pagó antes de guardarlas).
+   */
+  medidasPagadas: MedidasProducto | null;
 }
+
+/** Medidas de un producto: unidades que trae, peso y volumen (con sus unidades). */
+export type MedidasProducto = Pick<Producto, 'cantidad' | 'peso' | 'unidadPeso' | 'volumen' | 'unidadVolumen'>;
 
 export interface ListaCompra {
   id: string;

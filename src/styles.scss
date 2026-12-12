@@ -1123,6 +1123,24 @@ input.sin-flechas {
   }
 }
 
+/* «¿Borrar «…»?» de un producto, bajo la fila o el botón de borrar. */
+.confirmar-borrar {
+  width: 280px;
+
+  p {
+    overflow-wrap: anywhere;
+  }
+
+  p:has(+ .ayuda) {
+    margin-bottom: 4px;
+  }
+
+  .ayuda {
+    display: block;
+    margin-bottom: 10px;
+  }
+}
+
 .confirmar-descartar-botones {
   display: flex;
   justify-content: flex-end;

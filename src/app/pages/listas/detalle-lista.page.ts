@@ -128,7 +128,7 @@ export class DetalleListaPage {
    * los descuentos (los del producto y el lote).
    */
   protected tooltipPrecios(e: ElementoDetallado): string {
-    const r = preciosReferencia({ ...e.producto, precio: e.subtotal / e.unidades });
+    const r = preciosReferencia({ ...e.medidas, precio: this.precioFinal(e) });
     return [
       r.unidad != null ? `${formatearEuros(r.unidad)} por unidad` : '',
       r.kilo != null ? `${formatearEuros(r.kilo)} por kilo` : '',
@@ -138,9 +138,14 @@ export class DetalleListaPage {
       .join('\n');
   }
 
-  /** Medidas con su precio de referencia («300 Gr 12,34 €/Kg»). */
+  /** Precio final de un producto en esta compra (céntimos): el importe con descuentos entre las unidades. */
+  private precioFinal(e: ElementoDetallado): number {
+    return e.unidades ? e.subtotal / e.unidades : e.precio;
+  }
+
+  /** Medidas con su precio de referencia, con los descuentos de la compra («300 Gr 12,34 €/Kg»). */
   protected medidasDe(e: ElementoDetallado) {
-    return medidasConPrecio({ ...e.producto, precio: e.precio });
+    return medidasConPrecio({ ...e.medidas, precio: this.precioFinal(e) });
   }
 
   /** Etiquetas de los descuentos de la compra («3 por 2», «−20 %», «2ª al 50 %»). */

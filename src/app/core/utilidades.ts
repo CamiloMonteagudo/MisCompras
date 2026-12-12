@@ -11,6 +11,7 @@ import {
   Producto,
   UNIDADES_PESO,
   UNIDADES_VOLUMEN,
+  MedidasProducto,
 } from './modelos';
 
 export const nuevoId = (): string => crypto.randomUUID();
@@ -202,6 +203,22 @@ export function ordenarProductos<T extends Producto>(productos: readonly T[], or
 
 const esTexto = (v: unknown): v is string => typeof v === 'string';
 const esEntero = (v: unknown): v is number => Number.isInteger(v);
+
+/** Medidas guardadas al pagar un elemento (null si no hay o no son válidas). */
+function medidasValidas(v: unknown): MedidasProducto | null {
+  if (!v || typeof v !== 'object') return null;
+  const m = v as Record<string, unknown>;
+  const positivo = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : null);
+  return {
+    cantidad: positivo(m['cantidad']),
+    peso: positivo(m['peso']),
+    unidadPeso: UNIDADES_PESO.includes(m['unidadPeso'] as never) ? (m['unidadPeso'] as Producto['unidadPeso']) : 'kg',
+    volumen: positivo(m['volumen']),
+    unidadVolumen: UNIDADES_VOLUMEN.includes(m['unidadVolumen'] as never)
+      ? (m['unidadVolumen'] as Producto['unidadVolumen'])
+      : 'l',
+  };
+}
 const esNumero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const esFecha = (v: unknown): v is string => esTexto(v) && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const texto = (v: unknown): string => (esTexto(v) ? v : '');
@@ -297,8 +314,9 @@ export function validarDatos(valor: unknown): DatosCompras {
       unidadVolumen = 'ml';
       if (volumen != null) volumen = Math.round(volumen * 10 * 1000) / 1000;
     }
-    let metodoPrecio = p['metodoPrecio'] as MetodoPrecio;
-    if (!METODOS_PRECIO.includes(metodoPrecio)) {
+    let metodoPrecio = p['metodoPrecio'] as MetodoPrecio | null;
+    // null: precio escrito directamente (sin método).
+    if (metodoPrecio !== null && !METODOS_PRECIO.includes(metodoPrecio)) {
       // Datos de antes del método de precio: con «2ª unidad» o «N por…» la cantidad eran las unidades del
       // descuento y el precio, el de una; ahora la cantidad es la del paquete, que se desconoce (1).
       if ((p['descuentos'] as Record<string, unknown> | null)?.['lote'] || descuentos?.segunda != null) cantidad = 1;
@@ -337,6 +355,7 @@ export function validarDatos(valor: unknown): DatosCompras {
         unidades: esEntero(e['unidades']) && (e['unidades'] as number) >= 1 ? (e['unidades'] as number) : 1,
         comprado: e['comprado'] === true || esEntero(e['precioPagado']),
         precioPagado: esEntero(e['precioPagado']) && (e['precioPagado'] as number) >= 0 ? (e['precioPagado'] as number) : null,
+        medidasPagadas: esEntero(e['precioPagado']) ? medidasValidas(e['medidasPagadas']) : null,
       }))
       // Los descuentos fijan la cantidad mínima.
       .map((e) => ({ ...e, unidades: Math.max(e.unidades, minimoUnidades(e)) }));

@@ -22,8 +22,7 @@ import {
   normalizar,
   TEXTO_UNIDAD,
 } from '../../core/utilidades';
-import { EurosPipe } from '../../shared/formato.pipes';
-import { Icono, NombreIcono } from '../../shared/icono';
+import { Icono } from '../../shared/icono';
 import { Modal, idFormulario } from '../../shared/modal';
 import { SelectorConAlta } from '../../shared/selector-con-alta';
 import { SelectorCategoria } from '../../shared/selector-categoria';
@@ -45,11 +44,11 @@ const PARES: Record<MetodoPrecio, { tarifa: CampoPrecio; medida: CampoPrecio }> 
   volumen: { tarifa: 'precioVolumen', medida: 'volumen' },
 };
 
-/** Textos e icono de cada método («Precio por peso: el precio por kilo y el peso»). */
-const METODOS: Record<MetodoPrecio, { texto: string; datos: string; icono: NombreIcono }> = {
-  unidad: { texto: 'por unidad', datos: 'el precio por unidad y las unidades', icono: 'producto' },
-  peso: { texto: 'por peso', datos: 'el precio por peso y el peso', icono: 'peso' },
-  volumen: { texto: 'por volumen', datos: 'el precio por volumen y el volumen', icono: 'volumen' },
+/** Datos que definen el precio con cada método (para el error si faltan). */
+const DATOS_METODO: Record<MetodoPrecio, string> = {
+  unidad: 'las unidades y el precio por unidad',
+  peso: 'el peso y el precio por kilo',
+  volumen: 'el volumen y el precio por litro',
 };
 
 /** El elemento que sigue a `actual` en `lista` (tras el último, el primero). */
@@ -80,7 +79,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
  */
 @Component({
   selector: 'app-producto-form',
-  imports: [Modal, ReactiveFormsModule, EurosPipe, SelectorConAlta, SelectorCategoria, Icono],
+  imports: [Modal, ReactiveFormsModule, SelectorConAlta, SelectorCategoria, Icono],
   template: `
     <app-modal
       [titulo]="titulo()"
@@ -105,22 +104,23 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
           </label>
 
           <div class="fila-campos" [class.una-columna]="!producto() && !elegirComercio()">
-            <div class="campo">
+            <label class="campo">
               <span>Precio</span>
-              <!-- Precio del producto: lo define el método activo (el icono cambia de método). -->
-              <div class="etiqueta-precio" [class.invalido]="enviado() && form.controls.precio.invalid">
-                <strong>{{ precioActual() != null ? (precioActual()! | euros) : '—' }}</strong>
-                <button
-                  type="button"
-                  class="boton-metodo"
-                  [title]="'Precio ' + metodoActual().texto + '. Pulsa para definirlo ' + siguienteMetodo().texto + '.'"
-                  [attr.aria-label]="'Cambiar el método del precio (ahora ' + metodoActual().texto + ')'"
-                  (click)="cambiarMetodo()"
-                >
-                  <app-icono [nombre]="metodoActual().icono" />
-                </button>
-              </div>
-            </div>
+              <!-- Se escribe directamente o lo calcula el par con la etiqueta marcada. -->
+              <span class="medida campo-precio" [class.invalido]="enviado() && form.controls.precio.invalid">
+                <input
+                  autocomplete="off"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputmode="decimal"
+                  class="sin-flechas"
+                  formControlName="precio"
+                  name="precio"
+                />
+                <span class="sufijo">€</span>
+              </span>
+            </label>
             @if (producto() || elegirComercio()) {
               <div class="campo">
                 <span>Comercio</span>
@@ -143,7 +143,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
             }
           </div>
 
-          <!-- Las tres formas de definir el precio; la activa (borde verde) es la que lo fija. -->
+          <!-- Medidas y precios por unidad de medida; el par con la etiqueta marcada (borde verde) fija el precio. -->
           <div class="lineas-precio">
             @for (l of lineas(); track l.metodo) {
               <div class="linea-precio" [class.activa]="l.metodo === metodo()">
@@ -185,6 +185,22 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
                     [attr.name]="l.tarifa"
                   />
                 </label>
+                <!-- Marcada: este par define el precio (medida × precio por unidad de medida). -->
+                <button
+                  type="button"
+                  class="boton-definir"
+                  [class.marcado]="l.metodo === metodo()"
+                  [attr.aria-pressed]="l.metodo === metodo()"
+                  [title]="
+                    l.metodo === metodo()
+                      ? 'El precio sale de ' + l.textoMedida + ' × ' + l.textoTarifa + '. Pulsa para escribirlo a mano.'
+                      : 'Calcular el precio con ' + l.textoMedida + ' × ' + l.textoTarifa
+                  "
+                  [attr.aria-label]="'Definir el precio con ' + l.textoMedida + ' y ' + l.textoTarifa"
+                  (click)="alternarMetodo(l.metodo)"
+                >
+                  <app-icono nombre="etiqueta" />
+                </button>
               </div>
             }
           </div>
@@ -216,49 +232,63 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
       margin: -8px 0 14px;
     }
 
-    // Verde del precio: fondo de la etiqueta y borde de la línea que lo define.
+    // Verde del par que define el precio (borde) y de su etiqueta.
     :host {
       --verde-precio: #dcf2e6;
       --verde-precio-borde: #8ccfab;
     }
 
-    .etiqueta-precio {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 36px;
-      padding: 0 4px 0 12px;
-      border-radius: 6px;
-      background: var(--verde-precio);
-
-      strong {
-        flex: 1;
+    // El precio, con «€» detrás.
+    .medida.campo-precio {
+      input {
         font-size: 16px;
+        font-weight: 600;
         font-variant-numeric: tabular-nums;
       }
 
+      .sufijo {
+        padding: 0 10px 0 2px;
+        font-weight: 600;
+        color: var(--primario-oscuro);
+      }
+
       &.invalido {
-        box-shadow: inset 0 0 0 1px var(--negativo);
+        border-color: var(--negativo);
       }
     }
 
-    .boton-metodo,
     .boton-unidad {
       display: grid;
       place-items: center;
-      height: 30px;
       border: 0;
       border-radius: 6px;
       color: var(--primario-oscuro);
       cursor: pointer;
     }
 
-    .boton-metodo {
-      width: 32px;
-      background: none;
+    // Etiqueta al final de cada par: marcada, el par define el precio.
+    .boton-definir {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      margin-bottom: 8px;
+      padding: 0;
+      border: 1px solid #cfd5de;
+      border-radius: 6px;
+      background: #fff;
+      color: var(--texto-suave);
+      cursor: pointer;
 
       &:hover {
-        background: rgb(255 255 255 / 60%);
+        border-color: var(--verde-precio-borde);
+        color: var(--primario-oscuro);
+      }
+
+      &.marcado {
+        border: 2px solid var(--verde-precio-borde);
+        background: var(--verde-precio);
+        color: var(--primario-oscuro);
       }
 
       ::ng-deep svg {
@@ -273,7 +303,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
 
     .linea-precio {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
       align-items: end;
       column-gap: 12px;
 
@@ -285,7 +315,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
         font-size: 13px;
       }
 
-      // La línea activa: borde verde claro, como el fondo de la etiqueta del precio.
+      // El par que define el precio: borde verde claro.
       &.activa {
         .medida,
         .tarifa {
@@ -362,9 +392,10 @@ export class ProductoForm implements OnInit {
       comercioId: [null as string | null, Validators.required],
       categoriaId: [null as string | null],
       subcategoriaId: [null as string | null],
-      /** Precio del producto en euros: no se escribe, lo calcula el método activo. */
+      /** Precio del producto en euros: se escribe o lo calcula el par marcado. */
       precio: [null as number | null, [Validators.required, Validators.min(0.01)]],
-      metodo: ['unidad' as MetodoPrecio],
+      /** Par que define el precio (null: precio escrito directamente). */
+      metodo: [null as MetodoPrecio | null],
       precioUnidad: [null as number | null, positivoOpcional],
       cantidad: [1 as number | null, [Validators.min(1), Validators.pattern(/^\d+$/)]],
       precioPeso: [null as number | null, positivoOpcional],
@@ -378,26 +409,19 @@ export class ProductoForm implements OnInit {
 
   constructor() {
     const c = this.form.controls;
-    // Los seis datos del precio están enlazados: al escribir uno se recalculan los demás.
+    // El precio y los seis datos están enlazados: al escribir uno se recalculan los demás.
     for (const campo of CAMPOS_PRECIO) {
       c[campo].valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.recalcular(campo));
     }
+    c.precio.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.alEscribirPrecio());
   }
 
   private readonly valores = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
   });
 
-  /** Método activo: el que define el precio. */
-  protected readonly metodo = computed(() => (this.valores().metodo ?? 'unidad') as MetodoPrecio);
-  protected readonly metodoActual = computed(() => METODOS[this.metodo()]);
-  protected readonly siguienteMetodo = computed(() => METODOS[siguiente(METODOS_PRECIO, this.metodo())]);
-
-  /** Precio del producto en céntimos (null si el método activo aún no lo define). */
-  protected readonly precioActual = computed(() => {
-    const p = numero(this.valores().precio ?? null);
-    return p == null ? null : aCentimos(p);
-  });
+  /** Par que define el precio (null: escrito directamente). */
+  protected readonly metodo = computed(() => (this.valores().metodo ?? null) as MetodoPrecio | null);
 
   /** Las tres líneas, con los textos según la unidad elegida. */
   protected readonly lineas = computed(() => {
@@ -415,11 +439,14 @@ export class ProductoForm implements OnInit {
   protected readonly errorPrecio = computed(() => {
     this.valores();
     const c = this.form.controls;
-    const par = PARES[this.metodo()];
-    const m = METODOS[this.metodo()];
-    if (numero(c[par.tarifa].value) == null || numero(c[par.medida].value) == null) {
-      return `Indica ${m.datos} (definen el precio).`;
+    const metodo = this.metodo();
+    if (metodo) {
+      const par = PARES[metodo];
+      if (numero(c[par.tarifa].value) == null || numero(c[par.medida].value) == null) {
+        return 'Indica ' + DATOS_METODO[metodo] + ' (definen el precio), o desmarca su etiqueta.';
+      }
     }
+    if (numero(c.precio.value) == null) return 'Indica el precio.';
     if (c.precio.invalid) return 'El precio debe ser mayor que 0.';
     if (c.cantidad.invalid) return 'Las unidades deben ser un número entero, 1 o más.';
     if (CAMPOS_PRECIO.some((campo) => c[campo].invalid)) return 'Los precios y las medidas deben ser mayores que 0.';
@@ -429,14 +456,14 @@ export class ProductoForm implements OnInit {
   ngOnInit(): void {
     const p = this.producto();
     const d: Partial<DatosProducto> = p ?? this.inicial();
-    const metodo = d.metodoPrecio ?? 'unidad';
+    // Por defecto, ninguna etiqueta marcada: el precio es el que se escribe (y, si es nuevo, 1 unidad).
+    const metodo = null;
     // Sin emitir: los datos del precio ya son coherentes; las tarifas se calculan después.
     this.form.patchValue(
       {
         ...d,
         metodo,
-        // Por defecto, 1 unidad (si el precio es por unidad).
-        cantidad: d.cantidad ?? (metodo === 'unidad' ? 1 : null),
+        cantidad: d.cantidad === undefined ? 1 : d.cantidad,
         // Un precio 0 (productos de antes, sin precio) se deja vacío para que haya que definirlo.
         precio: d.precio ? aEuros(d.precio) : null,
       },
@@ -476,70 +503,111 @@ export class ProductoForm implements OnInit {
     return precio && tarifa ? redondearMedida(metodo, precio / (tarifa * this.factor(metodo))) : null;
   }
 
+  /** Valor de un campo del precio (null si está vacío). */
+  private valor(campo: CampoPrecio | 'precio'): number | null {
+    return numero(this.form.controls[campo].value);
+  }
+
+  /** Cambia un campo sin avisar (para no encadenar recálculos). */
+  private poner(campo: CampoPrecio | 'precio', x: number | null): void {
+    this.form.controls[campo].setValue(x, { emitEvent: false });
+  }
+
+  /** Método al que pertenece un campo. */
+  private metodoDe(campo: CampoPrecio): MetodoPrecio {
+    return METODOS_PRECIO.find((m) => PARES[m].tarifa === campo || PARES[m].medida === campo)!;
+  }
+
+  /** Precio que da el par del método (null si le falta alguna cifra). */
+  private precioDe(metodo: MetodoPrecio): number | null {
+    const t = this.valor(PARES[metodo].tarifa);
+    const m = this.valor(PARES[metodo].medida);
+    return t != null && m != null ? Math.round(t * m * this.factor(metodo) * 100) / 100 : null;
+  }
+
   /**
-   * Recalcula los datos del precio tras cambiar `origen`:
-   * - En el método activo, tarifa × medida da el precio.
-   * - En los otros, con el precio, escribir la tarifa da la medida y escribir la medida da la tarifa.
-   * - Si cambia el precio, en los otros se mantiene la medida y se recalcula la tarifa (o, si solo hay
-   *   tarifa, la medida).
+   * Con un precio nuevo, ajusta los pares (salvo `excepto`, el que lo ha calculado):
+   * - Unidades: con unidades se recalcula el precio por unidad; si no, con precio por unidad, las unidades.
+   * - Peso y volumen: con precio por kilo (o litro) se recalcula la medida; si no, con medida, el precio
+   *   por kilo (o litro).
+   * - Un par vacío no cambia.
    */
-  private recalcular(origen: CampoPrecio): void {
-    const c = this.form.controls;
-    const valor = (campo: CampoPrecio | 'precio') => numero(c[campo].value);
-    const poner = (campo: CampoPrecio | 'precio', x: number | null) =>
-      c[campo].setValue(x, { emitEvent: false });
-    const metodoActivo = (c.metodo.value ?? 'unidad') as MetodoPrecio;
-    const activo = PARES[metodoActivo];
-    const enActivo = origen === activo.tarifa || origen === activo.medida;
-    if (enActivo) {
-      const t = valor(activo.tarifa);
-      const m = valor(activo.medida);
-      poner(
-        'precio',
-        t != null && m != null ? Math.round(t * m * this.factor(metodoActivo) * 100) / 100 : null,
-      );
-    }
-    const precio = valor('precio');
+  private propagarPrecio(excepto: MetodoPrecio | null): void {
+    const precio = this.valor('precio');
+    if (!precio || precio <= 0) return;
     for (const metodo of METODOS_PRECIO) {
+      if (metodo === excepto) continue;
       const par = PARES[metodo];
-      if (par === activo) continue;
-      const t = valor(par.tarifa);
-      const m = valor(par.medida);
-      if (origen === par.tarifa) poner(par.medida, this.medidaDe(metodo, precio, t));
-      else if (origen === par.medida) poner(par.tarifa, this.tarifaDe(metodo, precio, m));
-      else if (enActivo) {
-        if (m != null) poner(par.tarifa, this.tarifaDe(metodo, precio, m));
-        else if (t != null) poner(par.medida, this.medidaDe(metodo, precio, t));
+      const t = this.valor(par.tarifa);
+      const m = this.valor(par.medida);
+      const primeroMedida = metodo === 'unidad';
+      if (primeroMedida ? m != null : t == null && m != null) {
+        this.poner(par.tarifa, this.tarifaDe(metodo, precio, m));
+      } else if (t != null) {
+        this.poner(par.medida, this.medidaDe(metodo, precio, t));
       }
     }
   }
 
-  /** El icono de la etiqueta del precio pasa al método siguiente (el precio no cambia). */
-  protected cambiarMetodo(): void {
-    const c = this.form.controls.metodo;
-    c.setValue(siguiente(METODOS_PRECIO, this.metodo()));
-    c.markAsDirty();
+  /** Precio escrito a mano: deja de definirlo el par marcado y se ajustan los pares. */
+  private alEscribirPrecio(): void {
+    if (this.form.controls.metodo.value) this.form.controls.metodo.setValue(null, { emitEvent: false });
+    this.propagarPrecio(null);
   }
 
   /**
-   * Cambia la unidad del peso o del volumen. La cifra de la medida se queda (ahora en la otra unidad) y
-   * el precio tampoco cambia: se recalcula el precio por kilo o por litro.
+   * Recalcula tras escribir en `origen`:
+   * - En el par marcado, medida × precio por unidad de medida da el precio, que se lleva a los otros pares.
+   * - En otro par, con precio, la medida da su precio por unidad de medida y al revés.
+   */
+  private recalcular(origen: CampoPrecio): void {
+    const metodo = this.metodoDe(origen);
+    if (metodo === this.form.controls.metodo.value) {
+      const precio = this.precioDe(metodo);
+      if (precio == null) return;
+      this.poner('precio', precio);
+      this.propagarPrecio(metodo);
+      return;
+    }
+    const precio = this.valor('precio');
+    if (!precio || precio <= 0) return;
+    const par = PARES[metodo];
+    if (origen === par.tarifa) this.poner(par.medida, this.medidaDe(metodo, precio, this.valor(par.tarifa)));
+    else this.poner(par.tarifa, this.tarifaDe(metodo, precio, this.valor(par.medida)));
+  }
+
+  /**
+   * Marca o desmarca la etiqueta de un par (solo puede haber una marcada). Al marcarla, si el par tiene
+   * sus dos cifras, el precio pasa a ser su producto y se ajustan los otros pares.
+   */
+  protected alternarMetodo(metodo: MetodoPrecio): void {
+    const c = this.form.controls;
+    const nuevo = c.metodo.value === metodo ? null : metodo;
+    if (nuevo) {
+      const precio = this.precioDe(nuevo);
+      if (precio != null) {
+        this.poner('precio', precio);
+        this.propagarPrecio(nuevo);
+      }
+    }
+    c.metodo.setValue(nuevo);
+    c.metodo.markAsDirty();
+  }
+
+  /**
+   * Cambia la unidad del peso o del volumen y convierte la cifra que haya (2,5 kg → 2500 g). El precio
+   * por kilo o por litro y el precio no cambian.
    */
   protected cambiarUnidad(metodo: MetodoPrecio): void {
     const c = this.form.controls;
+    const antes = this.factor(metodo);
     if (metodo === 'peso') c.unidadPeso.setValue(siguiente(UNIDADES_PESO, c.unidadPeso.value ?? 'kg'));
     else if (metodo === 'volumen') {
       c.unidadVolumen.setValue(siguiente(UNIDADES_VOLUMEN, c.unidadVolumen.value ?? 'l'));
     }
-    const par = PARES[metodo];
-    const precio = numero(c.precio.value);
-    const t = numero(c[par.tarifa].value);
-    const m = numero(c[par.medida].value);
-    const sinEmitir = { emitEvent: false };
-    if (m != null) c[par.tarifa].setValue(this.tarifaDe(metodo, precio, m), sinEmitir);
-    else if (t != null && metodo !== this.metodo()) {
-      c[par.medida].setValue(this.medidaDe(metodo, precio, t), sinEmitir);
-    }
+    const medida = PARES[metodo].medida;
+    const m = this.valor(medida);
+    if (m != null) this.poner(medida, Number(((m * antes) / this.factor(metodo)).toFixed(3)));
     this.form.updateValueAndValidity();
     this.form.markAsDirty();
   }
@@ -617,7 +685,7 @@ export class ProductoForm implements OnInit {
       subcategoriaId: (v.categoriaId && v.subcategoriaId) || null,
       cantidad: numero(v.cantidad),
       precio: precio == null ? 0 : aCentimos(precio),
-      metodoPrecio: (v.metodo ?? 'unidad') as MetodoPrecio,
+      metodoPrecio: (v.metodo ?? null) as MetodoPrecio | null,
       peso: numero(v.peso),
       unidadPeso: v.unidadPeso ?? 'kg',
       volumen: numero(v.volumen),

@@ -153,19 +153,22 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   subcategoría. La **fecha de incorporación** se pone sola al crearlo (no se edita). Los descuentos no son
   del producto sino de cada compra (ver «Listas de la compra»). El mismo artículo en otro formato es otra
   ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
-  - **Precio**: no se escribe; es una etiqueta verde con el precio del producto y, a su derecha, el icono del
-    método que lo define (caja: por unidad; pesa: por peso; gota: por volumen). Pulsar el icono pasa al método
-    siguiente (el precio no cambia). Debajo, siempre visibles, tres líneas, cada una con la medida y su
-    precio: «Unidades» y «€/Unidad»; «Peso» y «€/Kg»; «Volumen» y «€/Lt». El precio por peso es siempre por
-    kilo y el de volumen, por litro; el peso y el volumen llevan su unidad dentro del mismo campo, a la
-    derecha (Kg ↔ Gr, Lt ↔ mL), y se cambia al pulsarla: la cifra de la medida y el precio se quedan y se
-    recalcula el €/Kg o €/Lt. La línea del método activo lleva borde verde: sus
-    dos datos son obligatorios y su producto es el precio. Los otros cuatro son opcionales y están enlazados:
-    con el precio, escribir la tarifa calcula la medida y al revés (las unidades se redondean a entero); si
-    cambia el precio se mantienen las medidas y se recalculan sus tarifas. Por defecto, por unidad y 1 unidad.
-    Solo se guardan el precio, el método y las medidas (las tarifas se recalculan al abrir la ficha). Los
-    productos de antes toman el método de la primera medida que tengan (cantidad, peso o volumen) y los cl
-    pasan a mL.
+  - **Precio**: campo (en €) que se escribe directamente. Debajo, siempre visibles, tres pares, cada uno
+    con la medida y su precio: «Unidades» y «€/Unidad»; «Peso» y «€/Kg»; «Volumen» y «€/Lt». El precio por
+    peso es siempre por kilo y el de volumen, por litro; el peso y el volumen llevan su unidad dentro del
+    mismo campo, a la derecha (Kg ↔ Gr, Lt ↔ mL), y se cambia al pulsarla: la cifra se convierte
+    (2,5 Kg → 2500 Gr) y no cambia nada más.
+    - Al final de cada par, una **etiqueta** que se marca o desmarca al tocarla (solo una marcada). Marcada
+      (borde verde), sus dos cifras son obligatorias y el precio es medida × precio por unidad de medida.
+      Escribir el precio a mano la desmarca.
+    - Al cambiar el precio (a mano o por el par marcado) se ajustan los otros pares: Unidades → se recalcula
+      el €/Unidad (o, sin unidades, las unidades a partir del €/Unidad); Peso y Volumen → se recalcula la
+      medida a partir del €/Kg o €/Lt (o, sin él, el €/Kg o €/Lt a partir de la medida). Un par vacío no
+      cambia.
+    - Con precio, escribir una cifra de un par calcula la otra (las unidades se redondean a entero).
+    - Al abrir la ficha no hay ninguna etiqueta marcada: manda el precio (un producto nuevo empieza con 1 unidad). Se guardan el precio, el par marcado (o ninguno) y las
+      medidas (los precios por unidad de medida se recalculan al abrir la ficha). Los productos de antes
+      toman el método de la primera medida que tengan (cantidad, peso o volumen) y los cl pasan a mL.
   - **Categoría/Subcategoría** (opcionales): un solo campo a todo el ancho («Lácteos / Yogur»). Su lista es
     un panel flotante propio (no el desplegable del sistema) que no mueve la página y se desplaza dentro:
     - Primero una fila en blanco («sin categoría»); después las categorías, cada una con un botón al final
@@ -186,6 +189,9 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     tildes), comercio y categoría o subcategoría, y desde ahí se editan (también se pueden pasar a otro comercio), se borran
     o se **duplican**: la copia lleva todos los datos y se puede guardar en otro comercio (para el mismo
     producto en varios comercios). No crea productos: eso se hace en su comercio.
+  - Acciones de cada producto (en su comercio y en el catálogo): en escritorio, los botones de la fila; en el
+    móvil, se toca la fila y sale un menú flotante (Duplicar, Editar, Borrar). Borrar pide confirmación en un
+    recuadro flotante junto a la fila (o bajo el botón), sin abrir otra ventana.
   - Al borrar un producto se quita de las listas en que aparece.
   - Un producto ya comprado (pagado) en alguna lista no se puede borrar ni cambiar de comercio (el nombre,
     la categoría y la subcategoría sí). Estas limitaciones desaparecen al borrar las listas en que se pagó.
@@ -221,7 +227,7 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
       de comprado; las unidades a comprar, el nombre y, a la derecha, el importe; con
       descuento, el de sin descuento tachado y el que se paga en verde y negrita. Al pasar el ratón (o
       mantener pulsado en una pantalla táctil) un tooltip muestra lo que sale por unidad, kilo y litro.
-    - Debajo, en letra más pequeña: el comercio y las medidas con su precio de referencia (sin descuentos),
+    - Debajo, en letra más pequeña: el comercio y las medidas con su precio de referencia calculado con el precio final (con los descuentos de la compra),
       p. ej. «Mercadona: 2 Ud 0,17 €/Ud | 300 Gr 1,13 €/Kg | 1,5 Lt 0,23 €/Lt». Solo las que tiene el
       producto; las unidades, solo si son más de 1. Cada medida va entera (no se parte).
     - Los descuentos: «Dto: 3 por 2 −12 % … −0,42 €», con el total en rojo y negrita. Si caben a
@@ -256,8 +262,8 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     los ya comprados. Al seleccionar alguno, los ya comprados dejan de contar: Estimado, los que
     quedan por comprar; Compra y Ahorro, solo los seleccionados. A la derecha, solo si hay seleccionados sin
     pagar, el botón de **comprados** (bolsa con ✓ y su número): pide confirmación en un recuadro flotante bajo el botón (sin abrir otra ventana; se
-    cierra con «Cancelar», Esc, pulsando fuera o al desplazar) y «Comprados» marca como pagados los seleccionados. Al pagarse, cada uno guarda el precio que
-    tiene el producto en ese momento (cambiar después el precio del producto no le afecta), su casilla
+    cierra con «Cancelar», Esc, pulsando fuera o al desplazar) y «Comprados» marca como pagados los seleccionados. Al pagarse, cada uno guarda el precio y las medidas (unidades, peso y volumen) que
+    tiene el producto en ese momento, para seguir la evolución de los precios (cambiar después la ficha del producto no le afecta), su casilla
     cambia por el icono de comprado y ya no se puede desmarcar, quitar de la lista ni cambiar su cantidad o
     descuentos. Un producto pagado se puede volver a añadir a la lista (va en otra fila).
   - **Modo marcar** (para ver los totales de varios productos): se entra manteniendo pulsado un producto
