@@ -3,8 +3,17 @@
 
 export type UnidadPeso = 'g' | 'kg';
 export type UnidadVolumen = 'ml' | 'l';
-/** Cómo se define el precio del producto: por unidad, por peso o por volumen. */
+/** Medidas con las que se relaciona el precio: unidades, peso o volumen. */
 export type MetodoPrecio = 'unidad' | 'peso' | 'volumen';
+/**
+ * Forma de definir el precio del producto:
+ * - 'precio': el precio del producto (un paquete), con sus medidas opcionales.
+ * - 'unidad': el precio de una unidad (sin más datos).
+ * - 'peso': el precio de un kilo; en la lista se indica el peso que se compra.
+ * - 'volumen': el precio de un litro; en la lista se indica el volumen que se compra.
+ */
+export type FormaPrecio = 'precio' | MetodoPrecio;
+export const FORMAS_PRECIO: FormaPrecio[] = ['precio', 'unidad', 'peso', 'volumen'];
 
 export const UNIDADES_PESO: UnidadPeso[] = ['kg', 'g'];
 export const UNIDADES_VOLUMEN: UnidadVolumen[] = ['l', 'ml'];
@@ -64,10 +73,10 @@ export interface Producto {
   /** Precio en céntimos (obligatorio) del producto (un paquete), sin descuentos. */
   precio: number;
   /**
-   * Cómo se definió el precio: precio por unidad × unidades, por peso × peso o por volumen × volumen
-   * (las dos cifras de ese método son obligatorias), o null si el precio se escribió directamente.
+   * Forma de definir el precio: 'precio' (el del producto) o el de una unidad, un kilo o un litro (con 1 ud,
+   * 1 Kg o 1 Lt como medida).
    */
-  metodoPrecio: MetodoPrecio | null;
+  forma: FormaPrecio;
   /** Peso neto (null si no aplica), en `unidadPeso`. */
   peso: number | null;
   unidadPeso: UnidadPeso;
@@ -110,10 +119,19 @@ export interface ElementoLista {
    * aunque luego cambie la ficha. null si aún no se ha pagado (o si se pagó antes de guardarlas).
    */
   medidasPagadas: MedidasProducto | null;
+  /**
+   * Peso o volumen a comprar (en `unidadMedida`) de un producto por peso o por volumen; con los demás, null
+   * (se compran `unidades`).
+   */
+  medida: number | null;
+  unidadMedida: UnidadPeso | UnidadVolumen | null;
 }
 
 /** Medidas de un producto: unidades que trae, peso y volumen (con sus unidades). */
-export type MedidasProducto = Pick<Producto, 'cantidad' | 'peso' | 'unidadPeso' | 'volumen' | 'unidadVolumen'>;
+export type MedidasProducto = Pick<Producto, 'cantidad' | 'peso' | 'unidadPeso' | 'volumen' | 'unidadVolumen'> & {
+  /** Forma del precio cuando se pagó (los pagados antes de guardarla: 'precio'). */
+  forma?: FormaPrecio;
+};
 
 export interface ListaCompra {
   id: string;

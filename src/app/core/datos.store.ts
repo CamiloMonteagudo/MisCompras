@@ -31,11 +31,12 @@ import {
   ElementoLista,
   ListaCompra,
   Lote,
+  FormaPrecio,
   MedidasProducto,
   Producto,
   Subcategoria,
 } from './modelos';
-import { datosIniciales, hoyIso, importeCompra, mensajeError, minimoUnidades, normalizar, nuevoId, ordenEs, validarDatos } from './utilidades';
+import { cantidadCompra, datosIniciales, hoyIso, importeCompra, mensajeError, minimoUnidades, normalizar, nuevoId, ordenEs, validarDatos } from './utilidades';
 
 /** Un elemento de una lista con su producto y su comercio ya resueltos. */
 export interface ElementoDetallado extends ElementoLista {
@@ -47,6 +48,10 @@ export interface ElementoDetallado extends ElementoLista {
   precio: number;
   /** Medidas del producto en esta compra: las de cuando se pagó o, si no, las actuales. */
   medidas: MedidasProducto;
+  /** Forma del precio en esta compra: la de cuando se pagó o, si no, la actual. */
+  forma: FormaPrecio;
+  /** Lo que se compra en la unidad del precio: kilos o litros (por peso o volumen) o unidades. */
+  cantidad: number;
   /** Importe de las unidades a comprar, con los descuentos de la compra (céntimos). */
   subtotal: number;
   /** Lo mismo sin ningún descuento (céntimos). */
@@ -740,14 +745,31 @@ export class DatosStore {
    */
   anadirALista(listaId: string, productoId: string, unidades = 1): string {
     let id = nuevoId();
+    const forma = this.producto(productoId)?.forma ?? 'precio';
+    // Por peso o por volumen se compra una medida (1 Kg o 1 Lt para empezar), no unidades.
+    const porMedida = forma === 'peso' || forma === 'volumen';
     this.cambiarLista(listaId, (l) => {
       const existente = l.elementos.find((e) => e.productoId === productoId && e.precioPagado == null);
       if (existente) id = existente.id;
       return {
         ...l,
         elementos: existente
-          ? l.elementos.map((e) => (e === existente ? { ...e, unidades: e.unidades + unidades } : e))
-          : [...l.elementos, { id, productoId, unidades, lote: null, descuentos: null, comprado: false, precioPagado: null, medidasPagadas: null }],
+          ? l.elementos.map((e) => (e === existente && !porMedida ? { ...e, unidades: e.unidades + unidades } : e))
+          : [
+              ...l.elementos,
+              {
+                id,
+                productoId,
+                unidades: porMedida ? 1 : unidades,
+                lote: null,
+                descuentos: null,
+                comprado: false,
+                precioPagado: null,
+                medidasPagadas: null,
+                medida: porMedida ? 1 : null,
+                unidadMedida: forma === 'peso' ? 'kg' : forma === 'volumen' ? 'l' : null,
+              },
+            ],
       };
     });
     return id;
@@ -763,7 +785,13 @@ export class DatosStore {
   actualizarElemento(
     listaId: string,
     elementoId: string,
-    datos: { unidades: number; lote: Lote | null; descuentos: Descuentos | null },
+    datos: {
+      unidades: number;
+      lote: Lote | null;
+      descuentos: Descuentos | null;
+      medida?: number | null;
+      unidadMedida?: ElementoLista['unidadMedida'];
+    },
   ): void {
     this.cambiarElemento(listaId, elementoId, (e) =>
       e.precioPagado != null ? e : { ...e, ...datos, unidades: Math.max(datos.unidades, minimoUnidades(datos)) },
@@ -788,8 +816,8 @@ export class DatosStore {
         const p = this.producto(e.productoId);
         if (!ids.has(e.id) || !e.comprado || e.precioPagado != null || !p) return e;
         n++;
-        const { cantidad, peso, unidadPeso, volumen, unidadVolumen } = p;
-        return { ...e, precioPagado: p.precio, medidasPagadas: { cantidad, peso, unidadPeso, volumen, unidadVolumen } };
+        const { cantidad, peso, unidadPeso, volumen, unidadVolumen, forma } = p;
+        return { ...e, precioPagado: p.precio, medidasPagadas: { cantidad, peso, unidadPeso, volumen, unidadVolumen, forma } };
       }),
     }));
     return n;
@@ -811,10 +839,19 @@ export class DatosStore {
       const pagado = e.precioPagado != null;
       const precio = e.precioPagado ?? producto.precio;
       const { cantidad, peso, unidadPeso, volumen, unidadVolumen } = producto;
-      const medidas = e.medidasPagadas ?? { cantidad, peso, unidadPeso, volumen, unidadVolumen };
-      const { importe, sinDescuento } = importeCompra({ precio }, e.unidades, e.lote, e.descuentos);
+      const medidas = e.medidasPagadas ?? { cantidad, peso, unidadPeso, volumen, unidadVolumen, forma: producto.forma };
+      // Pagado: con la forma de entonces (los pagados antes de guardarla, por precio).
+      const forma = pagado ? (e.medidasPagadas?.forma ?? 'precio') : producto.forma;
+      const porMedida = forma === 'peso' || forma === 'volumen';
+      const cantidadEnLista = cantidadCompra(forma, e);
+      // Por peso o volumen solo cuenta el porcentaje (ni lote ni 2ª unidad).
+      const { importe, sinDescuento } = porMedida
+        ? importeCompra({ precio }, cantidadEnLista, null, e.descuentos ? { porcentaje: e.descuentos.porcentaje, segunda: null } : null)
+        : importeCompra({ precio }, e.unidades, e.lote, e.descuentos);
       return [
-        { ...e, producto, comercio: this.comercio(producto.comercioId), pagado, precio, medidas, subtotal: importe, sinDescuento },
+        { ...e, producto, comercio: this.comercio(producto.comercioId), pagado, precio, medidas, forma, cantidad: cantidadEnLista, subtotal: importe, sinDescuento,
+          // Por peso o volumen, siempre con medida (1 Kg o 1 Lt si se añadió cuando era de otra forma).
+          ...(porMedida ? { medida: e.medida ?? 1, unidadMedida: e.unidadMedida ?? (forma === 'peso' ? 'kg' : 'l') } : {}) },
       ];
     });
   }

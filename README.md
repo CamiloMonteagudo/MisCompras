@@ -153,22 +153,22 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   subcategoría. La **fecha de incorporación** se pone sola al crearlo (no se edita). Los descuentos no son
   del producto sino de cada compra (ver «Listas de la compra»). El mismo artículo en otro formato es otra
   ficha: «Croquetas, 1 unidad, 0,20 €» y «Croquetas, 8 unidades, 2,40 €».
-  - **Precio**: campo (en €) que se escribe directamente. Debajo, siempre visibles, tres pares, cada uno
-    con la medida y su precio: «Unidades» y «€/Unidad»; «Peso» y «€/Kg»; «Volumen» y «€/Lt». El precio por
-    peso es siempre por kilo y el de volumen, por litro; el peso y el volumen llevan su unidad dentro del
-    mismo campo, a la derecha (Kg ↔ Gr, Lt ↔ mL), y se cambia al pulsarla: la cifra se convierte
-    (2,5 Kg → 2500 Gr) y no cambia nada más.
-    - Al final de cada par, una **etiqueta** que se marca o desmarca al tocarla (solo una marcada). Marcada
-      (borde verde), sus dos cifras son obligatorias y el precio es medida × precio por unidad de medida.
-      Escribir el precio a mano la desmarca.
-    - Al cambiar el precio (a mano o por el par marcado) se ajustan los otros pares: Unidades → se recalcula
-      el €/Unidad (o, sin unidades, las unidades a partir del €/Unidad); Peso y Volumen → se recalcula la
-      medida a partir del €/Kg o €/Lt (o, sin él, el €/Kg o €/Lt a partir de la medida). Un par vacío no
-      cambia.
-    - Con precio, escribir una cifra de un par calcula la otra (las unidades se redondean a entero).
-    - Al abrir la ficha no hay ninguna etiqueta marcada: manda el precio (un producto nuevo empieza con 1 unidad). Se guardan el precio, el par marcado (o ninguno) y las
-      medidas (los precios por unidad de medida se recalculan al abrir la ficha). Los productos de antes
-      toman el método de la primera medida que tengan (cantidad, peso o volumen) y los cl pasan a mL.
+  - **Precio**: hay cuatro formas de definirlo (se guarda la forma con el producto; los de antes, por precio):
+    - **Por precio** (la normal): el campo «Precio» (en €) es el del producto y se escribe directamente.
+      Debajo, tres pares opcionales con la medida y su precio: «Unidades» y «€/Unidad»; «Peso» y «€/Kg»;
+      «Volumen» y «€/Lt» (el precio por peso es siempre por kilo y el de volumen, por litro). El peso y el
+      volumen llevan su unidad dentro del campo (Kg ↔ Gr, Lt ↔ mL); al pulsarla la cifra se convierte
+      (2,5 Kg → 2500 Gr) y no cambia nada más. Al cambiar el precio se ajustan los pares: Unidades → se
+      recalcula el €/Unidad (o, sin unidades, las unidades); Peso y Volumen → se recalcula la medida a partir
+      del €/Kg o €/Lt (o, sin él, el €/Kg o €/Lt). Un par vacío no cambia. Con precio, escribir una cifra de un
+      par calcula la otra (las unidades se redondean a entero).
+    - **Por unidad**, **por peso** o **por volumen**: se eligen con la **etiqueta** al final de la línea de
+      «Unidades», «Peso» o «Volumen» (tocarla otra vez vuelve a «por precio»). El campo pasa a ser
+      «Precio/Unidad», «Precio/Kilogramo» o «Precio/Litro» (si la línea tenía su precio por unidad de medida,
+      ese pasa a ser el precio); solo se ve esa línea, de solo lectura, con 1 ud, 1 Kg o 1 Lt, y no se guardan
+      más medidas. En los listados el precio lleva «/Ud», «/Kg» o «/Lt».
+    - Un producto nuevo empieza por precio y con 1 unidad. Se guardan el precio, la forma y las medidas (los
+      precios por unidad de medida se recalculan al abrir la ficha). Los cl de antes pasan a mL.
   - **Categoría/Subcategoría** (opcionales): un solo campo a todo el ancho («Lácteos / Yogur»). Su lista es
     un panel flotante propio (no el desplegable del sistema) que no mueve la página y se desplaza dentro:
     - Primero una fila en blanco («sin categoría»); después las categorías, cada una con un botón al final
@@ -240,7 +240,10 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
   - Pulsar un producto (fuera de su casilla) abre su **ventana** (a pantalla completa en el móvil), con el
     nombre del producto en la cabecera tras la flecha de volver (con cambios pide confirmación) y ✓ (aceptar):
     - «Editar el producto» (abre su ficha encima) y «Quitar el producto».
-    - **Cantidad** (− / +).
+    - **Cantidad** (− / +). Con productos por peso o por volumen, en su lugar el **peso** (Kg ↔ Gr) o el
+      **volumen** (Lt ↔ mL) que se compra: obligatorio y mayor que 0 (al añadirlo, 1 Kg o 1 Lt). Su importe es
+      el precio por kilo o litro por lo que se compra, con el descuento del porcentaje (no hay «Segunda
+      unidad» ni lote). En la fila se ve la medida delante del nombre («500 Gr») y debajo su €/Kg o €/Lt.
     - **Descuentos** de esta compra. En su cabecera, «Precio: sin descuento (tachado) −descuento (rojo) /
       con descuento (verde, en negrita)»; si no hay descuento, solo el precio. Se pueden combinar y cada
       uno tiene su casilla (escribir un valor la marca; vaciarlo la desmarca): «Descuento del xx %»,

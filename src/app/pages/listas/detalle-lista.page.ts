@@ -13,7 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatosStore, ElementoDetallado } from '../../core/datos.store';
 import { DatosLista, Producto } from '../../core/modelos';
-import { describirDescuentos, medidasConPrecio, preciosReferencia } from '../../core/utilidades';
+import { describirDescuentos, medidasConPrecio, preciosReferencia, TEXTO_UNIDAD } from '../../core/utilidades';
 import { AjusteLineas } from '../../shared/ajuste-lineas';
 import { BotonVolver } from '../../shared/boton-volver';
 import { NavegacionService } from '../../shared/navegacion.service';
@@ -27,6 +27,8 @@ import { BuscadorProducto } from './buscador-producto';
 import { ElegirProductos } from './elegir-productos';
 import { DatosElemento, ElementoForm } from './elemento-form';
 import { ListaForm } from './lista-form';
+
+const FORMATO_MEDIDA = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 });
 
 /** Lo que hay que mantener pulsado un producto (ms) para pasar al modo marcar. */
 const PULSACION_MARCAR = 500;
@@ -128,7 +130,7 @@ export class DetalleListaPage {
    * los descuentos (los del producto y el lote).
    */
   protected tooltipPrecios(e: ElementoDetallado): string {
-    const r = preciosReferencia({ ...e.medidas, precio: this.precioFinal(e) });
+    const r = preciosReferencia(this.medidasCompra(e));
     return [
       r.unidad != null ? `${formatearEuros(r.unidad)} por unidad` : '',
       r.kilo != null ? `${formatearEuros(r.kilo)} por kilo` : '',
@@ -145,7 +147,36 @@ export class DetalleListaPage {
 
   /** Medidas con su precio de referencia, con los descuentos de la compra («300 Gr 12,34 €/Kg»). */
   protected medidasDe(e: ElementoDetallado) {
-    return medidasConPrecio({ ...e.medidas, precio: this.precioFinal(e) });
+    const medidas = medidasConPrecio(this.medidasCompra(e));
+    // Por peso o volumen la medida ya va delante del nombre: aquí, solo su precio por kilo o litro.
+    return e.forma === 'peso' || e.forma === 'volumen' ? medidas.map((m) => ({ ...m, medida: '' })) : medidas;
+  }
+
+  /**
+   * Medidas y precio con que calcular los precios de referencia de la compra: por peso o volumen, lo que se
+   * compra y su importe; si no, las medidas del producto y su precio final.
+   */
+  private medidasCompra(e: ElementoDetallado) {
+    if ((e.forma === 'peso' || e.forma === 'volumen') && e.medida != null && e.unidadMedida) {
+      const peso = e.forma === 'peso';
+      return {
+        precio: e.subtotal,
+        cantidad: null,
+        peso: peso ? e.medida : null,
+        unidadPeso: (peso ? e.unidadMedida : 'kg') as Producto['unidadPeso'],
+        volumen: peso ? null : e.medida,
+        unidadVolumen: (peso ? 'l' : e.unidadMedida) as Producto['unidadVolumen'],
+      };
+    }
+    return { ...e.medidas, precio: this.precioFinal(e) };
+  }
+
+  /** Lo que se compra: las unidades o, por peso o volumen, la medida («1,5 Kg»). */
+  protected cantidadTexto(e: ElementoDetallado): string {
+    if ((e.forma === 'peso' || e.forma === 'volumen') && e.medida != null && e.unidadMedida) {
+      return FORMATO_MEDIDA.format(e.medida) + ' ' + TEXTO_UNIDAD[e.unidadMedida];
+    }
+    return String(e.unidades);
   }
 
   /** Etiquetas de los descuentos de la compra («3 por 2», «−20 %», «2ª al 50 %»). */

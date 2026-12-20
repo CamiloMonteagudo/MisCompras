@@ -173,7 +173,7 @@
             </label>
           }
           <div class="linea-elemento">
-            <span class="unidades-elemento" title="Unidades a comprar">{{ e.unidades }}</span>
+            <span class="unidades-elemento" [title]="e.forma === 'peso' ? 'Peso a comprar' : e.forma === 'volumen' ? 'Volumen a comprar' : 'Unidades a comprar'">{{ cantidadTexto(e) }}</span>
             <span class="nombre-elemento texto-cortado">{{ e.producto.nombre }}</span>
             <span class="importes-elemento" [appTooltip]="tooltipPrecios(e)">
               @if (rebajado) {

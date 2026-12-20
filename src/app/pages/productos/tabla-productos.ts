@@ -70,7 +70,9 @@ const CONSULTA_MOVIL = '(max-width: 699px)';
         }
         <div class="celda-precio num">
           <app-precio [producto]="p" />
-          @if (r.unidad != null) {
+          @if (p.forma !== 'precio') {
+            <!-- Por unidad, kilo o litro el precio ya lo dice. -->
+          } @else if (r.unidad != null) {
             <span class="texto-suave detalle">{{ r.unidad | euros }}/ud</span>
           } @else if (r.kilo != null) {
             <span class="texto-suave detalle">{{ r.kilo | euros }}/kg</span>

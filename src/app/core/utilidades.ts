@@ -6,8 +6,8 @@ import {
   ElementoLista,
   ListaCompra,
   Lote,
-  METODOS_PRECIO,
-  MetodoPrecio,
+  FORMAS_PRECIO,
+  FormaPrecio,
   Producto,
   UNIDADES_PESO,
   UNIDADES_VOLUMEN,
@@ -55,8 +55,14 @@ export function mensajeError(error: unknown): string {
 
 const formatoNumero = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 });
 
-/** «8 ud · 200 g» (solo lo que tiene el producto). */
+/** Sufijo del precio según su forma: «/Ud», «/Kg», «/Lt» (el precio del producto, ninguno). */
+export const SUFIJO_FORMA: Record<FormaPrecio, string> = { precio: '', unidad: '/Ud', peso: '/Kg', volumen: '/Lt' };
+
+/** «8 ud · 200 g» (solo lo que tiene el producto); con precio por unidad, kilo o litro, «Por kilo»… */
 export function describirFormato(p: Producto): string {
+  if (p.forma === 'unidad') return 'Por unidad';
+  if (p.forma === 'peso') return 'Por peso';
+  if (p.forma === 'volumen') return 'Por volumen';
   const partes: string[] = [];
   if (p.cantidad) partes.push(`${p.cantidad} ud`);
   if (p.peso) partes.push(`${formatoNumero.format(p.peso)} ${p.unidadPeso}`);
@@ -99,6 +105,22 @@ export function importeCompra(
   total += n * p.precio;
   if (d?.porcentaje != null) total *= 1 - d.porcentaje / 100;
   return { sinDescuento: p.precio * unidades, importe: Math.round(total) };
+}
+
+/** Factor de cada unidad de peso o volumen al kilo o al litro. */
+export const FACTOR_MEDIDA: Record<'kg' | 'g' | 'l' | 'ml', number> = { kg: 1, g: 0.001, l: 1, ml: 0.001 };
+
+/**
+ * Cantidad que se compra en la unidad del precio: con precio por kilo o por litro, los kilos o litros (de la
+ * medida, 1 si no hay); si no, las unidades.
+ */
+export function cantidadCompra(
+  forma: FormaPrecio,
+  e: Pick<ElementoLista, 'unidades' | 'medida' | 'unidadMedida'>,
+): number {
+  if (forma !== 'peso' && forma !== 'volumen') return e.unidades;
+  const unidad = e.unidadMedida ?? (forma === 'peso' ? 'kg' : 'l');
+  return (e.medida ?? 1) * FACTOR_MEDIDA[unidad];
 }
 
 /** Unidades mínimas de una compra según sus descuentos: las del lote, 2 con «2ª unidad»; si no, 1. */
@@ -204,6 +226,15 @@ export function ordenarProductos<T extends Producto>(productos: readonly T[], or
 const esTexto = (v: unknown): v is string => typeof v === 'string';
 const esEntero = (v: unknown): v is number => Number.isInteger(v);
 
+/** Peso o volumen a comprar de un elemento (null si no hay o no es válido). */
+function medidaElemento(e: Record<string, unknown>): Pick<ElementoLista, 'medida' | 'unidadMedida'> {
+  const medida = e['medida'];
+  const unidad = e['unidadMedida'];
+  return typeof medida === 'number' && Number.isFinite(medida) && medida > 0 && ['kg', 'g', 'l', 'ml'].includes(unidad as string)
+    ? { medida, unidadMedida: unidad as ElementoLista['unidadMedida'] }
+    : { medida: null, unidadMedida: null };
+}
+
 /** Medidas guardadas al pagar un elemento (null si no hay o no son válidas). */
 function medidasValidas(v: unknown): MedidasProducto | null {
   if (!v || typeof v !== 'object') return null;
@@ -217,6 +248,7 @@ function medidasValidas(v: unknown): MedidasProducto | null {
     unidadVolumen: UNIDADES_VOLUMEN.includes(m['unidadVolumen'] as never)
       ? (m['unidadVolumen'] as Producto['unidadVolumen'])
       : 'l',
+    forma: FORMAS_PRECIO.includes(m['forma'] as never) ? (m['forma'] as FormaPrecio) : 'precio',
   };
 }
 const esNumero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -314,13 +346,12 @@ export function validarDatos(valor: unknown): DatosCompras {
       unidadVolumen = 'ml';
       if (volumen != null) volumen = Math.round(volumen * 10 * 1000) / 1000;
     }
-    let metodoPrecio = p['metodoPrecio'] as MetodoPrecio | null;
-    // null: precio escrito directamente (sin método).
-    if (metodoPrecio !== null && !METODOS_PRECIO.includes(metodoPrecio)) {
-      // Datos de antes del método de precio: con «2ª unidad» o «N por…» la cantidad eran las unidades del
-      // descuento y el precio, el de una; ahora la cantidad es la del paquete, que se desconoce (1).
+    // La forma del precio; los de antes, por precio.
+    const forma: FormaPrecio = FORMAS_PRECIO.includes(p['forma'] as never) ? (p['forma'] as FormaPrecio) : 'precio';
+    // Datos de antes del método de precio: con «2ª unidad» o «N por…» la cantidad eran las unidades del
+    // descuento y el precio, el de una; ahora la cantidad es la del paquete, que se desconoce (1).
+    if (!('metodoPrecio' in p) && !('forma' in p)) {
       if ((p['descuentos'] as Record<string, unknown> | null)?.['lote'] || descuentos?.segunda != null) cantidad = 1;
-      metodoPrecio = cantidad ? 'unidad' : peso ? 'peso' : volumen ? 'volumen' : 'unidad';
     }
     return {
       id: p['id'] as string,
@@ -330,7 +361,7 @@ export function validarDatos(valor: unknown): DatosCompras {
       cantidad,
       // Precio obligatorio: los productos de antes sin precio quedan a 0.
       precio: (p['precio'] as number | null | undefined) ?? 0,
-      metodoPrecio,
+      forma,
       peso,
       unidadPeso: UNIDADES_PESO.includes(p['unidadPeso'] as never) ? (p['unidadPeso'] as Producto['unidadPeso']) : 'kg',
       volumen,
@@ -356,6 +387,7 @@ export function validarDatos(valor: unknown): DatosCompras {
         comprado: e['comprado'] === true || esEntero(e['precioPagado']),
         precioPagado: esEntero(e['precioPagado']) && (e['precioPagado'] as number) >= 0 ? (e['precioPagado'] as number) : null,
         medidasPagadas: esEntero(e['precioPagado']) ? medidasValidas(e['medidasPagadas']) : null,
+        ...medidaElemento(e),
       }))
       // Los descuentos fijan la cantidad mínima.
       .map((e) => ({ ...e, unidades: Math.max(e.unidades, minimoUnidades(e)) }));

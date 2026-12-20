@@ -8,8 +8,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { ElementoDetallado } from '../../core/datos.store';
-import { Descuentos, Lote } from '../../core/modelos';
-import { descuentosValidos, importeCompra, loteValido } from '../../core/utilidades';
+import { Descuentos, ElementoLista, Lote } from '../../core/modelos';
+import { cantidadCompra, descuentosValidos, importeCompra, loteValido, TEXTO_UNIDAD } from '../../core/utilidades';
 import { EurosPipe } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
 import { Modal, idFormulario } from '../../shared/modal';
@@ -19,6 +19,9 @@ export interface DatosElemento {
   unidades: number;
   lote: Lote | null;
   descuentos: Descuentos | null;
+  /** Peso o volumen a comprar (por peso o por volumen; si no, null). */
+  medida: number | null;
+  unidadMedida: ElementoLista['unidadMedida'];
 }
 
 /** Valores que traen los descuentos (desactivados) cuando la compra no los tiene. */
@@ -73,13 +76,42 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
           @if (pagado()) {
             <p class="aviso-pagado">
               <app-icono nombre="pagado" />
-              Comprado a {{ elemento().precio | euros }} la unidad: ya no se puede cambiar la cantidad ni los
-              descuentos, ni quitarlo de la lista.
+              Comprado a {{ elemento().precio | euros }} {{ textoPagado() }}: ya no se puede cambiar la cantidad
+              ni los descuentos, ni quitarlo de la lista.
             </p>
           }
           <!-- Pagado: todo deshabilitado (sin tocar el formulario, para que siga calculando el precio). -->
           <fieldset class="campos-elemento" [disabled]="pagado()">
 
+          @if (porMedida()) {
+            <!-- Por peso o por volumen: lo que se compra, con su unidad (se cambia al pulsarla). -->
+            <div class="dato-elemento">
+              <span>{{ elemento().forma === 'peso' ? 'Peso' : 'Volumen' }}</span>
+              <span class="medida medida-compra">
+                <input
+                  autocomplete="off"
+                  type="number"
+                  min="0"
+                  step="any"
+                  inputmode="decimal"
+                  class="sin-flechas"
+                  formControlName="medida"
+                  [attr.aria-label]="elemento().forma === 'peso' ? 'Peso a comprar' : 'Volumen a comprar'"
+                />
+                <button
+                  type="button"
+                  class="boton-unidad"
+                  [title]="'Unidad: ' + textoUnidad() + '. Pulsa para cambiarla.'"
+                  (click)="cambiarUnidad()"
+                >
+                  {{ textoUnidad() }}
+                </button>
+              </span>
+            </div>
+            @if (enviado() && form.controls.medida.invalid) {
+              <small class="error">{{ elemento().forma === 'peso' ? 'El peso' : 'El volumen' }} debe ser mayor que 0.</small>
+            }
+          } @else {
           <div class="dato-elemento">
             <span>Cantidad</span>
             <div class="selector-unidades">
@@ -108,6 +140,7 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
           </div>
           @if (enviado() && form.controls.unidades.invalid) {
             <small class="error">La cantidad es un número entero, {{ minimo() }} o más.</small>
+          }
           }
 
           <!-- Descuentos de esta compra: se pueden combinar los tres. -->
@@ -143,6 +176,7 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
                 />
                 <span>%</span>
               </div>
+              @if (!porMedida()) {
               <div class="descuento">
                 <input autocomplete="off" type="checkbox" formControlName="dtoSegundaActivo" aria-label="Aplicar descuento de la segunda unidad" />
                 <span>Segunda unidad al</span>
@@ -181,9 +215,10 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
                   aria-label="Productos que te llevas"
                 />
               </div>
+              }
               @if (form.hasError('descuentos')) {
                 <small class="error">{{ form.getError('descuentos') }}</small>
-              } @else {
+              } @else if (!porMedida()) {
                 <small class="ayuda"
                   >En «Precio de 2 por 3» pagas 2 y te llevas 3; el segundo número es la cantidad mínima.
                   Con «Segunda unidad», al menos 2.</small
@@ -231,6 +266,42 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
       margin: 0 -8px 10px;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--borde);
+    }
+
+    .medida-compra {
+      display: flex;
+      align-items: center;
+      width: 160px;
+      border: 1px solid #cfd5de;
+      border-radius: 6px;
+      background: #fff;
+
+      &:focus-within {
+        border-color: var(--primario);
+        box-shadow: 0 0 0 3px var(--primario-suave);
+      }
+
+      input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+      }
+    }
+
+    .boton-unidad {
+      flex: none;
+      height: 28px;
+      min-width: 36px;
+      margin-right: 3px;
+      padding: 0 6px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--fondo);
+      color: var(--primario-oscuro);
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .dato-elemento {
@@ -333,6 +404,9 @@ export class ElementoForm implements OnInit {
       dtoSegundaActivo: [false],
       dtoSegunda: [POR_DEFECTO.segunda as number | null, [Validators.min(0), Validators.max(99.99)]],
       loteActivo: [false],
+      /** Peso o volumen a comprar (por peso o por volumen). */
+      medida: [null as number | null, [Validators.min(0.000001)]],
+      unidadMedida: [null as ElementoLista['unidadMedida']],
       lleva: [POR_DEFECTO.lleva as number | null],
       paga: [POR_DEFECTO.paga as number | null],
     },
@@ -343,12 +417,35 @@ export class ElementoForm implements OnInit {
 
   protected readonly unidades = computed(() => numero(this.valores().unidades) ?? 0);
 
+  /** Producto por peso o por volumen: se compra una medida, no unidades. */
+  protected readonly porMedida = computed(() => this.elemento().forma === 'peso' || this.elemento().forma === 'volumen');
+
+  protected readonly textoUnidad = computed(() => {
+    const u = this.valores().unidadMedida ?? (this.elemento().forma === 'peso' ? 'kg' : 'l');
+    return TEXTO_UNIDAD[u];
+  });
+
+  /** «la unidad», «el kilo» o «el litro» (el precio con que se pagó). */
+  protected readonly textoPagado = computed(
+    () => ({ peso: 'el kilo', volumen: 'el litro' })[this.elemento().forma as 'peso'] ?? 'la unidad',
+  );
+
   /** Cantidad mínima: la del lote si está activo (y es válido), 2 con «2ª unidad»; si no, 1. */
   protected readonly minimo = computed(() => this.minimoDe(this.valores()));
 
   /** Lo que se ahorra y lo que se paga con lo escrito (solo con los descuentos válidos). */
   protected readonly resumen = computed(() => {
     const v = this.valores();
+    if (this.porMedida()) {
+      const cantidad = cantidadCompra(this.elemento().forma, {
+        unidades: 1,
+        medida: numero(v.medida) ?? 0,
+        unidadMedida: v.unidadMedida ?? null,
+      });
+      const d = this.descuentosDe(v);
+      const r = importeCompra(this.elemento(), cantidad, null, d ? { porcentaje: d.porcentaje, segunda: null } : null);
+      return { importe: r.importe, ahorro: r.sinDescuento - r.importe };
+    }
     const r = importeCompra(this.elemento(), this.unidades(), this.loteDe(v), this.descuentosDe(v));
     return { importe: r.importe, ahorro: r.sinDescuento - r.importe };
   });
@@ -388,9 +485,25 @@ export class ElementoForm implements OnInit {
       loteActivo: !!e.lote,
       lleva: e.lote?.lleva ?? POR_DEFECTO.lleva,
       paga: e.lote?.paga ?? POR_DEFECTO.paga,
+      medida: e.medida ?? (this.porMedida() ? 1 : null),
+      unidadMedida: e.unidadMedida ?? (e.forma === 'peso' ? 'kg' : e.forma === 'volumen' ? 'l' : null),
     }, { emitEvent: false });
+    if (this.porMedida()) this.form.controls.medida.addValidators(Validators.required);
     // Sin emitir por control (si no, los valores por defecto marcarían sus casillas); sí el del grupo.
     this.form.updateValueAndValidity();
+  }
+
+  /** Kg ↔ Gr o Lt ↔ mL: la cifra se convierte (1,5 Kg → 1500 Gr). */
+  protected cambiarUnidad(): void {
+    const c = this.form.controls;
+    const peso = this.elemento().forma === 'peso';
+    const actual = c.unidadMedida.value ?? (peso ? 'kg' : 'l');
+    const nueva = peso ? (actual === 'kg' ? 'g' : 'kg') : actual === 'l' ? 'ml' : 'l';
+    const m = numero(c.medida.value);
+    const factor = nueva === 'g' || nueva === 'ml' ? 1000 : 0.001;
+    c.unidadMedida.setValue(nueva);
+    if (m != null) c.medida.setValue(Number((m * factor).toFixed(3)));
+    this.form.markAsDirty();
   }
 
   protected sumar(cambio: number): void {
@@ -418,8 +531,27 @@ export class ElementoForm implements OnInit {
     if (this.pagado()) return;
     this.enviado.set(true);
     const v = this.form.getRawValue();
+    if (this.porMedida()) {
+      const medida = numero(v.medida);
+      if (this.form.invalid || medida == null || medida <= 0) return;
+      const d = this.descuentosDe(v);
+      this.guardado.emit({
+        unidades: 1,
+        lote: null,
+        descuentos: d?.porcentaje != null ? { porcentaje: d.porcentaje, segunda: null } : null,
+        medida,
+        unidadMedida: v.unidadMedida ?? (this.elemento().forma === 'peso' ? 'kg' : 'l'),
+      });
+      return;
+    }
     const unidades = numero(v.unidades);
     if (this.form.invalid || unidades == null || unidades < this.minimo()) return;
-    this.guardado.emit({ unidades, lote: this.loteDe(v), descuentos: this.descuentosDe(v) });
+    this.guardado.emit({
+      unidades,
+      lote: this.loteDe(v),
+      descuentos: this.descuentosDe(v),
+      medida: null,
+      unidadMedida: null,
+    });
   }
 }
