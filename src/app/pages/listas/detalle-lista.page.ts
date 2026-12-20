@@ -217,6 +217,18 @@ export class DetalleListaPage {
     return this.elementos().find((e) => e.id === id) ?? null;
   });
 
+  /**
+   * Producto recién creado desde la lista: aún no está en ella. Se abre su ventana de cantidad y descuentos
+   * y se añade al cerrarla.
+   */
+  protected readonly pendiente = signal<string | null>(null);
+  protected readonly elementoPendiente = computed(() => {
+    const productoId = this.pendiente();
+    const l = this.lista();
+    if (!productoId || !l) return null;
+    return this.store.elementosDe({ ...l, elementos: [this.store.nuevoElemento(productoId)] })[0] ?? null;
+  });
+
   // --- Modo marcar: varios productos para ver sus totales ----------------------------------------
 
   /**
@@ -326,11 +338,25 @@ export class DetalleListaPage {
     this.dialogos.avisar('Cambios guardados.');
   }
 
-  /** El producto creado desde la lista se añade a ella. */
+  /** El producto creado desde la lista: antes de añadirlo, su ventana de cantidad y descuentos. */
   protected alCrearProducto(p: Producto): void {
     this.nuevoProducto.set(null);
-    this.seleccionar(this.store.anadirALista(this.id(), p.id));
-    this.dialogos.avisar(`Producto «${p.nombre}» creado y añadido a la lista.`);
+    this.pendiente.set(p.id);
+  }
+
+  /**
+   * Al cerrar la ventana del producto nuevo se añade a la lista, marcado (en el carrito) y seleccionado: con sus datos si se
+   * acepta; si no, con 1 unidad (o 1 Kg o 1 Lt).
+   */
+  protected anadirPendiente(datos: DatosElemento | null): void {
+    const productoId = this.pendiente();
+    this.pendiente.set(null);
+    if (!productoId) return;
+    const id = this.store.anadirALista(this.id(), productoId);
+    if (datos) this.store.actualizarElemento(this.id(), id, datos);
+    // Recién creado: se está comprando, así que entra marcado (en el carrito).
+    this.store.marcarComprado(this.id(), id, true);
+    this.seleccionar(id);
   }
 
   protected marcar(e: ElementoDetallado): void {

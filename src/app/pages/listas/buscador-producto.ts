@@ -123,6 +123,8 @@ export class BuscadorProducto {
   protected crearProducto(): void {
     const nombre = this.texto().trim();
     this.abierto.set(false);
+    // El nombre pasa a la ficha del producto: el campo queda vacío para el siguiente.
+    this.limpiar(false);
     if (nombre) this.crear.emit(nombre);
   }
 
@@ -131,14 +133,17 @@ export class BuscadorProducto {
     this.limpiar();
   }
 
-  /** Vacía el campo y lo deja listo para el siguiente producto. */
-  limpiar(): void {
+  /** Vacía el campo y lo deja listo para el siguiente producto (con el foco, si `enfocar`). */
+  limpiar(enfocar = true): void {
     this.texto.set('');
     this.activa.set(0);
-    // También en el campo, sin esperar al refresco: lo siguiente que se escriba empieza de cero.
+    // También en el campo, sin esperar al refresco: lo siguiente que se escriba empieza de cero. Antes se
+    // quita el foco, para que el teclado del móvil termine la palabra que estaba escribiendo y no la
+    // vuelva a poner en el campo.
     const campo = this.campo().nativeElement;
+    campo.blur();
     campo.value = '';
-    campo.focus();
+    if (enfocar) campo.focus();
     // El foco vuelve a abrir el desplegable: se cierra hasta que se escriba otra vez.
     this.abierto.set(false);
   }

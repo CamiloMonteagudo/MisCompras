@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -111,6 +111,7 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
                   class="sin-flechas"
                   formControlName="precio"
                   name="precio"
+                  #campoPrecio
                 />
                 <span class="sufijo">€</span>
               </span>
@@ -149,24 +150,31 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
                   <span>{{ l.textoMedida }}</span>
                   <!-- La medida y su unidad, en un mismo control (la unidad cambia al pulsarla). -->
                   <span class="medida">
-                    <input autocomplete="off"
-                      type="number"
-                      min="0"
-                      [step]="l.metodo === 'unidad' ? 1 : 'any'"
-                      [attr.inputmode]="l.metodo === 'unidad' ? 'numeric' : 'decimal'"
-                      class="sin-flechas"
-                      [formControlName]="l.medida"
-                      [attr.name]="l.medida"
-                      [readonly]="fija"
-                    />
+                    <!-- La fija (1 ud, 1 Kg o 1 Lt) es un texto: no se puede escribir ni toma el foco. -->
+                    @if (fija) {
+                      <span class="valor-fijo" [attr.data-campo]="l.medida">1</span>
+                    } @else {
+                      <input autocomplete="off"
+                        #campoMedida
+                        type="number"
+                        min="0"
+                        [step]="l.metodo === 'unidad' ? 1 : 'any'"
+                        [attr.inputmode]="l.metodo === 'unidad' ? 'numeric' : 'decimal'"
+                        class="sin-flechas"
+                        [formControlName]="l.medida"
+                        [attr.name]="l.medida"
+                      />
+                    }
                     @if (l.unidad) {
+                      <!-- Sin quitar el foco al campo de la medida (en el móvil no se cierra el teclado). -->
                       <button
                         type="button"
                         class="boton-unidad"
                         [disabled]="fija"
                         [title]="'Unidad: ' + l.unidad + '. Pulsa para cambiarla.'"
                         [attr.aria-label]="'Cambiar la unidad (ahora ' + l.unidad + ')'"
-                        (click)="cambiarUnidad(l.metodo)"
+                        (mousedown)="$event.preventDefault()"
+                        (click)="cambiarUnidad(l.metodo); enfocarMedida(l.metodo)"
                       >
                         {{ l.unidad }}
                       </button>
@@ -175,16 +183,19 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
                 </label>
                 <label class="campo">
                   <span>{{ l.textoTarifa }}</span>
-                  <input autocomplete="off"
-                    type="number"
-                    min="0"
-                    step="any"
-                    inputmode="decimal"
-                    class="sin-flechas tarifa"
-                    [formControlName]="l.tarifa"
-                    [attr.name]="l.tarifa"
-                    [readonly]="fija"
-                  />
+                  @if (fija) {
+                    <span class="valor-fijo tarifa" [attr.data-campo]="l.tarifa">{{ textoFijo(l.tarifa) }}</span>
+                  } @else {
+                    <input autocomplete="off"
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputmode="decimal"
+                      class="sin-flechas tarifa"
+                      [formControlName]="l.tarifa"
+                      [attr.name]="l.tarifa"
+                    />
+                  }
                 </label>
                 <!-- Marcada: el precio es el de una unidad, un kilo o un litro (otra vez: por precio). -->
                 <button
@@ -259,10 +270,33 @@ const positivoOpcional = (c: AbstractControl): ValidationErrors | null =>
       opacity: 0.7;
     }
 
-    // Medidas de solo lectura (la fija de la forma del precio).
-    input[readonly] {
+    // Medida y precio fijos de la forma del precio: texto con aspecto de campo, sin foco.
+    .valor-fijo {
+      display: block;
+      line-height: normal;
+      padding: 7px 10px;
+      border: 1px solid #cfd5de;
+      border-radius: 6px;
       background: #f3f5f8;
       color: var(--texto-suave);
+      user-select: none;
+
+      // Como los campos: 16 px en el móvil.
+      @media (max-width: 699px) {
+        font-size: 16px;
+      }
+
+      // Aunque esté vacío, la altura de una línea (como un campo).
+      &::after {
+        content: '\\200b';
+      }
+    }
+
+    .medida .valor-fijo {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: transparent;
     }
 
     .boton-unidad {
@@ -393,6 +427,8 @@ export class ProductoForm implements OnInit {
 
   protected readonly store = inject(DatosStore);
   protected readonly enviado = signal(false);
+  private readonly injector = inject(Injector);
+  private readonly campoPrecio = viewChild.required<ElementRef<HTMLInputElement>>('campoPrecio');
 
   protected readonly form = inject(FormBuilder).group(
     {
@@ -601,6 +637,27 @@ export class ProductoForm implements OnInit {
     this.form.updateValueAndValidity();
     c.forma.markAsDirty();
     this.form.markAsDirty();
+    // El precio es lo siguiente que se escribe.
+    const campo = this.campoPrecio().nativeElement;
+    campo.focus();
+    campo.select();
+  }
+
+  /** Valor de un campo fijo (de solo lectura) con coma decimal. */
+  protected textoFijo(campo: CampoPrecio): string {
+    const x = this.valor(campo);
+    return x == null ? '' : String(x).replace('.', ',');
+  }
+
+  /** Devuelve el foco al campo de la medida tras cambiar su unidad. */
+  protected enfocarMedida(metodo: MetodoPrecio): void {
+    afterNextRender(
+      () => {
+        const campo = document.querySelector<HTMLInputElement>(`input[name="${PARES[metodo].medida}"]`);
+        campo?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   /**

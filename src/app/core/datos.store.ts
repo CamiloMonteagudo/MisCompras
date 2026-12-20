@@ -743,10 +743,31 @@ export class DatosStore {
    * Añade el producto a la lista; si ya estaba (sin pagar), suma las unidades. Si solo estaba ya pagado, se
    * añade aparte. Devuelve el id del elemento.
    */
+  /**
+   * Elemento nuevo de un producto, aún sin añadir a ninguna lista. Por peso o por volumen se compra una
+   * medida (1 Kg o 1 Lt para empezar), no unidades.
+   */
+  nuevoElemento(productoId: string, unidades = 1, id = nuevoId()): ElementoLista {
+    const forma = this.producto(productoId)?.forma ?? 'precio';
+    const porMedida = forma === 'peso' || forma === 'volumen';
+    return {
+      id,
+      productoId,
+      unidades: porMedida ? 1 : unidades,
+      lote: null,
+      descuentos: null,
+      comprado: false,
+      precioPagado: null,
+      medidasPagadas: null,
+      medida: porMedida ? 1 : null,
+      unidadMedida: forma === 'peso' ? 'kg' : forma === 'volumen' ? 'l' : null,
+    };
+  }
+
   anadirALista(listaId: string, productoId: string, unidades = 1): string {
     let id = nuevoId();
     const forma = this.producto(productoId)?.forma ?? 'precio';
-    // Por peso o por volumen se compra una medida (1 Kg o 1 Lt para empezar), no unidades.
+    // Por peso o por volumen se compra una medida, no unidades: no se suman.
     const porMedida = forma === 'peso' || forma === 'volumen';
     this.cambiarLista(listaId, (l) => {
       const existente = l.elementos.find((e) => e.productoId === productoId && e.precioPagado == null);
@@ -755,21 +776,7 @@ export class DatosStore {
         ...l,
         elementos: existente
           ? l.elementos.map((e) => (e === existente && !porMedida ? { ...e, unidades: e.unidades + unidades } : e))
-          : [
-              ...l.elementos,
-              {
-                id,
-                productoId,
-                unidades: porMedida ? 1 : unidades,
-                lote: null,
-                descuentos: null,
-                comprado: false,
-                precioPagado: null,
-                medidasPagadas: null,
-                medida: porMedida ? 1 : null,
-                unidadMedida: forma === 'peso' ? 'kg' : forma === 'volumen' ? 'l' : null,
-              },
-            ],
+          : [...l.elementos, this.nuevoElemento(productoId, unidades, id)],
       };
     });
     return id;

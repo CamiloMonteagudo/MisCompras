@@ -165,8 +165,9 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     - **Por unidad**, **por peso** o **por volumen**: se eligen con la **etiqueta** al final de la línea de
       «Unidades», «Peso» o «Volumen» (tocarla otra vez vuelve a «por precio»). El campo pasa a ser
       «Precio/Unidad», «Precio/Kilogramo» o «Precio/Litro» (si la línea tenía su precio por unidad de medida,
-      ese pasa a ser el precio); solo se ve esa línea, de solo lectura, con 1 ud, 1 Kg o 1 Lt, y no se guardan
-      más medidas. En los listados el precio lleva «/Ud», «/Kg» o «/Lt».
+      ese pasa a ser el precio); solo se ve esa línea, fija (como texto, sin foco), con 1 ud, 1 Kg o 1 Lt, y no se
+      guardan más medidas. Al tocar la etiqueta el foco pasa al precio. Al cambiar la unidad (Kg/Gr, Lt/mL)
+      el foco sigue en el campo de la medida. En los listados el precio lleva «/Ud», «/Kg» o «/Lt».
     - Un producto nuevo empieza por precio y con 1 unidad. Se guardan el precio, la forma y las medidas (los
       precios por unidad de medida se recalculan al abrir la ficha). Los cl de antes pasan a mL.
   - **Categoría/Subcategoría** (opcionales): un solo campo a todo el ancho («Lácteos / Yogur»). Su lista es
@@ -206,9 +207,12 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     lista hecha solo queda el comercio. Con un comercio elegido, la tabla y los totales muestran solo lo de
     ese comercio, el buscador y la ficha de un producto nuevo lo asumen por defecto y «Elegir productos»
     destaca sus productos.
-  - En el buscador, «Crear el producto «…»» (cuando lo escrito no existe) crea el producto y lo añade a la
-    lista. Como no se está en un comercio, se elige en la ficha (con «Nuevo comercio…»
-    para crearlo al momento).
+  - En el buscador, «Crear el producto «…»» (cuando lo escrito no existe) crea el producto y abre su
+    ventana de cantidad y descuentos: al cerrarla se añade a la lista, marcado (en el carrito) y seleccionado (si se acepta, con
+    esos datos; si se cancela, con 1 unidad o 1 Kg/Lt). Mientras se edita la ficha desde esa ventana, la ventana
+    se oculta, y al volver se adapta si el producto ha pasado a ser por peso o por volumen. Como no se está en un comercio, se
+    elige en la ficha (con «Nuevo comercio…» para crearlo al momento). Al elegir o crear, el buscador queda
+    vacío.
   - Escribiendo su nombre (↑ ↓ e Intro con el teclado); añadir uno que ya está suma una unidad.
   - Con **Elegir productos**: siempre se ven productos, de todos los comercios. Arriba, el campo
     **Categoría/Subcategoría** (el mismo de la ficha del producto, sin crear categorías: «Todas las

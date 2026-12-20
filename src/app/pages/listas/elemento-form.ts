@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -66,7 +66,7 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
             <button type="button" class="menu-opcion" (click)="editar.emit()">
               <app-icono nombre="editar" /> Editar el producto
             </button>
-            @if (!pagado()) {
+            @if (!pagado() && !nuevo()) {
               <button type="button" class="menu-opcion peligro" (click)="quitar.emit()">
                 <app-icono nombre="borrar" /> Quitar el producto
               </button>
@@ -96,13 +96,15 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
                   inputmode="decimal"
                   class="sin-flechas"
                   formControlName="medida"
+                  #campoMedida
                   [attr.aria-label]="elemento().forma === 'peso' ? 'Peso a comprar' : 'Volumen a comprar'"
                 />
                 <button
                   type="button"
                   class="boton-unidad"
                   [title]="'Unidad: ' + textoUnidad() + '. Pulsa para cambiarla.'"
-                  (click)="cambiarUnidad()"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="cambiarUnidad(); campoMedida.focus()"
                 >
                   {{ textoUnidad() }}
                 </button>
@@ -231,7 +233,12 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
       </form>
     </app-modal>
   `,
+
   styles: `
+    :host(.oculta) {
+      display: none;
+    }
+
     .campos-elemento {
       min-width: 0;
       margin: 0;
@@ -386,6 +393,8 @@ export class ElementoForm implements OnInit {
   readonly elemento = input.required<ElementoDetallado>();
   /** Ya pagado: solo se puede consultar (y editar la ficha del producto). */
   readonly pagado = input(false);
+  /** Producto nuevo que aún no está en la lista (se añade al aceptar). */
+  readonly nuevo = input(false);
   readonly cerrar = output<void>();
   readonly guardado = output<DatosElemento>();
   /** Se pide editar la ficha del producto. */
@@ -472,6 +481,34 @@ export class ElementoForm implements OnInit {
         if ((numero(c.unidades.value) ?? 0) < minimo) c.unidades.setValue(minimo);
       });
     }
+    // Si se cambia la forma del precio del producto (editando su ficha), se ajusta lo que se compra.
+    effect(() => {
+      const forma = this.elemento().forma;
+      untracked(() => this.ajustarForma(forma));
+    });
+  }
+
+  /** Forma del precio con que se preparó el formulario. */
+  private formaActual: string | null = null;
+
+  /** Por peso o por volumen: medida obligatoria (1 Kg o 1 Lt si no hay) con la unidad que le toca. */
+  private ajustarForma(forma: string): void {
+    if (this.formaActual === null || forma === this.formaActual) return;
+    this.formaActual = forma;
+    const c = this.form.controls;
+    if (forma === 'peso' || forma === 'volumen') {
+      const unidades = forma === 'peso' ? ['kg', 'g'] : ['l', 'ml'];
+      if (!unidades.includes(c.unidadMedida.value ?? '')) {
+        c.unidadMedida.setValue(unidades[0] as ElementoLista['unidadMedida'], { emitEvent: false });
+        c.medida.setValue(1, { emitEvent: false });
+      }
+      if (numero(c.medida.value) == null) c.medida.setValue(1, { emitEvent: false });
+      c.medida.addValidators(Validators.required);
+    } else {
+      c.medida.removeValidators(Validators.required);
+    }
+    c.medida.updateValueAndValidity({ emitEvent: false });
+    this.form.updateValueAndValidity();
   }
 
   ngOnInit(): void {
@@ -489,6 +526,7 @@ export class ElementoForm implements OnInit {
       unidadMedida: e.unidadMedida ?? (e.forma === 'peso' ? 'kg' : e.forma === 'volumen' ? 'l' : null),
     }, { emitEvent: false });
     if (this.porMedida()) this.form.controls.medida.addValidators(Validators.required);
+    this.formaActual = e.forma;
     // Sin emitir por control (si no, los valores por defecto marcarían sus casillas); sí el del grupo.
     this.form.updateValueAndValidity();
   }

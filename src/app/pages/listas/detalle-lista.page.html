@@ -254,14 +254,27 @@
     />
   }
 
+  <!-- Mientras se edita la ficha del producto, su ventana de cantidad y descuentos se oculta. -->
   @if (elementoAbierto(); as e) {
     <app-elemento-form
+      [class.oculta]="!!editandoProducto()"
       [elemento]="e"
       [pagado]="e.pagado"
       (cerrar)="abierto.set(null)"
       (guardado)="guardarElemento(e, $event)"
       (editar)="editandoProducto.set(e.producto)"
       (quitar)="quitarDesdeVentana(e)"
+    />
+  }
+
+  @if (elementoPendiente(); as e) {
+    <app-elemento-form
+      [class.oculta]="!!editandoProducto()"
+      [elemento]="e"
+      [nuevo]="true"
+      (cerrar)="anadirPendiente(null)"
+      (guardado)="anadirPendiente($event)"
+      (editar)="editandoProducto.set(e.producto)"
     />
   }
 
