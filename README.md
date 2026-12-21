@@ -190,6 +190,10 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
     tildes), comercio y categoría o subcategoría, y desde ahí se editan (también se pueden pasar a otro comercio), se borran
     o se **duplican**: la copia lleva todos los datos y se puede guardar en otro comercio (para el mismo
     producto en varios comercios). No crea productos: eso se hace en su comercio.
+    - Filtros: el **buscador** es el de la lista de la compra (lo escrito filtra la tabla y propone productos;
+      elegir uno abre su ficha y «Crear el producto «…»» abre una nueva con ese nombre) y, en una misma línea, el
+      **comercio** (sin la «v», para dejar sitio al nombre) y la **categoría/subcategoría** (el selector de «Elegir productos», con «Todas las categorías»
+      y «Sin categoría»); los nombres largos se cortan con «…». La categoría va en la dirección (`?categoria=`).
   - Acciones de cada producto (en su comercio y en el catálogo): en escritorio, los botones de la fila; en el
     móvil, se toca la fila y sale un menú flotante (Duplicar, Editar, Borrar). Borrar pide confirmación en un
     recuadro flotante junto a la fila (o bajo el botón), sin abrir otra ventana.

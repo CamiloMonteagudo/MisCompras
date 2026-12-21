@@ -63,7 +63,9 @@ let contador = 0;
         }
       } @else {
         <span class="selector-texto" [class.placeholder]="sinOpcionElegida()">{{ texto() }}</span>
-        <app-icono nombre="desplegar" />
+        @if (!sinFlecha()) {
+          <app-icono nombre="desplegar" />
+        }
       }
     </button>
 
@@ -293,6 +295,8 @@ export class Selector implements ControlValueAccessor {
   readonly sinBorde = input(false);
   /** Se enfoca al aparecer (el primer desplegable de una ventana). */
   readonly autofoco = input(false);
+  /** Sin el icono «v» de desplegar (deja más sitio al texto, como el selector de categoría). */
+  readonly sinFlecha = input(false);
   /**
    * Botón compacto: en vez del texto muestra este icono y el de la opción elegida (las opciones
    * deben tener icono). `etiqueta` y el texto de la opción van en el título.

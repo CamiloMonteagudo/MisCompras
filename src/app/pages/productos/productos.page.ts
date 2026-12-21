@@ -1,5 +1,6 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, OnInit, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DatosStore } from '../../core/datos.store';
 import { Producto } from '../../core/modelos';
@@ -7,6 +8,8 @@ import { normalizar } from '../../core/utilidades';
 import { BotonVolver } from '../../shared/boton-volver';
 import { Icono } from '../../shared/icono';
 import { OpcionSelector, Selector } from '../../shared/selector';
+import { SIN_CATEGORIA as SIN_CATEGORIA_SELECTOR, SelectorCategoria } from '../../shared/selector-categoria';
+import { BuscadorProducto } from '../listas/buscador-producto';
 import { DialogosService } from '../../shared/dialogos.service';
 import { ProductoForm } from './producto-form';
 import { TablaProductos } from './tabla-productos';
@@ -20,7 +23,7 @@ const SIN_CATEGORIA = 'sin';
  */
 @Component({
   selector: 'app-productos-page',
-  imports: [FormsModule, BotonVolver, Icono, Selector, TablaProductos, ProductoForm],
+  imports: [FormsModule, BotonVolver, Icono, Selector, SelectorCategoria, BuscadorProducto, TablaProductos, ProductoForm],
   templateUrl: './productos.page.html',
 })
 export class ProductosPage implements OnInit {
@@ -35,17 +38,70 @@ export class ProductosPage implements OnInit {
 
   protected readonly busqueda = signal('');
   protected readonly creando = signal(false);
+  /** Nombre propuesto al crear (lo escrito en el buscador con «Crear el producto…»). */
+  protected readonly nombreNuevo = signal('');
+  /** Producto elegido en el buscador: se abre su ficha. */
+  protected readonly editando = signal<Producto | null>(null);
+  private readonly buscador = viewChild(BuscadorProducto);
+
+  /** Categoría y subcategoría del filtro (el selector de «Elegir productos»); van a `?categoria=`. */
+  protected readonly controlCategoria = new FormControl<string | null>(null);
+  protected readonly controlSubcategoria = new FormControl<string | null>(null);
+
+  constructor() {
+    // Mientras se copia la dirección al selector, sus cambios no vuelven a la dirección (si no, al abrir
+    // la página antes de cargar las categorías se perdería el filtro).
+    let sincronizando = false;
+    // De la dirección al selector: la categoría, o la subcategoría con su categoría.
+    effect(() => {
+      const id = this.categoria() ?? null;
+      let categoria: string | null = null;
+      let subcategoria: string | null = null;
+      if (id === SIN_CATEGORIA) categoria = SIN_CATEGORIA_SELECTOR;
+      else if (id) {
+        const padre = this.store.categorias().find((c) => c.id === id || c.subcategorias.some((s) => s.id === id));
+        categoria = padre?.id ?? null;
+        subcategoria = padre && padre.id !== id ? id : null;
+      }
+      // Con aviso: el selector se entera por los eventos de sus controles.
+      untracked(() => {
+        sincronizando = true;
+        this.controlCategoria.setValue(categoria);
+        this.controlSubcategoria.setValue(subcategoria);
+        sincronizando = false;
+      });
+    });
+    // Del selector a la dirección: una vez cambiados los dos controles, y solo si es otra.
+    let pendiente = false;
+    const alCambiar = () => {
+      if (pendiente || sincronizando) return;
+      pendiente = true;
+      queueMicrotask(() => {
+        pendiente = false;
+        const c = this.controlCategoria.value;
+        const destino = c === SIN_CATEGORIA_SELECTOR ? SIN_CATEGORIA : (this.controlSubcategoria.value ?? c ?? '');
+        if ((this.categoria() ?? '') !== destino) this.elegirCategoria(destino);
+      });
+    };
+    this.controlCategoria.valueChanges.pipe(takeUntilDestroyed()).subscribe(alCambiar);
+    this.controlSubcategoria.valueChanges.pipe(takeUntilDestroyed()).subscribe(alCambiar);
+  }
   /** En el móvil los filtros están plegados hasta que se pulsan. */
   protected readonly filtrosAbiertos = signal(false);
-  private readonly dialogos = inject(DialogosService);
+  protected readonly dialogos = inject(DialogosService);
 
   ngOnInit(): void {
     // Si se llega con filtros en la dirección, se muestran para que no queden ocultos.
     if (this.comercio() || this.categoria()) this.filtrosAbiertos.set(true);
   }
 
-  protected readonly filtrados = computed(() => {
-    const texto = normalizar(this.busqueda());
+  /** Los que cumplen el comercio y la categoría (entre ellos busca el buscador). */
+  protected readonly sinBusqueda = computed(() => this.filtrar(''));
+
+  protected readonly filtrados = computed(() => this.filtrar(this.busqueda()));
+
+  private filtrar(busqueda: string): Producto[] {
+    const texto = normalizar(busqueda);
     const comercio = this.comercio();
     const categoria = this.categoria();
     return this.store.productos().filter((p) => {
@@ -60,7 +116,7 @@ export class ProductosPage implements OnInit {
       }
       return true;
     });
-  });
+  }
 
   protected readonly hayFiltro = computed(
     () =>
@@ -71,18 +127,6 @@ export class ProductosPage implements OnInit {
     { valor: '', texto: 'Todos los comercios' },
     ...this.store.comercios().map((c) => ({ valor: c.id, texto: c.nombre })),
   ]);
-
-  protected readonly opcionesCategoria = computed<OpcionSelector[]>(() => {
-    const opciones: OpcionSelector[] = [{ valor: '', texto: 'Todas las categorías' }];
-    for (const c of this.store.categorias()) {
-      opciones.push({ valor: c.id, texto: c.nombre });
-      for (const s of c.subcategorias) {
-        opciones.push({ valor: s.id, texto: `${c.nombre} › ${s.nombre}`, sangria: true });
-      }
-    }
-    opciones.push({ valor: SIN_CATEGORIA, texto: 'Sin categoría' });
-    return opciones;
-  });
 
   /** Número de filtros puestos (se muestra en el botón «Filtros» del móvil). */
   protected readonly numFiltros = computed(
@@ -117,6 +161,7 @@ export class ProductosPage implements OnInit {
 
   protected quitarFiltros(): void {
     this.busqueda.set('');
+    this.buscador()?.limpiar(false);
     void this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }
 }

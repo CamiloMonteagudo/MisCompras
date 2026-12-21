@@ -11,7 +11,7 @@
     class="btn btn-primario"
     title="Nuevo producto"
     aria-label="Nuevo producto"
-    (click)="creando.set(true)"
+    (click)="nombreNuevo.set(''); creando.set(true)"
   >
     <app-icono nombre="nuevo" /><span class="etiqueta-boton">Nuevo producto</span>
   </button>
@@ -46,28 +46,32 @@
   </div>
 
   <div id="filtros-productos" class="barra-filtros plegable" [class.abierta]="filtrosAbiertos()">
-    <label class="buscador">
-      <app-icono nombre="buscar" />
-      <input autocomplete="off"
-        type="search"
-        placeholder="Buscar producto"
-        aria-label="Buscar producto"
-        [ngModel]="busqueda()"
-        (ngModelChange)="busqueda.set($event)"
+    <!-- Como el de la lista de la compra: lo escrito filtra la tabla; al elegir uno se abre su ficha. -->
+    <app-buscador-producto
+      [catalogo]="true"
+      placeholder="Buscar producto"
+      [productos]="sinBusqueda()"
+      (buscar)="busqueda.set($event)"
+      (elegido)="editando.set($event)"
+      (crear)="nombreNuevo.set($event); creando.set(true)"
+    />
+    <!-- Comercio y categoría en una misma línea. -->
+    <div class="fila-selectores">
+      <app-selector
+        etiqueta="Comercio"
+        [sinFlecha]="true"
+        [opciones]="opcionesComercio()"
+        [ngModel]="comercio() ?? ''"
+        (ngModelChange)="elegirComercio($event ?? '')"
       />
-    </label>
-    <app-selector
-      etiqueta="Comercio"
-      [opciones]="opcionesComercio()"
-      [ngModel]="comercio() ?? ''"
-      (ngModelChange)="elegirComercio($event ?? '')"
-    />
-    <app-selector
-      etiqueta="Categoría"
-      [opciones]="opcionesCategoria()"
-      [ngModel]="categoria() ?? ''"
-      (ngModelChange)="elegirCategoria($event ?? '')"
-    />
+      <app-selector-categoria
+        class="filtro-categoria"
+        vacio="Todas las categorías"
+        [filtro]="true"
+        [categoria]="controlCategoria"
+        [subcategoria]="controlSubcategoria"
+      />
+    </div>
   </div>
 
   <app-tabla-productos [productos]="filtrados()">
@@ -87,7 +91,7 @@
       Crea las fichas de los productos que compras, cada una en su comercio (si aún no existe, lo
       puedes crear desde la propia ficha).
     </p>
-    <button type="button" class="btn btn-primario" (click)="creando.set(true)">
+    <button type="button" class="btn btn-primario" (click)="nombreNuevo.set(''); creando.set(true)">
       Crear el primer producto
     </button>
   </div>
@@ -95,9 +99,17 @@
 
 @if (creando()) {
   <app-producto-form
-    [inicial]="{ comercioId: comercio() || undefined }"
+    [inicial]="{ nombre: nombreNuevo(), comercioId: comercio() || undefined }"
     [elegirComercioSiempre]="true"
     (cerrar)="creando.set(false)"
     (guardado)="alCrear($event)"
+  />
+}
+
+@if (editando(); as p) {
+  <app-producto-form
+    [producto]="p"
+    (cerrar)="editando.set(null)"
+    (guardado)="editando.set(null); dialogos.avisar('Cambios guardados.')"
   />
 }

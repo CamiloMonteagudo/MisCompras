@@ -8,14 +8,17 @@ import { Icono } from '../../shared/icono';
 /** Máximo de sugerencias que se muestran. */
 const MAXIMO = 8;
 
-/** Campo para buscar un producto por su nombre y elegirlo (ratón o teclado: ↑ ↓ Intro Esc). */
+/**
+ * Campo para buscar un producto por su nombre y elegirlo (ratón o teclado: ↑ ↓ Intro Esc). En la lista de
+ * la compra, para añadirlo; en el catálogo (`catalogo`), lo escrito filtra también la tabla (`buscar`).
+ */
 @Component({
   selector: 'app-buscador-producto',
   imports: [Precio, Icono],
   template: `
     <div class="buscador" [class.abierto]="abierto()">
       <app-icono nombre="buscar" />
-      <input autocomplete="off" #campo type="search" placeholder="Añadir producto: escribe su nombre" aria-label="Añadir producto"
+      <input autocomplete="off" #campo type="search" [placeholder]="placeholder()" [attr.aria-label]="placeholder()"
              role="combobox" aria-autocomplete="list" [attr.aria-expanded]="abierto()" aria-controls="sugerencias-producto"
              [value]="texto()" (input)="escribir(campo.value)" (focus)="abierto.set(true)" (click)="abierto.set(true)"
              (blur)="abierto.set(false)" (keydown)="tecla($event)" />
@@ -36,6 +39,12 @@ const MAXIMO = 8;
           <li class="sugerencia-vacia texto-suave">
             @if (!store.productos().length) {
               Aún no hay productos: créalos dentro de su comercio.
+            } @else if (catalogo()) {
+              @if (texto().trim()) {
+                Ningún producto contiene «{{ texto().trim() }}».
+              } @else {
+                Ningún producto cumple los filtros.
+              }
             } @else if (todosEnLista()) {
               Todos los productos {{ comercioId() ? 'de este comercio ' : '' }}ya están en la lista.
             } @else {
@@ -60,6 +69,13 @@ export class BuscadorProducto {
   readonly comercioId = input('');
   /** Productos que ya están en la lista: no se proponen. */
   readonly enLista = input<Set<string>>(new Set());
+  /** Productos entre los que buscar (si no, todos). */
+  readonly productos = input<Producto[] | null>(null);
+  /** En el catálogo de productos (no en una lista): cambian los textos. */
+  readonly catalogo = input(false);
+  readonly placeholder = input('Añadir producto: escribe su nombre');
+  /** Lo escrito, a cada cambio. */
+  readonly buscar = output<string>();
   readonly elegido = output<Producto>();
   /** Se pide crear un producto con el nombre escrito. */
   readonly crear = output<string>();
@@ -73,14 +89,14 @@ export class BuscadorProducto {
   /** Coincidencias: primero las que empiezan por lo escrito. Sin texto, los primeros productos. */
   /** No queda ningún producto por añadir. */
   protected readonly todosEnLista = computed(() =>
-    this.store.productos().every((p) => this.enLista().has(p.id) || (!!this.comercioId() && p.comercioId !== this.comercioId())),
+    (this.productos() ?? this.store.productos()).every((p) => this.enLista().has(p.id) || (!!this.comercioId() && p.comercioId !== this.comercioId())),
   );
 
   protected readonly sugerencias = computed(() => {
     const t = normalizar(this.texto());
     const ya = this.enLista();
     const comercio = this.comercioId();
-    const productos = this.store.productos().filter((p) => !ya.has(p.id) && (!comercio || p.comercioId === comercio));
+    const productos = (this.productos() ?? this.store.productos()).filter((p) => !ya.has(p.id) && (!comercio || p.comercioId === comercio));
     if (!t) return productos.slice(0, MAXIMO);
     const empiezan: Producto[] = [];
     const contienen: Producto[] = [];
@@ -99,6 +115,7 @@ export class BuscadorProducto {
 
   protected escribir(valor: string): void {
     this.texto.set(valor);
+    this.buscar.emit(valor);
     this.activa.set(0);
     this.abierto.set(true);
   }
@@ -135,6 +152,7 @@ export class BuscadorProducto {
 
   /** Vacía el campo y lo deja listo para el siguiente producto (con el foco, si `enfocar`). */
   limpiar(enfocar = true): void {
+    if (this.texto()) this.buscar.emit('');
     this.texto.set('');
     this.activa.set(0);
     // También en el campo, sin esperar al refresco: lo siguiente que se escriba empieza de cero. Antes se
