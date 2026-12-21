@@ -104,7 +104,8 @@ export function importeCompra(
   }
   total += n * p.precio;
   if (d?.porcentaje != null) total *= 1 - d.porcentaje / 100;
-  return { sinDescuento: p.precio * unidades, importe: Math.round(total) };
+  // Con kilos o litros (2,01 Kg) el precio sin descuento también se redondea al céntimo.
+  return { sinDescuento: Math.round(p.precio * unidades), importe: Math.round(total) };
 }
 
 /** Factor de cada unidad de peso o volumen al kilo o al litro. */
