@@ -84,7 +84,8 @@ export const TEXTO_UNIDAD: Record<Producto['unidadPeso'] | Producto['unidadVolum
 
 /**
  * Importe de comprar `unidades` productos (céntimos): sin descuentos y con ellos. Primero el lote (cada
- * `lleva` se pagan `paga`); los que sobran, con la «2ª unidad» por parejas; al final, el porcentaje.
+ * `lleva` se pagan `paga`); luego, de las que se pagan, la «2ª unidad» por parejas; al final, el porcentaje.
+ * P. ej. 3 a 12,34 € con «2 x 3» y la 2ª al 50 %: se pagan 2, una entera y otra a mitad (18,51 €).
  */
 export function importeCompra(
   p: Pick<Producto, 'precio'>,
@@ -92,12 +93,9 @@ export function importeCompra(
   lote: Lote | null,
   d: Descuentos | null,
 ): { sinDescuento: number; importe: number } {
-  let n = unidades;
+  // Las que se pagan tras el lote.
+  let n = lote ? Math.floor(unidades / lote.lleva) * lote.paga + (unidades % lote.lleva) : unidades;
   let total = 0;
-  if (lote) {
-    total += Math.floor(n / lote.lleva) * lote.paga * p.precio;
-    n %= lote.lleva;
-  }
   if (d?.segunda != null) {
     total += Math.floor(n / 2) * p.precio * (1 + d.segunda / 100);
     n %= 2;

@@ -9,8 +9,8 @@ import {
 } from '@angular/forms';
 import { ElementoDetallado } from '../../core/datos.store';
 import { Descuentos, ElementoLista, Lote } from '../../core/modelos';
-import { cantidadCompra, descuentosValidos, importeCompra, loteValido, TEXTO_UNIDAD } from '../../core/utilidades';
-import { EurosPipe } from '../../shared/formato.pipes';
+import { cantidadCompra, descuentosValidos, importeCompra, loteValido, SUFIJO_FORMA, TEXTO_UNIDAD } from '../../core/utilidades';
+import { EurosPipe, formatearEuros } from '../../shared/formato.pipes';
 import { Icono } from '../../shared/icono';
 import { Modal, idFormulario } from '../../shared/modal';
 
@@ -40,7 +40,7 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
     return { descuentos: 'La segunda unidad debe estar entre 0 y 99 %.' };
   }
   if (v('loteActivo') && !loteValido({ lleva: numero(v('lleva')), paga: numero(v('paga')) })) {
-    return { descuentos: 'En «Precio de… por…» te llevas más de los que pagas (p. ej. 2 por 3).' };
+    return { descuentos: 'En «Precio de… x…» te llevas más de los que pagas (p. ej. 2 x 3).' };
   }
   return null;
 };
@@ -72,6 +72,15 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
               </button>
             }
           </div>
+
+          <!-- Precio de esta compra: con descuentos, «inicial (tachado) −descuento total» delante del final. -->
+          <p class="resumen-precio" aria-live="polite">
+            @if (desglose().ahorro > 0) {
+              <s class="precio-inicial">{{ desglose().inicial | euros }}</s>
+              <span class="descuento-total">−{{ desglose().ahorro | euros }}</span>
+            }
+            <strong class="precio-final">{{ desglose().final | euros }}</strong>
+          </p>
 
           @if (pagado()) {
             <p class="aviso-pagado">
@@ -109,6 +118,9 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
                   {{ textoUnidad() }}
                 </button>
               </span>
+              <!-- × precio del producto y, a la derecha, el precio inicial (cantidad × precio). -->
+              <span class="formula">× <strong class="precio-producto">{{ desglose().precio }}</strong></span>
+              <span class="precio-inicial-linea">{{ desglose().inicial | euros }}</span>
             </div>
             @if (enviado() && form.controls.medida.invalid) {
               <small class="error">{{ elemento().forma === 'peso' ? 'El peso' : 'El volumen' }} debe ser mayor que 0.</small>
@@ -139,6 +151,9 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
                 <app-icono nombre="nuevo" />
               </button>
             </div>
+              <!-- × precio del producto y, a la derecha, el precio inicial (cantidad × precio). -->
+              <span class="formula">× <strong class="precio-producto">{{ desglose().precio }}</strong></span>
+              <span class="precio-inicial-linea">{{ desglose().inicial | euros }}</span>
           </div>
           @if (enviado() && form.controls.unidades.invalid) {
             <small class="error">La cantidad es un número entero, {{ minimo() }} o más.</small>
@@ -147,25 +162,11 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
 
           <!-- Descuentos de esta compra: se pueden combinar los tres. -->
           <section class="seccion-descuentos">
-            <header>
-              <span>Descuentos</span>
-              <!-- «Precio: sin descuento (tachado) −descuento / con descuento»; sin descuento, solo el precio. -->
-              <span class="resumen-descuento">
-                Precio:
-                @if (resumen().ahorro) {
-                  <s>{{ resumen().importe + resumen().ahorro | euros }}</s>
-                  <span class="ahorro">−{{ resumen().ahorro | euros }}</span>
-                  /
-                  <strong class="rebajado">{{ resumen().importe | euros }}</strong>
-                } @else {
-                  <strong>{{ resumen().importe | euros }}</strong>
-                }
-              </span>
-            </header>
             <div class="descuentos">
               <div class="descuento">
                 <input autocomplete="off" type="checkbox" formControlName="dtoPorcentajeActivo" aria-label="Aplicar descuento del porcentaje" />
                 <span>Descuento del</span>
+                <span class="valores">
                 <input autocomplete="off"
                   type="number"
                   min="0"
@@ -176,12 +177,15 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
                   formControlName="dtoPorcentaje"
                   aria-label="Porcentaje de descuento"
                 />
+                </span>
                 <span>%</span>
+                <span class="importe-descuento">@if (form.controls.dtoPorcentajeActivo.value) {−{{ desglose().porcentaje | euros }}}</span>
               </div>
               @if (!porMedida()) {
               <div class="descuento">
                 <input autocomplete="off" type="checkbox" formControlName="dtoSegundaActivo" aria-label="Aplicar descuento de la segunda unidad" />
                 <span>Segunda unidad al</span>
+                <span class="valores">
                 <input autocomplete="off"
                   type="number"
                   min="0"
@@ -192,37 +196,46 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
                   formControlName="dtoSegunda"
                   aria-label="Porcentaje del precio de la segunda unidad"
                 />
+                </span>
                 <span>%</span>
+                <span class="importe-descuento">@if (form.controls.dtoSegundaActivo.value) {−{{ desglose().segunda | euros }}}</span>
               </div>
               <div class="descuento">
                 <input autocomplete="off" type="checkbox" formControlName="loteActivo" aria-label="Aplicar descuento por lote" />
+                <!-- «Precio de [paga] por» hace de texto: el último recuadro se alinea con los de arriba. -->
+                <span class="valores">
                 <span>Precio de</span>
                 <input autocomplete="off"
                   type="number"
                   min="1"
                   step="1"
                   inputmode="numeric"
-                  class="sin-flechas"
+                  class="sin-flechas dos-cifras"
                   formControlName="paga"
                   aria-label="Productos que pagas"
                 />
-                <span>por</span>
+                <span>x</span>
+                </span>
+                <span class="valores">
                 <input autocomplete="off"
                   type="number"
                   min="2"
                   step="1"
                   inputmode="numeric"
-                  class="sin-flechas"
+                  class="sin-flechas dos-cifras"
                   formControlName="lleva"
                   aria-label="Productos que te llevas"
                 />
+                </span>
+                <span></span>
+                <span class="importe-descuento">@if (form.controls.loteActivo.value) {−{{ desglose().lote | euros }}}</span>
               </div>
               }
               @if (form.hasError('descuentos')) {
                 <small class="error">{{ form.getError('descuentos') }}</small>
               } @else if (!porMedida()) {
                 <small class="ayuda"
-                  >En «Precio de 2 por 3» pagas 2 y te llevas 3; el segundo número es la cantidad mínima.
+                  >En «Precio de 2 x 3» pagas 2 y te llevas 3; el segundo número es la cantidad mínima.
                   Con «Segunda unidad», al menos 2.</small
                 >
               }
@@ -275,10 +288,14 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
       border-bottom: 1px solid var(--borde);
     }
 
+    .resumen-descuento {
+      display: none;
+    }
+
     .medida-compra {
       display: flex;
       align-items: center;
-      width: 160px;
+      width: 125px;
       border: 1px solid #cfd5de;
       border-radius: 6px;
       background: #fff;
@@ -325,58 +342,89 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
     }
 
     .seccion-descuentos {
+      padding-top: 10px;
       border-top: 1px solid var(--borde);
-
-      header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-        padding: 9px 0;
-        font-size: 13px;
-        font-weight: 600;
-      }
     }
 
-    .resumen-descuento {
-      margin-left: auto;
+    // [inicial tachado] −[descuento total] [final], a la derecha.
+    .resumen-precio {
+      display: flex;
+      justify-content: flex-end;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      margin: 0 0 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--borde);
+      font-size: 14px;
+    }
+
+    .precio-inicial {
+      color: var(--texto-suave);
+    }
+
+    .descuento-total,
+    .importe-descuento {
+      color: var(--negativo);
+    }
+
+    .precio-final {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--positivo);
+    }
+
+    // «Cantidad − [7] + × 1,20 €» y, a la derecha, «8,40 €».
+    .formula {
+      margin-left: -4px;
       font-weight: 400;
       color: var(--texto-suave);
       white-space: nowrap;
 
-      s,
-      .ahorro {
-        margin-right: 4px;
-      }
-
-      .ahorro {
-        color: var(--negativo);
-      }
-
-      strong {
+      .precio-producto {
         color: var(--texto);
-      }
-
-      .rebajado {
-        color: var(--positivo);
       }
     }
 
+    .precio-inicial-linea {
+      margin-left: auto;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    // Una rejilla para las tres filas: los valores pegados al texto y alineados entre sí por la derecha; lo
+    // que quita cada uno, al final (el espacio libre queda a la derecha).
     .descuentos {
       display: grid;
-      gap: 8px;
+      grid-template-columns: max-content max-content max-content max-content 1fr;
+      align-items: center;
+      gap: 8px 6px;
       padding: 4px 0 4px;
+      font-size: 13px;
+
+      > small {
+        grid-column: 1 / -1;
+      }
     }
 
     .descuento {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
+      display: contents;
+
+      > span {
+        white-space: nowrap;
+      }
 
       input[type='number'] {
-        width: 70px;
+        width: calc(3ch + 12px);
+        padding-left: 4px;
+        padding-right: 4px;
+        text-align: right;
+      }
+
+      // Los del lote, para 2 cifras.
+      input.dos-cifras {
+        width: calc(2ch + 12px);
+        text-align: center;
       }
 
       input[type='checkbox'] {
@@ -385,6 +433,22 @@ const descuentosCorrectos = (g: AbstractControl): ValidationErrors | null => {
         margin: 0;
         accent-color: var(--primario);
       }
+    }
+
+    .valores {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    // El último recuadro del lote (más estrecho) se alinea por la derecha con los de arriba.
+    .valores:has(> .dos-cifras:only-child) {
+      justify-content: flex-end;
+    }
+
+    .importe-descuento {
+      text-align: right;
+      white-space: nowrap;
     }
   `,
 })
@@ -442,21 +506,47 @@ export class ElementoForm implements OnInit {
   /** Cantidad mínima: la del lote si está activo (y es válido), 2 con «2ª unidad»; si no, 1. */
   protected readonly minimo = computed(() => this.minimoDe(this.valores()));
 
-  /** Lo que se ahorra y lo que se paga con lo escrito (solo con los descuentos válidos). */
-  protected readonly resumen = computed(() => {
+  /**
+   * De qué sale el precio: el inicial (cantidad × precio), lo que quita cada descuento (en el orden en que se
+   * aplican: lote, 2ª unidad y porcentaje), su suma y el final.
+   */
+  protected readonly desglose = computed(() => {
     const v = this.valores();
+    const e = this.elemento();
+    const precio = formatearEuros(e.precio) + SUFIJO_FORMA[e.forma];
+    const d = this.descuentosDe(v);
+    const porcentaje = d?.porcentaje ?? null;
+    let pasos: number[];
     if (this.porMedida()) {
-      const cantidad = cantidadCompra(this.elemento().forma, {
+      const cantidad = cantidadCompra(e.forma, {
         unidades: 1,
         medida: numero(v.medida) ?? 0,
-        unidadMedida: v.unidadMedida ?? null,
+        unidadMedida: v.unidadMedida ?? (e.forma === 'peso' ? 'kg' : 'l'),
       });
-      const d = this.descuentosDe(v);
-      const r = importeCompra(this.elemento(), cantidad, null, d ? { porcentaje: d.porcentaje, segunda: null } : null);
-      return { importe: r.importe, ahorro: r.sinDescuento - r.importe };
+      const sin = importeCompra(e, cantidad, null, null).importe;
+      const con = importeCompra(e, cantidad, null, porcentaje != null ? { porcentaje, segunda: null } : null).importe;
+      pasos = [sin, sin, sin, con];
+    } else {
+      const unidades = this.unidades();
+      const lote = this.loteDe(v);
+      const segunda = d?.segunda ?? null;
+      // Importe acumulado al ir añadiendo cada descuento.
+      pasos = [
+        importeCompra(e, unidades, null, null).importe,
+        importeCompra(e, unidades, lote, null).importe,
+        importeCompra(e, unidades, lote, segunda != null ? { porcentaje: null, segunda } : null).importe,
+        importeCompra(e, unidades, lote, d).importe,
+      ];
     }
-    const r = importeCompra(this.elemento(), this.unidades(), this.loteDe(v), this.descuentosDe(v));
-    return { importe: r.importe, ahorro: r.sinDescuento - r.importe };
+    return {
+      precio,
+      inicial: pasos[0],
+      lote: pasos[0] - pasos[1],
+      segunda: pasos[1] - pasos[2],
+      porcentaje: pasos[2] - pasos[3],
+      ahorro: pasos[0] - pasos[3],
+      final: pasos[3],
+    };
   });
 
   constructor() {

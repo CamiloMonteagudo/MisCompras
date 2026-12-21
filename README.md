@@ -248,13 +248,18 @@ Se trabaja en este orden (y así aparece en el menú): **Comercios → sus Produ
       **volumen** (Lt ↔ mL) que se compra: obligatorio y mayor que 0 (al añadirlo, 1 Kg o 1 Lt). Su importe es
       el precio por kilo o litro por lo que se compra, con el descuento del porcentaje (no hay «Segunda
       unidad» ni lote). En la fila se ve la medida delante del nombre («500 Gr») y debajo su €/Kg o €/Lt.
-    - **Descuentos** de esta compra. En su cabecera, «Precio: sin descuento (tachado) −descuento (rojo) /
-      con descuento (verde, en negrita)»; si no hay descuento, solo el precio. Se pueden combinar y cada
+    - Debajo, a la derecha, el **precio**: «~~8,40 €~~ −3,00 € **5,40 €**» (el inicial tachado y el descuento
+      total solo si hay descuentos; el final siempre en verde, en negrita y algo mayor).
+    - Fila de la cantidad: «Cantidad − [7] + × **1,20 €**» (el precio del producto en negrita) y, a la derecha, el
+      precio inicial (8,40 €); igual con el peso o el volumen («Peso [2,01 Kg] × **1,45 €/Kg**     2,91 €»).
+    - **Descuentos** de esta compra (sin cabecera), en una rejilla con los valores pegados al texto y alineados entre sí («Precio de [2] x» hace de texto; recuadros para 3 cifras y, en el lote, para 2)
+      (campos para 3 cifras) y, al final de cada uno activo, lo que quita («−0,60 €»). Se pueden combinar y cada
       uno tiene su casilla (escribir un valor la marca; vaciarlo la desmarca): «Descuento del xx %»,
-      «Segunda unidad al xx %» (trae 50) y «Precio de [2] por [3]» (pagas 2 y te llevas 3; trae 2 por 3).
+      «Segunda unidad al xx %» (trae 50) y «Precio de [2] x [3]» (pagas 2 y te llevas 3; trae 2 x 3).
     - El importe aplica primero el lote (cada grupo de los que te llevas se paga como los que pagas y los que
-      sobran a precio normal: «Precio de 2 por 3» con 3 → se pagan 2, con 4 → 3, con 6 → 4), luego la 2ª
-      unidad por parejas sobre los que sobran y al final el porcentaje. El segundo número del lote (los que te
+      sobran a precio normal: «Precio de 2 x 3» con 3 → se pagan 2, con 4 → 3, con 6 → 4), luego la 2ª
+      unidad por parejas sobre los que se pagan (3 a 12,34 € con «2 x 3» y la 2ª al 50 %: 12,34 + 6,17 €) y al
+      final el porcentaje. El segundo número del lote (los que te
       llevas) es la cantidad mínima, y con «Segunda unidad» se compran al menos 2 (al activarlos, la cantidad
       sube sola). En la fila de la lista el lote se muestra como «3 por 2».
     - Con la lista hecha no se abre.
